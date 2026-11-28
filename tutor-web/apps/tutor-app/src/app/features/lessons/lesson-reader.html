@@ -7,7 +7,14 @@
 <a matButton [routerLink]="['/courses', current.courseId]">Back to course</a>
 }
 <tp-page-header [title]="current.title">
-  @if ('status' in current) { <mat-chip>{{ current.status }}</mat-chip> }
+  @if ('status' in current) {
+  <mat-chip>{{ current.status }}</mat-chip>
+  @if (role() === 'ADMIN' || role() === 'TEACHER') {
+  <tp-lesson-index-chip
+    [lessonId]="current.id"
+    [publishedVersion]="current.status === 'ARCHIVED' ? null : current.publishedVersion"
+  />
+  } }
 </tp-page-header>
 @if ('status' in current) { @if (current.reviewComment) {
 <section class="feedback">

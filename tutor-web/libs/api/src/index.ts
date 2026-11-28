@@ -12,3 +12,5 @@ export * from './lib/course';
 export * from './lib/course-api';
 export * from './lib/lesson';
 export * from './lib/lesson-api';
+export * from './lib/content';
+export * from './lib/content-api';

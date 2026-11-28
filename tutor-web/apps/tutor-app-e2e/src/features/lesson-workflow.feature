@@ -14,5 +14,7 @@ Feature: Author, review and read a lesson
     And I submit the lesson for review
     And I am signed in as "admin1"
     And I publish the reviewed lesson
+    And I am signed in as "teacher1"
+    And I see the indexed lesson and find it in course search
     And I am signed in as "student1"
     Then I can read the published lesson in my course
