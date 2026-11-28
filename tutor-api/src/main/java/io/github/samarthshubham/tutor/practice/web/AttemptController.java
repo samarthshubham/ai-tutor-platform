@@ -1,0 +1,42 @@
+package io.github.samarthshubham.tutor.practice.web;
+
+import io.github.samarthshubham.tutor.identity.api.CurrentUser;
+import io.github.samarthshubham.tutor.practice.service.SessionService;
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/attempts")
+public class AttemptController {
+
+  public record DraftRequest(
+      @Size(max = 10000) String draftText, @Min(0) @Max(3) Integer selectedOption) {}
+
+  public record DraftSaved(Instant draftSavedAt) {}
+
+  private final SessionService service;
+
+  public AttemptController(SessionService service) {
+    this.service = service;
+  }
+
+  @PutMapping("/{id}/draft")
+  @PreAuthorize("hasRole('STUDENT')")
+  @Operation(summary = "Save work in progress on an attempt")
+  public DraftSaved saveDraft(
+      CurrentUser user, @PathVariable UUID id, @Valid @RequestBody DraftRequest request) {
+    return new DraftSaved(
+        service.saveDraft(user, id, request.draftText(), request.selectedOption()));
+  }
+}
