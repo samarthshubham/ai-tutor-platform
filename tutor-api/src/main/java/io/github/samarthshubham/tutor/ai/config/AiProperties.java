@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 @Validated
@@ -24,6 +25,7 @@ public record AiProperties(
 
   public record Timeout(
       @NotNull Duration ping,
+      @DefaultValue("120s") @NotNull Duration indexing,
       @NotNull Duration search,
       @NotNull Duration generation,
       @NotNull Duration grading,

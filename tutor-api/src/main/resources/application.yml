@@ -13,6 +13,12 @@ spring:
       pageable:
         max-page-size: 100
   ai:
+    vectorstore:
+      pgvector:
+        dimensions: 768
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        initialize-schema: false
     retry:
       max-attempts: 0
   security:
@@ -33,6 +39,7 @@ tutor:
       chat-model: claude-haiku-5-5
     timeout:
       ping: 20s
+      indexing: 120s
       search: 10s
       generation: 120s
       grading: 60s

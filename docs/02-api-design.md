@@ -133,7 +133,7 @@ Status flow: `DRAFT -> IN_REVIEW -> PUBLISHED -> ARCHIVED`. `request-changes` mo
 | Method | Path | Roles | Story | Purpose |
 |---|---|---|---|---|
 | GET | `/lessons/{id}/index-status` | A, T own | E3-S1 | State of the lesson's embeddings |
-| POST | `/lessons/{id}/reindex` | A, T own | E3-S1 | Re-run indexing; `202`; `409` when the lesson has no published version |
+| POST | `/lessons/{id}/reindex` | A, T own | E3-S1 | Re-run indexing; `202`; `409` when the lesson has no readable publication |
 | POST | `/content-search` | A, T own, S own | E3-S2 | Semantic search inside one course |
 
 ```json
@@ -145,6 +145,8 @@ Status flow: `DRAFT -> IN_REVIEW -> PUBLISHED -> ARCHIVED`. `request-changes` mo
 // -> 200
 [ { "chunkId": "…", "lessonId": "…", "lessonTitle": "How plants make food", "topicId": "…", "text": "…", "score": 0.83 } ]
 ```
+
+`index-status` reports the current readable publication. With no matching index row it returns `NOT_INDEXED` and a chunk count of zero. The version is null for drafts that were never published and for archived lessons.
 
 `topK` is 1 to 10, default 5. Search returns only chunks of lessons in a course the caller may see.
 
