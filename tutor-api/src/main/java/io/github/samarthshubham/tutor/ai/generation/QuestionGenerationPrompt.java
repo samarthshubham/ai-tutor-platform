@@ -9,17 +9,21 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.converter.BeanOutputConverter;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 final class QuestionGenerationPrompt {
 
   private final VersionedPrompt source;
   private final PromptTemplate template;
+  private final JsonMapper json =
+      JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
   private final BeanOutputConverter<QuestionBatch> converter =
-      new BeanOutputConverter<>(
-          QuestionBatch.class,
-          JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build());
+      new BeanOutputConverter<>(QuestionBatch.class, json);
+  private final BeanOutputConverter<RawBatch> rawConverter =
+      new BeanOutputConverter<>(RawBatch.class, json);
 
   QuestionGenerationPrompt(VersionedPrompt source) {
     this.source = source;
@@ -34,14 +38,26 @@ final class QuestionGenerationPrompt {
     return converter;
   }
 
+  QuestionBatch parse(String response) {
+    RawBatch batch = rawConverter.convert(response);
+    if (batch == null || batch.questions() == null) {
+      return null;
+    }
+    return new QuestionBatch(batch.questions().stream().map(this::parseQuestion).toList());
+  }
+
+  private GeneratedQuestion parseQuestion(JsonNode item) {
+    try {
+      return json.treeToValue(item, GeneratedQuestion.class);
+    } catch (JacksonException e) {
+      return null;
+    }
+  }
+
   String render(GenerationRequest request, List<ContentChunk> chunks) {
-    String context =
-        chunks.stream()
-            .map(chunk -> "Chunk ID: " + chunk.chunkId() + "\n" + escapeMarkup(chunk.text()))
-            .collect(Collectors.joining("\n\n"));
     return template.render(
         Map.of(
-            "context", context,
+            "context", context(chunks),
             "topic", escapeMarkup(request.topicName().replaceAll("\\R", " ")),
             "type", request.type().name(),
             "difficulty", describeDifficulty(request.difficulty()),
@@ -49,11 +65,17 @@ final class QuestionGenerationPrompt {
             "format", converter.getFormat()));
   }
 
-  private static String escapeMarkup(String text) {
+  static String context(List<ContentChunk> chunks) {
+    return chunks.stream()
+        .map(chunk -> "Chunk ID: " + chunk.chunkId() + "\n" + escapeMarkup(chunk.text()))
+        .collect(Collectors.joining("\n\n"));
+  }
+
+  static String escapeMarkup(String text) {
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 
-  private static String describeDifficulty(int difficulty) {
+  static String describeDifficulty(int difficulty) {
     return switch (difficulty) {
       case 1 -> "1 — recall a fact";
       case 2 -> "2 — explain in own words";
@@ -63,6 +85,8 @@ final class QuestionGenerationPrompt {
       default -> throw new IllegalArgumentException("Difficulty must be between 1 and 5");
     };
   }
+
+  record RawBatch(List<JsonNode> questions) {}
 
   record QuestionBatch(List<GeneratedQuestion> questions) {}
 }

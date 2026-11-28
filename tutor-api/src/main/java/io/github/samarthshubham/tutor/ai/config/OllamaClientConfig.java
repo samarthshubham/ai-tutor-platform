@@ -49,7 +49,7 @@ public class OllamaClientConfig {
     var generationModel =
         OllamaChatModel.builder()
             .ollamaApi(client)
-            .options(chatModel.getOptions().mutate().temperature(0.2).build())
+            .options(chatModel.getOptions().mutate().temperature(0.2).format("json").build())
             .retryTemplate(new RetryTemplate(RetryPolicy.builder().maxRetries(0).build()))
             .build();
     return ChatClient.create(generationModel);

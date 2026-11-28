@@ -3,6 +3,7 @@ package io.github.samarthshubham.tutor.ai.generation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -17,6 +18,7 @@ import io.github.samarthshubham.tutor.ai.api.SearchQuery;
 import io.github.samarthshubham.tutor.ai.config.AiProperties;
 import io.github.samarthshubham.tutor.ai.config.AiProperties.ModelRef;
 import io.github.samarthshubham.tutor.ai.fake.FakeChatModel;
+import io.github.samarthshubham.tutor.ai.fake.FakeEmbeddingModel;
 import io.github.samarthshubham.tutor.ai.log.AiCallLog;
 import io.github.samarthshubham.tutor.ai.log.AiCallLogRepository;
 import io.github.samarthshubham.tutor.ai.log.AiCallLogger;
@@ -53,20 +55,25 @@ class SpringAiQuestionGeneratorTest {
   private final AiCallLogRepository repository = mock(AiCallLogRepository.class);
   private final FakeChatModel chat = new FakeChatModel();
   private final AiProperties properties =
-      new AiProperties(new ModelRef("fake", "fake"), null, null, null, null);
+      new AiProperties(
+          new ModelRef("fake", "fake"), new ModelRef("fake", "fake"), null, null, null);
+  private final AiCallLogger logger =
+      new AiCallLogger(
+          repository,
+          properties,
+          new SimpleMeterRegistry(),
+          Clock.systemUTC(),
+          mock(PlatformTransactionManager.class));
   private final SpringAiQuestionGenerator generator =
       new SpringAiQuestionGenerator(
           search,
           ChatClient.create(chat),
-          new AiCallLogger(
-              repository,
-              properties,
-              new SimpleMeterRegistry(),
-              Clock.systemUTC(),
-              mock(PlatformTransactionManager.class)),
+          logger,
           new PromptCatalog(
               new PathMatchingResourcePatternResolver(), PromptCatalog.DEFAULT_LOCATION),
-          properties);
+          properties,
+          new DuplicateFilter(
+              (course, topic) -> List.of(), new FakeEmbeddingModel(), logger, 0.92));
 
   @ParameterizedTest
   @EnumSource(QuestionType.class)
@@ -103,18 +110,24 @@ class SpringAiQuestionGeneratorTest {
     chat.enqueue(
         """
         ```json
-        {"questions":[{"type":"SHORT","stem":"What do leaves absorb?"}]}
+        {"questions":[{"type":"SHORT","stem":"What do leaves absorb?",
+        "referenceAnswer":"Light","rubric":[{"criterion":"Names light","maxPoints":1}],
+        "sourceChunkIds":["%s"]}]}
         ```
-        """);
+        """
+            .formatted(CHUNK));
 
-    var result = generator.generate(request(QuestionType.SHORT));
+    var result =
+        generator.generate(
+            new GenerationRequest(
+                USER, COURSE, LESSON, "Photosynthesis", QuestionType.SHORT, 2, 1));
 
     assertThat(result.questions())
         .singleElement()
         .satisfies(question -> {
           assertThat(question.stem()).isEqualTo("What do leaves absorb?");
           assertThat(question.type()).isEqualTo(QuestionType.SHORT);
-          assertThat(question.rubric()).isNull();
+          assertThat(question.rubric()).hasSize(1);
         });
     savedRow(AiCallOutcome.OK);
   }
@@ -124,11 +137,20 @@ class SpringAiQuestionGeneratorTest {
   void rejectsUnreadableBatchWithUsageAndSafeError(String output) {
     indexed();
     chat.enqueue(output);
+    chat.enqueue(output);
 
     assertThatThrownBy(() -> generator.generate(request(QuestionType.SHORT)))
         .isInstanceOf(InvalidModelOutputException.class);
 
-    AiCallLog row = savedRow(AiCallOutcome.INVALID_OUTPUT);
+    ArgumentCaptor<AiCallLog> rows = ArgumentCaptor.forClass(AiCallLog.class);
+    verify(repository, times(2)).save(rows.capture());
+    assertThat(rows.getAllValues())
+        .extracting(AiCallLog::getPromptVersion)
+        .containsExactly("question-generation.v1", "question-repair.v1");
+    assertThat(rows.getAllValues())
+        .extracting(AiCallLog::getOutcome)
+        .containsOnly(AiCallOutcome.INVALID_OUTPUT);
+    AiCallLog row = rows.getAllValues().getFirst();
     assertThat(row.getPromptTokens()).isPositive();
     assertThat(row.getCompletionTokens()).isNotNull();
     assertThat(row.getError()).isEqualTo("INVALID_OUTPUT");
@@ -170,8 +192,11 @@ class SpringAiQuestionGeneratorTest {
 
   private AiCallLog savedRow(AiCallOutcome outcome) {
     ArgumentCaptor<AiCallLog> rows = ArgumentCaptor.forClass(AiCallLog.class);
-    verify(repository).save(rows.capture());
-    AiCallLog row = rows.getValue();
+    verify(repository, times(outcome == AiCallOutcome.OK ? 2 : 1)).save(rows.capture());
+    AiCallLog row = rows.getAllValues().getFirst();
+    if (outcome == AiCallOutcome.OK) {
+      assertThat(rows.getAllValues().getLast().getPromptVersion()).isNull();
+    }
     assertThat(row.getFeature()).isEqualTo(AiFeature.QUESTION_GEN);
     assertThat(row.getPromptVersion()).isEqualTo("question-generation.v1");
     assertThat(row.getUserId()).isEqualTo(USER);
