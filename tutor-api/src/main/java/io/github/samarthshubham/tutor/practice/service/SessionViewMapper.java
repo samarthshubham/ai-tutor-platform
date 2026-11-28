@@ -1,6 +1,7 @@
 package io.github.samarthshubham.tutor.practice.service;
 
 import io.github.samarthshubham.tutor.identity.api.Role;
+import io.github.samarthshubham.tutor.practice.domain.Attempt;
 import io.github.samarthshubham.tutor.practice.domain.AttemptStatus;
 import io.github.samarthshubham.tutor.practice.domain.PracticeSession;
 import io.github.samarthshubham.tutor.practice.domain.QuestionSource;
@@ -59,14 +60,22 @@ class SessionViewMapper {
             staff ? question.getReferenceAnswer() : null,
             staff ? question.getRubric() : null,
             showCorrectOption ? question.getCorrectOption() : null),
-        new SessionView.AttemptView(
-            attempt.getId(),
-            attempt.getStatus(),
-            attempt.getDraftText(),
-            attempt.getAnswerText(),
-            attempt.getSelectedOption(),
-            attempt.getDraftSavedAt(),
-            attempt.getSubmittedAt(),
-            null));
+        attempt(attempt, false));
+  }
+
+  static SessionView.AttemptView attempt(Attempt attempt, boolean includeHistory) {
+    var effective = attempt.effectiveGrade();
+    return new SessionView.AttemptView(
+        attempt.getId(),
+        attempt.getStatus(),
+        attempt.getDraftText(),
+        attempt.getAnswerText(),
+        attempt.getSelectedOption(),
+        attempt.getDraftSavedAt(),
+        attempt.getSubmittedAt(),
+        effective == null ? null : SessionView.GradeView.from(effective),
+        includeHistory
+            ? attempt.getGrades().stream().map(SessionView.GradeView::from).toList()
+            : null);
   }
 }

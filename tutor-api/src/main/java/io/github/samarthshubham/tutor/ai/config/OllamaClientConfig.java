@@ -39,12 +39,24 @@ public class OllamaClientConfig {
       OllamaConnectionDetails connectionDetails,
       AiProperties properties,
       OllamaChatModel chatModel) {
+    return structuredClient(connectionDetails, properties.timeout().generation(), chatModel);
+  }
+
+  @Bean("gradingChatClient")
+  @Profile("ollama")
+  ChatClient ollamaGradingChatClient(
+      OllamaConnectionDetails connectionDetails,
+      AiProperties properties,
+      OllamaChatModel chatModel) {
+    return structuredClient(connectionDetails, properties.timeout().grading(), chatModel);
+  }
+
+  private ChatClient structuredClient(
+      OllamaConnectionDetails connectionDetails, Duration timeout, OllamaChatModel chatModel) {
     var client =
         OllamaApi.builder()
             .baseUrl(connectionDetails.getBaseUrl())
-            .restClientBuilder(
-                RestClient.builder()
-                    .requestFactory(requestFactory(properties.timeout().generation())))
+            .restClientBuilder(RestClient.builder().requestFactory(requestFactory(timeout)))
             .build();
     var generationModel =
         OllamaChatModel.builder()

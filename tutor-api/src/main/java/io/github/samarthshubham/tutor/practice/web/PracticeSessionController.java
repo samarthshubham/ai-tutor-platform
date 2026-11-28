@@ -6,6 +6,7 @@ import io.github.samarthshubham.tutor.practice.domain.PracticeMode;
 import io.github.samarthshubham.tutor.practice.domain.SessionStatus;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SessionView;
+import io.github.samarthshubham.tutor.practice.service.SubmitService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -36,8 +37,19 @@ public class PracticeSessionController {
 
   private final SessionService service;
 
-  public PracticeSessionController(SessionService service) {
+  private final SubmitService submissions;
+
+  public PracticeSessionController(SessionService service, SubmitService submissions) {
+    this.submissions = submissions;
     this.service = service;
+  }
+
+  @PostMapping("/{id}/submit")
+  @PreAuthorize("hasRole('STUDENT')")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Submit every remaining draft in a practice session")
+  public SessionView submit(CurrentUser user, @PathVariable UUID id) {
+    return submissions.submitSession(user, id);
   }
 
   @PostMapping

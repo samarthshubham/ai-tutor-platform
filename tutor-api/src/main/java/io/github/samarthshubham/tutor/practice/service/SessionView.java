@@ -1,9 +1,12 @@
 package io.github.samarthshubham.tutor.practice.service;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.github.samarthshubham.tutor.ai.api.CriterionScore;
 import io.github.samarthshubham.tutor.ai.api.QuestionType;
 import io.github.samarthshubham.tutor.ai.api.RubricItem;
 import io.github.samarthshubham.tutor.practice.domain.AttemptStatus;
+import io.github.samarthshubham.tutor.practice.domain.Grade;
+import io.github.samarthshubham.tutor.practice.domain.GradeSource;
 import io.github.samarthshubham.tutor.practice.domain.PracticeMode;
 import io.github.samarthshubham.tutor.practice.domain.SessionStatus;
 import java.math.BigDecimal;
@@ -47,5 +50,28 @@ public record SessionView(
       Integer selectedOption,
       Instant draftSavedAt,
       Instant submittedAt,
-      Void grade) {}
+      GradeView grade,
+      @JsonInclude(JsonInclude.Include.NON_NULL) List<GradeView> grades) {}
+
+  public record GradeView(
+      UUID id,
+      GradeSource source,
+      BigDecimal score,
+      String feedback,
+      List<CriterionScore> perCriterion,
+      List<String> misconceptions,
+      Instant gradedAt,
+      String graderName) {
+    static GradeView from(Grade grade) {
+      return new GradeView(
+          grade.getId(),
+          grade.getSource(),
+          grade.getScore(),
+          grade.getFeedback(),
+          grade.getPerCriterion(),
+          grade.getMisconceptions(),
+          grade.getCreatedAt(),
+          null);
+    }
+  }
 }

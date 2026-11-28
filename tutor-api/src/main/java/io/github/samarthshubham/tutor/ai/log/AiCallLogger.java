@@ -86,6 +86,7 @@ public class AiCallLogger {
           feature == AiFeature.INDEXING
                   || feature == AiFeature.SEARCH
                   || feature == AiFeature.QUESTION_GEN
+                  || feature == AiFeature.GRADING
               ? outcome.name()
               : describe(e);
       write(model, feature, promptVersion, userId, usage, start, outcome, error);

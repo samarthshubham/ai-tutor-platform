@@ -10,6 +10,7 @@ import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.CurrentUserProvider;
 import io.github.samarthshubham.tutor.identity.api.Role;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
+import io.github.samarthshubham.tutor.practice.service.SubmitService;
 import io.github.samarthshubham.tutor.support.AuthorizationMatrix;
 import io.github.samarthshubham.tutor.support.TestJwt;
 import io.github.samarthshubham.tutor.support.WebSliceTest;
@@ -32,6 +33,15 @@ class PracticeSessionControllerTest {
   @Autowired MockMvc mvc;
   @Autowired CurrentUserProvider users;
   @MockitoBean SessionService service;
+  @MockitoBean SubmitService submissions;
+
+  @Test
+  void onlyStudentsCanSubmitSession() {
+    new AuthorizationMatrix(mvc, () -> post(PATH + "/" + ID + "/submit"))
+        .expect(202, Role.STUDENT)
+        .expect(403, Role.ADMIN, Role.TEACHER, Role.TUTOR, Role.PARENT)
+        .verify(401);
+  }
 
   @BeforeEach
   void signIn() {
