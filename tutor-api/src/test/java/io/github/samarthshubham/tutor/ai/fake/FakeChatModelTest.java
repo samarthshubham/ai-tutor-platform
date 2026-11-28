@@ -3,12 +3,16 @@ package io.github.samarthshubham.tutor.ai.fake;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.samarthshubham.tutor.ai.api.QuestionType;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import tools.jackson.databind.json.JsonMapper;
 
 class FakeChatModelTest {
 
@@ -26,6 +30,36 @@ class FakeChatModelTest {
     assertThat(response.getMetadata().getModel()).isEqualTo("fake");
     assertThat(response.getMetadata().getUsage().getPromptTokens()).isPositive();
     assertThat(response.getMetadata().getUsage().getCompletionTokens()).isEqualTo(1);
+  }
+
+  @ParameterizedTest
+  @EnumSource(QuestionType.class)
+  void returnsRequestedCountAndTypeWithFirstChunkCitation(QuestionType type) {
+    String source = "00000000-0000-0000-0000-000000000042";
+    Prompt request =
+        prompt(
+            """
+            feature: QUESTION_GEN
+            Type: %s
+            Count: 3
+            <lesson_content>
+            Chunk ID: %s
+            First passage.
+            Chunk ID: 00000000-0000-0000-0000-000000000043
+            Second passage.
+            </lesson_content>
+            """
+                .formatted(type.name(), source));
+
+    String reply = model.call(request).getResult().getOutput().getText();
+    var questions = JsonMapper.builder().build().readTree(reply).path("questions");
+
+    assertThat(questions)
+        .hasSize(3)
+        .allSatisfy(question -> {
+          assertThat(question.path("type").asString()).isEqualTo(type.name());
+          assertThat(question.path("sourceChunkIds").get(0).asString()).isEqualTo(source);
+        });
   }
 
   @Test

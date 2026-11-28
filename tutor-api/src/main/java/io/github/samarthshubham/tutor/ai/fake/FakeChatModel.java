@@ -36,7 +36,7 @@ public class FakeChatModel implements ChatModel {
   @Override
   public ChatResponse call(Prompt prompt) {
     Supplier<String> queued = nextReplies.poll();
-    String reply = queued != null ? queued.get() : cannedReply(featureOf(prompt));
+    String reply = queued != null ? queued.get() : cannedReply(featureOf(prompt), prompt);
     ChatResponseMetadata metadata =
         ChatResponseMetadata.builder()
             .model(MODEL)
@@ -45,9 +45,12 @@ public class FakeChatModel implements ChatModel {
     return new ChatResponse(List.of(new Generation(new AssistantMessage(reply))), metadata);
   }
 
-  private static String cannedReply(AiFeature feature) {
+  private static String cannedReply(AiFeature feature, Prompt prompt) {
     if (feature == AiFeature.PING) {
       return "pong";
+    }
+    if (feature == AiFeature.QUESTION_GEN) {
+      return FakeQuestionReply.render(prompt.getSystemMessages().getFirst().getText());
     }
     throw new IllegalStateException("FakeChatModel has no canned reply for feature " + feature);
   }

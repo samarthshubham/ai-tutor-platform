@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -47,26 +48,47 @@ public class AiCallLogger {
   }
 
   public <T> T record(AiFeature feature, String promptVersion, UUID userId, Supplier<T> modelCall) {
-    return call(properties.chat(), feature, promptVersion, userId, modelCall);
+    return call(properties.chat(), feature, promptVersion, userId, modelCall, Function.identity());
+  }
+
+  public <T> T record(
+      AiFeature feature,
+      String promptVersion,
+      UUID userId,
+      Supplier<ChatResponse> modelCall,
+      Function<ChatResponse, T> parseResponse) {
+    return call(properties.chat(), feature, promptVersion, userId, modelCall, parseResponse);
   }
 
   public <T> T recordEmbedding(AiFeature feature, UUID userId, Supplier<T> modelCall) {
-    return call(properties.embedding(), feature, null, userId, modelCall);
+    return call(properties.embedding(), feature, null, userId, modelCall, Function.identity());
   }
 
-  private <T> T call(
-      ModelRef model, AiFeature feature, String promptVersion, UUID userId, Supplier<T> modelCall) {
+  private <R, T> T call(
+      ModelRef model,
+      AiFeature feature,
+      String promptVersion,
+      UUID userId,
+      Supplier<R> modelCall,
+      Function<R, T> parseResponse) {
     long start = clock.millis();
     T result;
+    Usage usage = null;
     try {
-      result = modelCall.get();
+      R response = modelCall.get();
+      if (response instanceof ChatResponse chatResponse) {
+        usage = chatResponse.getMetadata().getUsage();
+      }
+      result = parseResponse.apply(response);
     } catch (RuntimeException e) {
       AiCallOutcome outcome = outcomeOf(e);
       String error =
-          feature == AiFeature.INDEXING || feature == AiFeature.SEARCH
+          feature == AiFeature.INDEXING
+                  || feature == AiFeature.SEARCH
+                  || feature == AiFeature.QUESTION_GEN
               ? outcome.name()
               : describe(e);
-      write(model, feature, promptVersion, userId, null, start, outcome, error);
+      write(model, feature, promptVersion, userId, usage, start, outcome, error);
       if (e instanceof InvalidModelOutputException) {
         throw e;
       }
@@ -76,8 +98,6 @@ public class AiCallLogger {
               : "The model could not be reached",
           e);
     }
-    Usage usage =
-        result instanceof ChatResponse response ? response.getMetadata().getUsage() : null;
     write(model, feature, promptVersion, userId, usage, start, AiCallOutcome.OK, null);
     return result;
   }
