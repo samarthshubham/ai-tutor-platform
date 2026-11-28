@@ -1,53 +1,58 @@
 package io.github.samarthshubham.tutor.cms.service;
 
-import io.github.samarthshubham.tutor.ai.api.ContentIndexer;
-import io.github.samarthshubham.tutor.ai.api.InvalidModelOutputException;
-import io.github.samarthshubham.tutor.ai.api.LessonContent;
 import io.github.samarthshubham.tutor.cms.api.LessonArchived;
 import io.github.samarthshubham.tutor.cms.api.LessonPublished;
-import io.github.samarthshubham.tutor.cms.api.LessonQuery;
-import io.github.samarthshubham.tutor.cms.api.PublishedLesson;
-import io.github.samarthshubham.tutor.common.api.AiUnavailableException;
+import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 class LessonIndexingListener {
 
-  private final LessonQuery lessons;
-  private final LessonIndexStore indexes;
-  private final ContentIndexer indexer;
+  private record IndexRequest(UUID lessonId, int version) {}
 
-  LessonIndexingListener(LessonQuery lessons, LessonIndexStore indexes, ContentIndexer indexer) {
-    this.lessons = lessons;
+  private final Set<IndexRequest> pending = ConcurrentHashMap.newKeySet();
+  private final Queue<UUID> archives = new ConcurrentLinkedQueue<>();
+  private final TaskExecutor executor;
+  private final LessonIndexingWorker worker;
+  private final LessonIndexStore indexes;
+
+  LessonIndexingListener(
+      @Qualifier("lessonIndexExecutor") TaskExecutor executor,
+      LessonIndexingWorker worker,
+      LessonIndexStore indexes) {
+    this.executor = executor;
+    this.worker = worker;
     this.indexes = indexes;
-    this.indexer = indexer;
   }
 
-  @Async("lessonIndexExecutor")
   @TransactionalEventListener
   public void published(LessonPublished event) {
-    index(event.lessonId(), event.version());
+    enqueue(event.lessonId(), event.version());
   }
 
-  @Async("lessonIndexExecutor")
   @TransactionalEventListener
   public void reindex(LessonReindexRequested event) {
-    index(event.lessonId(), event.version());
+    enqueue(event.lessonId(), event.version());
   }
 
-  @Async("lessonIndexExecutor")
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
   @TransactionalEventListener
   public void archived(LessonArchived event) {
-    indexer.remove(event.lessonId());
-    indexes.remove(event.lessonId());
+    archives.add(event.lessonId());
+    try {
+      executor.execute(this::drainArchives);
+    } catch (TaskRejectedException ignored) {
+      // A full executor already has work that will drain archives on the same worker.
+    }
   }
 
   @EventListener(ApplicationReadyEvent.class)
@@ -55,33 +60,33 @@ class LessonIndexingListener {
     indexes.failStale();
   }
 
-  private void index(UUID id, int version) {
-    lessons.findPublished(id).filter(lesson -> lesson.version() == version).ifPresent(this::index);
+  private void enqueue(UUID id, int version) {
+    var request = new IndexRequest(id, version);
+    if (!pending.add(request)) {
+      return;
+    }
+    try {
+      executor.execute(() -> {
+        try {
+          worker.index(id, version);
+        } finally {
+          pending.remove(request);
+          drainArchives();
+        }
+      });
+    } catch (TaskRejectedException rejected) {
+      try {
+        indexes.reject(id, version);
+      } finally {
+        pending.remove(request);
+      }
+    }
   }
 
-  private void index(PublishedLesson lesson) {
-    UUID id = lesson.lessonId();
-    int version = lesson.version();
-    indexes.start(id, version);
-    try {
-      int chunks =
-          indexer
-              .index(
-                  new LessonContent(
-                      id,
-                      version,
-                      lesson.title(),
-                      lesson.courseId(),
-                      lesson.topicId(),
-                      lesson.bodyMarkdown()))
-              .chunkCount();
-      indexes.indexed(id, version, chunks);
-    } catch (AiUnavailableException e) {
-      indexes.failed(id, version, e.getMessage());
-    } catch (InvalidModelOutputException e) {
-      indexes.failed(id, version, "The embedding response was invalid");
-    } catch (RuntimeException e) {
-      indexes.failed(id, version, "Lesson indexing failed");
+  private void drainArchives() {
+    UUID id;
+    while ((id = archives.poll()) != null) {
+      worker.archive(id);
     }
   }
 }

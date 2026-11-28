@@ -9,6 +9,8 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 class LessonIndexStore {
@@ -58,6 +60,26 @@ class LessonIndexStore {
         version,
         now,
         now);
+  }
+
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void reject(UUID id, int version) {
+    Timestamp now = Timestamp.from(clock.instant());
+    jdbc.update(
+        """
+        insert into lesson_index
+          (lesson_id, version, status, chunk_count, error, created_at, updated_at)
+        select id, published_version, 'FAILED', 0, 'Indexing is busy. Retry later.', ?, ?
+        from lesson where id = ? and published_version = ? and status <> 'ARCHIVED'
+        for update
+        on conflict (lesson_id) do update set
+          version = excluded.version, status = excluded.status, chunk_count = 0,
+          error = excluded.error, indexed_at = null, updated_at = excluded.updated_at
+        """,
+        now,
+        now,
+        id,
+        version);
   }
 
   void indexed(UUID id, int version, int chunks) {

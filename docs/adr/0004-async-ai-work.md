@@ -8,7 +8,7 @@ On the local model, generating five questions takes 20 to 40 seconds and grading
 
 ## Decision
 
-Indexing, question generation and grading run after the request commits, on a bounded executor, triggered by `@TransactionalEventListener(AFTER_COMMIT)` with `@Async`. The request returns `202` with a job or attempt in a pending state. Clients poll the generation job and receive grading results over Server-Sent Events. Model calls never run inside a database transaction. No message broker is used.
+Indexing, question generation and grading run after the request commits, on a bounded executor, triggered by `@TransactionalEventListener(AFTER_COMMIT)`. Lesson indexing submits explicitly so it can record queue rejection as a retryable failure. Other listeners can use `@Async`. The request returns `202` with a job or attempt in a pending state. Clients poll the generation job and receive grading results over Server-Sent Events. Model calls never run inside a database transaction. No message broker is used.
 
 ## Consequences
 

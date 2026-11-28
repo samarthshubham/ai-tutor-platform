@@ -23,9 +23,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -36,6 +38,11 @@ class LessonIndexingIT extends IntegrationTest {
 
   @Autowired MockMvc mvc;
   @Autowired JdbcTemplate jdbc;
+
+  @Autowired
+  @Qualifier("lessonIndexExecutor")
+  ThreadPoolTaskExecutor executor;
+
   @MockitoSpyBean FakeEmbeddingModel embeddings;
 
   private String teacher;
@@ -189,6 +196,73 @@ class LessonIndexingIT extends IntegrationTest {
     readStatus(teacher, lesson)
         .andExpect(jsonPath("$.chunkCount").value(1))
         .andExpect(jsonPath("$.indexedAt").isNotEmpty());
+  }
+
+  @Test
+  @Timeout(25)
+  void deduplicatesPendingVersionsAndRecoversFromQueueSaturation() throws Exception {
+    String archived = createLesson();
+    publish(archived);
+    awaitStatus(archived, "INDEXED", 1);
+    String active = createLesson();
+    String rejected = createLesson();
+    int logged = callCount();
+
+    CountDownLatch embeddingStarted = new CountDownLatch(1);
+    CountDownLatch releaseWorker = new CountDownLatch(1);
+    doAnswer(
+            call -> {
+              embeddingStarted.countDown();
+              assertThat(releaseWorker.await(10, TimeUnit.SECONDS)).isTrue();
+              return call.callRealMethod();
+            })
+        .doCallRealMethod()
+        .when(embeddings)
+        .call(any());
+
+    try {
+      publish(active);
+      assertThat(embeddingStarted.await(5, TimeUnit.SECONDS)).isTrue();
+      for (int i = 0; i < 3; i++) {
+        action(teacher, active, "reindex").andExpect(status().isAccepted());
+      }
+      assertThat(executor.getThreadPoolExecutor().getQueue()).isEmpty();
+
+      int capacity = executor.getThreadPoolExecutor().getQueue().remainingCapacity();
+      for (int i = 0; i < capacity; i++) {
+        executor.execute(() -> {});
+      }
+      publish(rejected);
+      readStatus(teacher, rejected)
+          .andExpect(jsonPath("$.status").value("FAILED"))
+          .andExpect(jsonPath("$.version").value(1))
+          .andExpect(jsonPath("$.error").value("Indexing is busy. Retry later."));
+      action(teacher, rejected, "reindex").andExpect(status().isAccepted());
+      action(admin, archived, "archive").andExpect(status().isOk());
+      assertThat(chunkCount(archived)).isEqualTo(1);
+    } finally {
+      releaseWorker.countDown();
+    }
+
+    awaitStatus(active, "INDEXED", 1);
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .untilAsserted(() -> {
+          assertThat(executor.getThreadPoolExecutor().getQueue()).isEmpty();
+          assertThat(chunkCount(archived)).isZero();
+          assertThat(
+                  jdbc.queryForObject(
+                      "select count(*) from lesson_index where lesson_id = ?",
+                      Integer.class,
+                      UUID.fromString(archived)))
+              .isZero();
+        });
+    assertThat(callCount()).isEqualTo(logged + 1);
+
+    action(teacher, rejected, "reindex").andExpect(status().isAccepted());
+    awaitStatus(rejected, "INDEXED", 1);
+    assertThat(chunkCount(rejected)).isEqualTo(1);
+    assertThat(callCount()).isEqualTo(logged + 2);
   }
 
   private String createLesson() throws Exception {

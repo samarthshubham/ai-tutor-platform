@@ -26,7 +26,8 @@ class LessonIndexingListenerTest {
   private final LessonIndexStore indexes = mock(LessonIndexStore.class);
   private final ContentIndexer indexer = mock(ContentIndexer.class);
   private final LessonIndexingListener listener =
-      new LessonIndexingListener(lessons, indexes, indexer);
+      new LessonIndexingListener(
+          Runnable::run, new LessonIndexingWorker(lessons, indexes, indexer), indexes);
   private final UUID lesson = UUID.randomUUID();
   private final UUID course = UUID.randomUUID();
   private final UUID topic = UUID.randomUUID();
