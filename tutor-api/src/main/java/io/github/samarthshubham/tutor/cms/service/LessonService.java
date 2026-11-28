@@ -196,16 +196,21 @@ public class LessonService implements LessonQuery, TopicUsage {
 
   @Override
   public Optional<LessonRef> findLesson(UUID id) {
-    return lessons
-        .findById(id)
-        .map(lesson ->
-            new LessonRef(
-                id,
-                lesson.getCourseId(),
-                lesson.getTopicId(),
-                lesson.getTitle(),
-                lesson.getStatus(),
-                lesson.getPublishedVersion()));
+    return lessons.findById(id).map(LessonService::ref);
+  }
+
+  LessonRef managedRef(CurrentUser user, UUID id) {
+    return ref(requireManaged(user, id));
+  }
+
+  private static LessonRef ref(Lesson lesson) {
+    return new LessonRef(
+        lesson.getId(),
+        lesson.getCourseId(),
+        lesson.getTopicId(),
+        lesson.getTitle(),
+        lesson.getStatus(),
+        lesson.getPublishedVersion());
   }
 
   @Override

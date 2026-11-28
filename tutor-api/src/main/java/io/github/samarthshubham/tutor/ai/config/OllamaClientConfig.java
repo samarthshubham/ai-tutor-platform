@@ -17,12 +17,22 @@ public class OllamaClientConfig {
 
   @Bean
   OllamaApi ollamaApi(OllamaConnectionDetails connectionDetails, AiProperties properties) {
-    SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-    requestFactory.setConnectTimeout(CONNECT_TIMEOUT);
-    requestFactory.setReadTimeout(properties.timeout().ping());
+    var chat = requestFactory(properties.timeout().ping());
+    var embedding = requestFactory(properties.timeout().indexing());
     return OllamaApi.builder()
         .baseUrl(connectionDetails.getBaseUrl())
-        .restClientBuilder(RestClient.builder().requestFactory(requestFactory))
+        .restClientBuilder(
+            RestClient.builder()
+                .requestFactory((uri, method) ->
+                    (uri.getPath().endsWith("/api/embed") ? embedding : chat)
+                        .createRequest(uri, method)))
         .build();
+  }
+
+  private static SimpleClientHttpRequestFactory requestFactory(Duration readTimeout) {
+    SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+    factory.setConnectTimeout(CONNECT_TIMEOUT);
+    factory.setReadTimeout(readTimeout);
+    return factory;
   }
 }

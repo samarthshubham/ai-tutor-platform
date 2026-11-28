@@ -93,7 +93,7 @@ All methods throw `common.api.AiUnavailableException` when the model times out o
 - Embeddings are 768-dimensional in every profile, so stored vectors stay valid when the chat provider changes. This is why `cloud` still embeds with Ollama.
 - Both model starters are on the classpath; the profile picks the beans through Spring AI's model selection properties (`spring.ai.model.chat`, `spring.ai.model.embedding`). `fake-ai` sets both to `none` and registers the fake beans.
 - Ollama options in the `ollama` profile: context window 4096 tokens, temperature 0.2 for generation and grading and 0.6 for chat, keep-alive 30 minutes.
-- Timeouts (`tutor.ai.timeout.*`): ping 20 s, search 10 s, generation 120 s, grading 60 s, chat first token 30 s. They are set on the provider HTTP clients (the Ollama `RestClient` read timeout, the Anthropic client timeout). Ping is the only call in E0-S6, so both clients use the ping timeout; the story that adds a longer call gives it a client with its own timeout. Spring AI's retry is off (`spring.ai.retry.max-attempts: 0`) so a timeout is reported at once.
+- Timeouts (`tutor.ai.timeout.*`): ping 20 s, indexing 120 s, search 10 s, generation 120 s, grading 60 s, chat first token 30 s. They are set on the provider HTTP clients (the Ollama `RestClient` read timeout, the Anthropic client timeout). Ollama embedding requests use the indexing timeout. Chat ping keeps its own shorter timeout. Spring AI's retry is off (`spring.ai.retry.max-attempts: 0`) so a timeout is reported at once.
 - Each profile also sets `tutor.ai.chat.provider/model` and `tutor.ai.embedding.provider/model`, which `AiCallLogger` writes to `ai_call_log` and the ping response returns.
 
 ## 4. Fake models
@@ -131,9 +131,10 @@ Rules every prompt follows:
 
 ### Indexing (E3-S1)
 
-1. Split `bodyMarkdown` on markdown headings, then into chunks of about 400 tokens with 50 tokens overlap (Spring AI `TokenTextSplitter`).
-2. Delete the lesson's existing rows in `vector_store` (filter `lessonId`), then add the new chunks with the metadata listed in the database doc.
-3. One `ai_call_log` row with feature `INDEXING`.
+1. After publication commits, the bounded indexing executor loads the published snapshot. Split Markdown on headings, then use Spring AI's `TokenTextSplitter` with a 400-token ceiling and up to 50 tokens of overlap. Include the section heading in the budget.
+2. Embed the batch outside a database transaction. After the batch succeeds, replace the lesson's existing `vector_store` rows in one short transaction. Each row carries the metadata listed in the database doc.
+3. Record one `ai_call_log` row with feature `INDEXING` for the batch. Provider errors use a fixed outcome so the log contains no lesson text.
+4. Archive removes vectors and status together. Startup marks indexing attempts older than ten minutes as failed so staff can retry.
 
 ### Search (E3-S2)
 

@@ -89,6 +89,7 @@ class OllamaClientConfigTest {
         new AiProperties.Cloud("claude-haiku-5-5"),
         new AiProperties.Timeout(
             PING_TIMEOUT,
+            Duration.ofSeconds(120),
             Duration.ofSeconds(10),
             Duration.ofSeconds(120),
             Duration.ofSeconds(60),

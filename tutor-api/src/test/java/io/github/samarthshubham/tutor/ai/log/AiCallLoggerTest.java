@@ -48,6 +48,7 @@ class AiCallLoggerTest {
           new AiProperties.Cloud("claude-haiku-5-5"),
           new AiProperties.Timeout(
               Duration.ofSeconds(20),
+              Duration.ofSeconds(120),
               Duration.ofSeconds(10),
               Duration.ofSeconds(120),
               Duration.ofSeconds(60),
