@@ -59,7 +59,7 @@ class DuplicateFilter {
     return vectors;
   }
 
-  private static boolean valid(float[] vector) {
+  static boolean valid(float[] vector) {
     if (vector == null || vector.length != 768) {
       return false;
     }

@@ -6,6 +6,7 @@ Feature: Grade 8 demo school
     And the demo parents and tutor are linked to their students
     And the two teachers have their courses, topics and enrolled students
     When the teachers and administrator prepare the five lessons
+    And the teachers prepare the twenty questions
     Then the seed prints the demo school counts
 
   @verify-demo

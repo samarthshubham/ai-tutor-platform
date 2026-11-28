@@ -1,5 +1,6 @@
 import { DEMO_USERS, type DemoUser } from '@tutor-web/e2e-support';
 import type { SeedApi } from './api-client';
+import { DEMO_QUESTIONS } from './demo-questions';
 
 type Teacher = 'teacher1' | 'teacher2';
 type Student = 'student1' | 'student2' | 'student3';
@@ -95,6 +96,7 @@ export class DemoSeed {
     lessons: 0,
     published: 0,
     inReview: 0,
+    questions: 0,
   };
   private readonly users = new Map<DemoUser, string>();
   private readonly courses = new Map<Teacher, Course>();
@@ -179,18 +181,64 @@ export class DemoSeed {
 
   async prepareLessons(): Promise<void> {
     for (const { teacher, lessons } of COURSES) {
-      const course = this.courses.get(teacher);
-      if (!course) {
-        throw new Error(
-          `Course for ${teacher} must be prepared before its lessons.`,
-        );
-      }
+      const course = this.requireCourse(teacher);
       for (const lesson of lessons) {
         await this.ensureLesson(teacher, course, lesson);
         this.counts.lessons++;
         this.counts[lesson.status === 'PUBLISHED' ? 'published' : 'inReview']++;
       }
     }
+  }
+
+  async prepareQuestions(): Promise<void> {
+    for (const { teacher, topics } of COURSES) {
+      const course = this.requireCourse(teacher);
+      for (const name of topics) {
+        const topic = course.topics.find((item) => item.name === name);
+        if (!topic) {
+          throw new Error(
+            `Demo topic "${name}" must be prepared before its questions.`,
+          );
+        }
+        const query = new URLSearchParams({
+          courseId: course.id,
+          topicId: topic.id,
+          source: 'MANUAL',
+        });
+        for (const question of DEMO_QUESTIONS[name]) {
+          const existing = await this.api.find<{
+            stem: string;
+            status: string;
+          }>(
+            teacher,
+            `/questions?${query}`,
+            (item) => item.stem === question.stem,
+          );
+          if (!existing) {
+            await this.api.post(teacher, '/questions', {
+              ...question,
+              courseId: course.id,
+              topicId: topic.id,
+            });
+          } else if (existing.status !== 'APPROVED') {
+            throw new Error(
+              `Demo question "${question.stem}" must be approved.`,
+            );
+          }
+          this.counts.questions++;
+        }
+      }
+    }
+  }
+
+  private requireCourse(teacher: Teacher): Course {
+    const course = this.courses.get(teacher);
+    if (!course) {
+      throw new Error(
+        `Course for ${teacher} must be prepared before its lessons or questions.`,
+      );
+    }
+    return course;
   }
 
   private async ensureLink(

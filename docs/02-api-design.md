@@ -188,6 +188,8 @@ Question status: `DRAFT -> APPROVED | REJECTED`, `APPROVED -> RETIRED`. Types: `
 
 `count` is 1 to 10. For `MCQ`: exactly 4 distinct options and `correctOption` 0 to 3; no rubric needed. For `SHORT` and `WRITING`: `referenceAnswer` and a rubric of 1 to 6 criteria whose `maxPoints` (1 to 10 each) are required; `options` and `correctOption` are null. A job for a lesson that is not `INDEXED` is `409`.
 
+To create a question, send `courseId`, `topicId`, optional `lessonId`, `type`, `difficulty`, `stem`, `options`, `correctOption`, `referenceAnswer` and `rubric`. To edit one, send the same content fields from `type` through `rubric`. The course, topic and source lesson are fixed after creation. The recent jobs endpoint returns up to 100 jobs as an array, newest first, scoped to the caller's visible courses and the optional course filter.
+
 Students never call `/questions`. They get questions through practice sessions in the **student view**: `id, type, difficulty, stem, options, topicId, aiGenerated`.
 
 ## 7. Practice

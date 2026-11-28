@@ -159,13 +159,14 @@ PostgreSQL 16 with the `vector` extension (image `pgvector/pgvector:pg16`), data
 | | rubric | jsonb null | `[{"criterion": "...", "maxPoints": 2}]` |
 | | source | varchar(32) | `AI, MANUAL` |
 | | status | varchar(32) | `DRAFT, APPROVED, REJECTED, RETIRED` |
-| | prompt_version | varchar(64) null | |
+| | prompt_version, model | varchar(64) null | generation provenance (ADR 0006) |
 | | source_chunk_ids | jsonb null | array of `vector_store.id` |
 | | stem_embedding | vector(768) null | for duplicate detection |
 | | reject_reason | varchar(500) null | |
 | | created_by | uuid FK app_user | |
 | | reviewed_by | uuid FK app_user null | |
 | | created_at, updated_at | timestamptz | index `(course_id, topic_id, status)` |
+| | version | bigint | guards concurrent edits and reviews |
 | generation_job | id | uuid PK | |
 | | requested_by | uuid FK app_user | |
 | | course_id, lesson_id, topic_id | uuid FK | |
@@ -177,6 +178,7 @@ PostgreSQL 16 with the `vector` extension (image `pgvector/pgvector:pg16`), data
 | | skipped_duplicates | int | default 0 |
 | | error | varchar(500) null | |
 | | created_at | timestamptz | |
+| | started_at | timestamptz null | stale-job age starts when running |
 | | finished_at | timestamptz null | |
 
 ### practice_session, session_item, attempt (V9)
