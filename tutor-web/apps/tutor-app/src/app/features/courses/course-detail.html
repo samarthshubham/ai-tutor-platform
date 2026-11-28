@@ -231,4 +231,6 @@
   </mat-tab>
   }
 </mat-tab-group>
-}
+@if (staff()) {
+<tp-course-content-search [courseId]="current.id" />
+} }

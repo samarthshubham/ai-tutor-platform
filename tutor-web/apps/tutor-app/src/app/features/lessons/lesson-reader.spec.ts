@@ -5,7 +5,7 @@ import {
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
-import { LessonApi, Role } from '@tutor-web/api';
+import { ContentApi, LessonApi, Role } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
 import { of, Subject } from 'rxjs';
 import { LessonReader } from './lesson-reader';
@@ -31,6 +31,12 @@ function render(role: Role) {
       },
       { provide: AuthService, useValue: { role: signal(role) } },
       { provide: LessonApi, useValue: api },
+      {
+        provide: ContentApi,
+        useValue: {
+          indexStatus: () => of({ status: 'INDEXED', chunkCount: 2 }),
+        },
+      },
     ],
   });
   const fixture = TestBed.createComponent(LessonReader);
@@ -50,7 +56,7 @@ describe('LessonReader', () => {
     expect(element.querySelector('article h2')?.textContent).toBe('Leaves');
     expect(
       element.querySelector(
-        'article script, article [onerror], tp-lesson-actions',
+        'article script, article [onerror], tp-lesson-actions, tp-lesson-index-chip',
       ),
     ).toBeNull();
   });
@@ -60,12 +66,14 @@ describe('LessonReader', () => {
     const staff = {
       ...published,
       status: 'PUBLISHED',
+      publishedVersion: 1,
       reviewComment: 'Look at roots.',
     };
     api.get.mockReturnValue(of(staff));
     api.transition.mockReturnValue(of({ ...staff, status: 'DRAFT' }));
     await fixture.whenStable();
     expect(element.textContent).toContain('Look at roots.');
+    expect(element.querySelector('tp-lesson-index-chip')).not.toBeNull();
     const revise = Array.from(element.querySelectorAll('button')).find(
       (button) => button.textContent?.includes('Revise lesson'),
     );

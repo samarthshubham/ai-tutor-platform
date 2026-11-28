@@ -20,6 +20,7 @@ import { map } from 'rxjs';
 import { Mutation } from '../shared/mutation';
 import { Pagination } from '../shared/pagination';
 import { resourceError } from '../shared/resource-error';
+import { CourseContentSearch } from './course-content-search';
 
 @Component({
   selector: 'tp-course-detail',
@@ -38,6 +39,7 @@ import { resourceError } from '../shared/resource-error';
     ReactiveFormsModule,
     RouterLink,
     Pagination,
+    CourseContentSearch,
   ],
   templateUrl: './course-detail.html',
   styleUrl: './courses.scss',

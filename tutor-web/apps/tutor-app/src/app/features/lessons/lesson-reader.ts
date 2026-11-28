@@ -9,6 +9,7 @@ import { ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
 import { map } from 'rxjs';
 import { resourceError } from '../shared/resource-error';
 import { LessonActions } from './lesson-actions';
+import { LessonIndexChip } from './lesson-index-chip';
 import { Markdown } from './markdown';
 
 @Component({
@@ -21,6 +22,7 @@ import { Markdown } from './markdown';
     MatChip,
     RouterLink,
     LessonActions,
+    LessonIndexChip,
     Markdown,
   ],
   templateUrl: './lesson-reader.html',

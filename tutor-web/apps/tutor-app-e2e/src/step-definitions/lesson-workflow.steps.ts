@@ -141,12 +141,28 @@ When('I publish the reviewed lesson', () => {
   cy.contains('mat-card', lessonTitle).should('not.exist');
 });
 
+When('I see the indexed lesson and find it in course search', () => {
+  cy.then(() => visit(`/lessons/${lessonId}`));
+  cy.contains('tp-lesson-index-chip mat-chip', 'Indexed', {
+    timeout: 30_000,
+  }).should('contain.text', 'chunk');
+  cy.contains('a', 'Back to course').click();
+  label('Search published lessons', revision);
+  button('Search').click();
+  cy.contains('tp-course-content-search mat-card-title', lessonTitle).should(
+    'be.visible',
+  );
+});
+
 Then('I can read the published lesson in my course', () => {
   visit('/courses');
   cy.contains('a', courseTitle).click();
+  cy.contains('h1', courseTitle).should('be.visible');
+  cy.get('tp-course-content-search').should('not.exist');
   cy.contains('a', lessonTitle).click();
   cy.contains('article h2', revision).should('be.visible');
   cy.contains('button', 'Archive lesson').should('not.exist');
+  cy.get('tp-lesson-index-chip').should('not.exist');
   cy.then(() => expect(consoleErrors, 'browser console errors').to.be.empty);
 });
 

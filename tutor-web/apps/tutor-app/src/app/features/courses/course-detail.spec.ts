@@ -5,7 +5,7 @@ import {
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
-import { CourseApi, LessonApi, Role } from '@tutor-web/api';
+import { ContentApi, CourseApi, LessonApi, Role } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
 import { of, Subject, throwError } from 'rxjs';
 import { CourseDetail } from './course-detail';
@@ -50,6 +50,7 @@ function render(role: Role) {
       { provide: AuthService, useValue: { role: signal(role) } },
       { provide: CourseApi, useValue: api },
       { provide: LessonApi, useValue: lesson },
+      { provide: ContentApi, useValue: { search: vi.fn() } },
     ],
   });
   const fixture = TestBed.createComponent(CourseDetail);
@@ -78,6 +79,7 @@ describe('CourseDetail', () => {
     ).toContain('Photosynthesis');
     expect(api.students).not.toHaveBeenCalled();
     expect(element.textContent).not.toContain('New lesson');
+    expect(element.querySelector('tp-course-content-search')).toBeNull();
   });
 
   it('loads, empties, and reports course errors', async () => {
