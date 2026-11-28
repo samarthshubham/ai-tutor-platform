@@ -144,6 +144,19 @@ class QuestionGenerationIT extends IntegrationTest {
     awaitStatus(third, "DONE")
         .andExpect(jsonPath("$.createdCount").value(1))
         .andExpect(jsonPath("$.skippedDuplicates").value(1));
+    teacher(get(QUESTIONS).param("generationJobId", first.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2));
+    teacher(get(QUESTIONS).param("generationJobId", third.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].status").value("DRAFT"));
+    mvc.perform(
+            get(QUESTIONS)
+                .param("generationJobId", first.toString())
+                .with(TestJwt.as(otherTeacher, Role.TEACHER)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(0));
     assertFinished(third, 1, false);
     assertFinished(first, 2, false);
     assertFinished(second, 0, false);

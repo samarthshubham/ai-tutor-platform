@@ -1,0 +1,254 @@
+<h2 mat-dialog-title>{{ question ? 'Edit question' : 'New question' }}</h2>
+<mat-dialog-content>
+  <form
+    id="question-editor"
+    class="question-form"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    (input)="mutation.clear()"
+    (change)="mutation.clear()"
+  >
+    @let errors = mutation.error()?.fields; @if (!question) {
+    <div class="form-grid">
+      <div>
+        <mat-form-field appearance="outline">
+          <mat-label>Course</mat-label>
+          <select
+            matNativeControl
+            formControlName="courseId"
+            required
+            (change)="changeCourse()"
+            aria-describedby="question-course-error"
+          >
+            <option value="">Choose a course</option>
+            @for (course of courses; track course.id) {
+            <option [value]="course.id">{{ course.title }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <p id="question-course-error" class="field-error">
+          {{ errors?.['courseId'] }}
+        </p>
+      </div>
+      <div>
+        <mat-form-field appearance="outline">
+          <mat-label>Topic</mat-label>
+          <select
+            matNativeControl
+            formControlName="topicId"
+            required
+            aria-describedby="question-topic-error"
+          >
+            <option value="">Choose a topic</option>
+            @for (topic of topics(); track topic.id) {
+            <option [value]="topic.id">{{ topic.name }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <p id="question-topic-error" class="field-error">
+          {{ errors?.['topicId'] }}
+        </p>
+      </div>
+      <div>
+        <mat-form-field appearance="outline">
+          <mat-label>Source lesson (optional)</mat-label>
+          <select
+            matNativeControl
+            formControlName="lessonId"
+            aria-describedby="question-lesson-error"
+          >
+            <option value="">No source lesson</option>
+            @for (lesson of lessons.hasValue() ? lessons.value() : []; track
+            lesson.id) {
+            <option [value]="lesson.id">{{ lesson.title }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <p id="question-lesson-error" class="field-error">
+          {{ errors?.['lessonId'] }}
+        </p>
+      </div>
+    </div>
+    @if (error(lessons); as failure) {
+    <tp-error-banner [error]="failure" (retry)="lessons.reload()" />
+    } @else if (lessons.isLoading()) {
+    <tp-loading label="Loading lessons" />
+    } }
+    <div class="form-grid">
+      <div>
+        <mat-form-field appearance="outline">
+          <mat-label>Question type</mat-label>
+          <select
+            matNativeControl
+            formControlName="type"
+            aria-describedby="question-type-error"
+          >
+            @for (value of types; track value) {
+            <option [value]="value">{{ typeLabel[value] }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <p id="question-type-error" class="field-error">
+          {{ errors?.['type'] }}
+        </p>
+      </div>
+      <div>
+        <mat-form-field appearance="outline">
+          <mat-label>Difficulty</mat-label>
+          <select
+            matNativeControl
+            formControlName="difficulty"
+            aria-describedby="question-difficulty-error"
+          >
+            @for (label of difficulties; track label) {
+            <option [ngValue]="$index + 1">{{ label }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <p id="question-difficulty-error" class="field-error">
+          {{ errors?.['difficulty'] }}
+        </p>
+      </div>
+    </div>
+    <div>
+      <mat-form-field appearance="outline">
+        <mat-label>Question stem</mat-label>
+        <textarea
+          matInput
+          formControlName="stem"
+          required
+          maxlength="2000"
+          rows="3"
+          aria-describedby="question-stem-error"
+        ></textarea>
+      </mat-form-field>
+      <p id="question-stem-error" class="field-error">
+        @if (errors?.['stem']; as message) { {{ message }} } @else if
+        (form.controls.stem.touched && form.controls.stem.invalid) { Enter a
+        question of 10 to 2,000 characters. }
+      </p>
+    </div>
+    @if (type() === 'MCQ') {
+    <fieldset formArrayName="options" aria-describedby="question-options-error">
+      <legend>Answer options</legend>
+      <div class="form-grid">
+        @for (option of form.controls.options.controls; track option) {
+        <mat-form-field appearance="outline">
+          <mat-label>Option {{ $index + 1 }}</mat-label>
+          <input matInput [formControlName]="$index" />
+        </mat-form-field>
+        }
+      </div>
+      <p id="question-options-error" class="field-error">
+        @if (errors?.['options']; as message) { {{ message }} } @else if
+        (form.controls.options.touched && form.controls.options.invalid) { Enter
+        four distinct answer options. }
+      </p>
+    </fieldset>
+    <div>
+      <mat-form-field appearance="outline">
+        <mat-label>Correct option</mat-label>
+        <select
+          matNativeControl
+          formControlName="correctOption"
+          aria-describedby="question-correct-error"
+        >
+          <option [ngValue]="-1">Choose the correct option</option>
+          @for (option of form.controls.options.controls; track option) {
+          <option [ngValue]="$index">Option {{ $index + 1 }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <p id="question-correct-error" class="field-error">
+        @if (errors?.['correctOption']; as message) { {{ message }} } @else if
+        (form.controls.correctOption.touched &&
+        form.controls.correctOption.invalid) { Choose the correct answer. }
+      </p>
+    </div>
+    }
+    <div>
+      <mat-form-field appearance="outline">
+        <mat-label>Reference answer</mat-label>
+        <textarea
+          matInput
+          formControlName="referenceAnswer"
+          rows="3"
+          [required]="type() !== 'MCQ'"
+          aria-describedby="question-reference-error"
+        ></textarea>
+      </mat-form-field>
+      <p id="question-reference-error" class="field-error">
+        @if (errors?.['referenceAnswer']; as message) { {{ message }} } @else if
+        (type() !== 'MCQ' && form.controls.referenceAnswer.touched &&
+        !form.controls.referenceAnswer.value.trim()) { Enter a reference answer.
+        }
+      </p>
+    </div>
+    @if (type() !== 'MCQ') {
+    <fieldset formArrayName="rubric" aria-describedby="question-rubric-error">
+      <legend>Rubric criteria</legend>
+      @for (item of rubric.controls; track item) {
+      <div class="form-grid" [formGroupName]="$index">
+        <mat-form-field appearance="outline">
+          <mat-label>Criterion {{ $index + 1 }}</mat-label>
+          <input matInput formControlName="criterion" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Maximum points for criterion {{ $index + 1 }}</mat-label>
+          <input
+            matInput
+            type="number"
+            formControlName="maxPoints"
+            min="1"
+            max="10"
+            required
+          />
+        </mat-form-field>
+        <button
+          matButton
+          type="button"
+          [attr.aria-label]="'Remove criterion ' + ($index + 1)"
+          [disabled]="rubric.length === 1"
+          (click)="removeCriterion($index)"
+        >
+          Remove
+        </button>
+      </div>
+      }
+      <p id="question-rubric-error" class="field-error">
+        @if (errors?.['rubric']; as message) { {{ message }} } @else if
+        (rubric.touched && rubric.invalid) { Enter a criterion and a whole
+        number from 1 to 10 for each row. }
+      </p>
+      <button
+        matButton
+        type="button"
+        [disabled]="rubric.length >= 6"
+        (click)="addCriterion()"
+      >
+        Add criterion
+      </button>
+    </fieldset>
+    } @if (mutation.error(); as failure) { @if (!failure.fields) {
+    <tp-error-banner [error]="failure" (retry)="save()" />
+    } }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button
+    matButton
+    type="button"
+    [disabled]="mutation.busy()"
+    (click)="ref.close()"
+  >
+    Cancel
+  </button>
+  <button
+    matButton="filled"
+    type="submit"
+    form="question-editor"
+    [disabled]="mutation.busy()"
+  >
+    {{ mutation.busy() ? 'Saving…' : 'Save question' }}
+  </button>
+</mat-dialog-actions>

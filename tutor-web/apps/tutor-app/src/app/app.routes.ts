@@ -76,5 +76,21 @@ export const appRoutes: Route[] = [
     loadComponent: () =>
       import('./features/admin-review/admin-review').then((m) => m.AdminReview),
   },
+  {
+    path: 'questions/generate',
+    title: 'Generate questions · AI Tutor',
+    canActivate: [roleGuard('TEACHER')],
+    loadComponent: () =>
+      import('./features/question-generate/question-generate').then(
+        (m) => m.QuestionGenerate,
+      ),
+  },
+  {
+    path: 'questions',
+    title: 'Question bank · AI Tutor',
+    canActivate: [roleGuard('TEACHER', 'TUTOR')],
+    loadComponent: () =>
+      import('./features/questions/question-bank').then((m) => m.QuestionBank),
+  },
   { path: '**', redirectTo: '' },
 ];

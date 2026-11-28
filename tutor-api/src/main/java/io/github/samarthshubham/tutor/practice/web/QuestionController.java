@@ -49,9 +49,10 @@ public class QuestionController {
       @RequestParam(required = false) QuestionStatus status,
       @RequestParam(required = false) QuestionType type,
       @RequestParam(required = false) QuestionSource source,
+      @RequestParam(required = false) UUID generationJobId,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return service.list(user, courseId, topicId, status, type, source, page, size);
+    return service.list(user, courseId, topicId, status, type, source, generationJobId, page, size);
   }
 
   @GetMapping("/{id}")

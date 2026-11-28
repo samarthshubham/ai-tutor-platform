@@ -14,3 +14,5 @@ export * from './lib/lesson';
 export * from './lib/lesson-api';
 export * from './lib/content';
 export * from './lib/content-api';
+export * from './lib/question';
+export * from './lib/question-api';
