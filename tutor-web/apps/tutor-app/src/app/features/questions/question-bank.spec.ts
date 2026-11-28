@@ -7,7 +7,7 @@ import { of } from 'rxjs';
 import { QuestionBank } from './question-bank';
 import { page, question } from './question-test-data';
 
-function render(role: Role) {
+function render(role: Role, courseStatus = 'ACTIVE') {
   let current = question;
   const list = vi.fn((query: QuestionFilters) =>
     of(page(!query.status || query.status === current.status ? [current] : [])),
@@ -30,7 +30,7 @@ function render(role: Role) {
                 {
                   id: question.courseId,
                   title: 'Plant science',
-                  status: 'ACTIVE',
+                  status: courseStatus,
                   topics: [{ id: question.topicId, name: 'Roots' }],
                 },
               ]),
@@ -99,5 +99,12 @@ describe('QuestionBank', () => {
     expect(element.querySelector('tp-question-card')).not.toBeNull();
     expect(element.textContent).not.toContain('New question');
     expect(element.textContent).not.toContain('Generate questions');
+  });
+  it('keeps questions readable after a course is archived', async () => {
+    const { fixture, element } = render('TEACHER', 'ARCHIVED');
+    await fixture.whenStable();
+    expect(element.querySelector('tp-question-card')).not.toBeNull();
+    expect(element.querySelector('mat-card-actions')).toBeNull();
+    expect(element.textContent).not.toContain('New question');
   });
 });

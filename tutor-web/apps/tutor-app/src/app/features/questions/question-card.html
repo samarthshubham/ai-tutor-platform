@@ -59,7 +59,7 @@
     } @if (mutation.error(); as failure) {
     <tp-error-banner [error]="failure" (retry)="mutation.retry()" />
     } @if (editable() && item.status === 'DRAFT' && rejecting()) {
-    <form class="reject-form" (ngSubmit)="review('reject')">
+    <form class="reject-form" (submit)="reject($event)">
       <mat-form-field appearance="outline">
         <mat-label>Rejection reason</mat-label>
         <textarea

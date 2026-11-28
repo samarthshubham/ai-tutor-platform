@@ -90,6 +90,11 @@ export class QuestionCard {
     });
   }
 
+  protected reject(event: SubmitEvent): void {
+    event.preventDefault();
+    this.review('reject');
+  }
+
   protected review(action: QuestionReviewAction): void {
     const reason = this.reason.value.trim();
     if (action === 'reject' && (!reason || this.reason.invalid)) return;

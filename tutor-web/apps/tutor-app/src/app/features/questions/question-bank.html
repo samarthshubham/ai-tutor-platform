@@ -1,10 +1,8 @@
 <tp-page-header title="Question bank">
   @if (teacher()) {
   <a matButton="filled" routerLink="/questions/generate">Generate questions</a>
-  @if (courses.hasValue() && courses.value().length) {
-  <button matButton type="button" (click)="newQuestion(courses.value())">
-    New question
-  </button>
+  @if (writableCourses().length) {
+  <button matButton type="button" (click)="newQuestion()">New question</button>
   } }
 </tp-page-header>
 
@@ -102,7 +100,7 @@
   @for (question of result.content; track question.id) {
   <tp-question-card
     [question]="question"
-    [editable]="teacher()"
+    [editable]="writableCourseIds().has(question.courseId)"
     (changed)="changed($event)"
   />
   }

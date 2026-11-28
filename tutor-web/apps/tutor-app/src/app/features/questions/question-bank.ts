@@ -69,6 +69,14 @@ export class QuestionBank {
   protected readonly courses = rxResource({
     stream: () => allPages((page) => this.courseApi.list(page)),
   });
+  protected readonly writableCourses = computed(() =>
+    this.teacher() && this.courses.hasValue()
+      ? this.courses.value().filter(({ status }) => status === 'ACTIVE')
+      : [],
+  );
+  protected readonly writableCourseIds = computed(
+    () => new Set(this.writableCourses().map(({ id }) => id)),
+  );
   protected readonly topics = computed(() =>
     this.courses.hasValue()
       ? (this.courses
@@ -122,8 +130,9 @@ export class QuestionBank {
     this.filters.update((filters) => ({ ...filters, page }));
   }
 
-  protected newQuestion(courses: Course[]): void {
+  protected newQuestion(): void {
     const { courseId = '', topicId = '' } = this.filters();
+    const canUseFilter = this.writableCourseIds().has(courseId);
     this.dialogs
       .open<
         QuestionDialog,
@@ -131,9 +140,9 @@ export class QuestionBank {
         Question
       >(QuestionDialog, {
         data: {
-          courses: courses.filter(({ status }) => status === 'ACTIVE'),
-          courseId,
-          topicId,
+          courses: this.writableCourses(),
+          courseId: canUseFilter ? courseId : '',
+          topicId: canUseFilter ? topicId : '',
         },
       })
       .afterClosed()

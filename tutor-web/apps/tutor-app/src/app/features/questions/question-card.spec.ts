@@ -53,6 +53,28 @@ describe('QuestionCard', () => {
     );
   });
 
+  it('submits a rejection reason without navigating away from the card', () => {
+    const { fixture, element, review } = render(true);
+    element
+      .querySelector('mat-card')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'r', bubbles: true }),
+      );
+    fixture.detectChanges();
+    const reason = element.querySelector('textarea');
+    if (!reason) throw new Error('Expected a rejection reason input');
+    reason.value = 'Explain the difference between the first two options.';
+    reason.dispatchEvent(new Event('input'));
+    const submit = new Event('submit', { cancelable: true });
+    element.querySelector('form')?.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+    expect(review).toHaveBeenCalledExactlyOnceWith(
+      question.id,
+      'reject',
+      'Explain the difference between the first two options.',
+    );
+  });
+
   it('shows the provenance without review actions for a tutor', () => {
     const { element } = render(false);
     expect(element.querySelector('a')?.getAttribute('href')).toBe(
