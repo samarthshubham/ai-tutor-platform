@@ -62,7 +62,10 @@ public class AiCallLogger {
       result = modelCall.get();
     } catch (RuntimeException e) {
       AiCallOutcome outcome = outcomeOf(e);
-      String error = feature == AiFeature.INDEXING ? outcome.name() : describe(e);
+      String error =
+          feature == AiFeature.INDEXING || feature == AiFeature.SEARCH
+              ? outcome.name()
+              : describe(e);
       write(model, feature, promptVersion, userId, null, start, outcome, error);
       if (e instanceof InvalidModelOutputException) {
         throw e;
