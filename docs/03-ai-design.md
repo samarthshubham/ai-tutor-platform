@@ -40,9 +40,15 @@ public interface QuestionGenerator {
 }
 public record GenerationRequest(UUID userId, UUID courseId, UUID lessonId, String topicName,
     QuestionType type, int difficulty, int count) {}
-public record GenerationResult(List<GeneratedQuestion> questions, String promptVersion, String model) {}
+public record GenerationResult(List<GeneratedQuestion> questions, String promptVersion, String model, int skippedDuplicates) {}
 public record GeneratedQuestion(String stem, QuestionType type, List<String> options, Integer correctOption,
-    String referenceAnswer, List<RubricItem> rubric, List<UUID> sourceChunkIds) {}
+    String referenceAnswer, List<RubricItem> rubric, List<UUID> sourceChunkIds, float[] stemEmbedding) {}
+public interface ExistingQuestions {
+  List<float[]> stemEmbeddings(UUID courseId, String topicName);
+}
+public final class QuestionRules {
+  public static List<String> problems(GeneratedQuestion question);
+}
 public record RubricItem(String criterion, int maxPoints) {}
 public enum QuestionType { MCQ, SHORT, WRITING }
 
@@ -144,9 +150,9 @@ Rules every prompt follows:
 
 1. Search the lesson (`topK` 6, query = topic name).
 2. Render `question-generation.v1` and call the model with structured output into `List<GeneratedQuestion>`.
-3. Validate each question (rules in the API design, §6). If any are invalid, call once more with `question-repair.v1`, passing the validation errors and the previous output.
+3. Validate each question (rules in the API design, §6). If any are invalid or the batch is short, call once more with `question-repair.v1`, passing the validation errors and the previous output. Keep valid questions from the repair up to the requested count. If the repair yields zero valid questions, fail generation.
 4. Drop questions whose stem is too close (cosine similarity at or above `tutor.ai.generation.duplicate-threshold`, default 0.92) to an existing non-rejected question of the same topic, or to another question in the same batch.
-5. Log the outcome: `OK`, or `INVALID_OUTPUT` when the repair also failed.
+5. Record separate outcomes for generation, repair (if needed), and the batch embedding of accepted stems. Generation and repair rows carry their prompt version. Record `INVALID_OUTPUT` for a rejected response and `OK` for an accepted response. Return the prompt version that produced the accepted questions.
 
 ### Grading (E5-S2)
 
