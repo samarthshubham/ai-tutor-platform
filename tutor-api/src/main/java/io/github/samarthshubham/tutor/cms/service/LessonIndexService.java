@@ -1,5 +1,6 @@
 package io.github.samarthshubham.tutor.cms.service;
 
+import io.github.samarthshubham.tutor.cms.api.LessonIndexQuery;
 import io.github.samarthshubham.tutor.cms.api.LessonRef;
 import io.github.samarthshubham.tutor.cms.api.LessonStatus;
 import io.github.samarthshubham.tutor.common.api.ConflictException;
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class LessonIndexService {
+public class LessonIndexService implements LessonIndexQuery {
 
   private final LessonService lessons;
   private final LessonIndexStore indexes;
@@ -27,6 +28,12 @@ public class LessonIndexService {
   public LessonIndexView status(CurrentUser user, UUID lessonId) {
     LessonRef lesson = lessons.managedRef(user, lessonId);
     return indexes.status(lessonId, version(lesson));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean isIndexed(UUID lessonId, int publishedVersion) {
+    return indexes.status(lessonId, publishedVersion).status() == LessonIndexView.Status.INDEXED;
   }
 
   @Transactional

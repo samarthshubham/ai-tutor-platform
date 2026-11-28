@@ -42,6 +42,12 @@ When(
     await this.seed.prepareLessons();
   },
 );
+When(
+  'the teachers prepare the twenty questions',
+  async function (this: SeedWorld) {
+    await this.seed.prepareQuestions();
+  },
+);
 Then('the seed prints the demo school counts', function (this: SeedWorld) {
   console.table(this.seed.counts);
   console.log(`Seed writes: ${this.api.writeCount}`);
@@ -130,5 +136,43 @@ Then(
       [sam.id, sara.id].sort(),
       'Students visible to tutor1',
     );
+  },
+);
+
+Then(
+  'each demo topic has two multiple-choice, one short and one writing question approved',
+  async function (this: SeedWorld) {
+    type Course = { id: string; topics: { id: string }[] };
+    type Question = { type: string };
+    const courses = await this.api.get<Page<Course>>('admin1', '/courses');
+    const topics = courses.content.flatMap((course) =>
+      course.topics.map((topic) => ({
+        courseId: course.id,
+        topicId: topic.id,
+      })),
+    );
+    assert.equal(topics.length, 5, 'Demo topics');
+    for (const topic of topics) {
+      const query = new URLSearchParams({
+        ...topic,
+        status: 'APPROVED',
+        source: 'MANUAL',
+      });
+      const questions = await this.api.get<Page<Question>>(
+        'admin1',
+        `/questions?${query}`,
+      );
+      assert.equal(
+        questions.totalElements,
+        4,
+        'Approved manual questions in the topic',
+      );
+      assert.deepEqual(questions.content.map(({ type }) => type).sort(), [
+        'MCQ',
+        'MCQ',
+        'SHORT',
+        'WRITING',
+      ]);
+    }
   },
 );

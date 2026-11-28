@@ -12,6 +12,7 @@ const expectedCounts = {
   lessons: 5,
   published: 4,
   inReview: 1,
+  questions: 20,
 };
 
 function fakeApi() {
@@ -58,6 +59,16 @@ function fakeApi() {
         add(path, lesson);
         return lesson as T;
       }
+      if (path === '/questions') {
+        const question = { ...body, status: 'APPROVED' };
+        const query = new URLSearchParams({
+          courseId: String(body?.['courseId']),
+          topicId: String(body?.['topicId']),
+          source: 'MANUAL',
+        });
+        add(`${path}?${query}`, question);
+        return question as T;
+      }
       if (path.startsWith('/lessons/')) {
         const lessons = [...byPath.values()].flat() as {
           id: string;
@@ -87,6 +98,7 @@ async function runSeed(seed: DemoSeed) {
   await seed.linkStudents();
   await seed.prepareCourses();
   await seed.prepareLessons();
+  await seed.prepareQuestions();
 }
 
 describe('DemoSeed', () => {
@@ -115,6 +127,23 @@ describe('DemoSeed', () => {
       '/courses/teacher2/enrollments',
       { studentId: 'student3' },
     );
+
+    const questionWrites = api.post.mock.calls.filter(
+      ([, path]) => path === '/questions',
+    );
+    expect(questionWrites).toHaveLength(20);
+    for (const { teacher, topics } of COURSES) {
+      for (const topicId of topics) {
+        const types = questionWrites
+          .filter(
+            ([actor, , body]) =>
+              actor === teacher && body?.['topicId'] === topicId,
+          )
+          .map(([, , body]) => body?.['type'])
+          .sort();
+        expect(types).toEqual(['MCQ', 'MCQ', 'SHORT', 'WRITING']);
+      }
+    }
 
     api.post.mockClear();
     const second = new DemoSeed(api, content);
