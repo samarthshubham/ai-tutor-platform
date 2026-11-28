@@ -1,0 +1,64 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { QuestionApi } from '@tutor-web/api';
+import { of } from 'rxjs';
+import { QuestionCard } from './question-card';
+import { question } from './question-test-data';
+
+function render(editable: boolean) {
+  const review = vi
+    .fn()
+    .mockReturnValue(of({ ...question, status: 'APPROVED' }));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: QuestionApi, useValue: { review } },
+    ],
+  });
+  const fixture = TestBed.createComponent(QuestionCard);
+  fixture.componentRef.setInput('question', question);
+  fixture.componentRef.setInput('editable', editable);
+  const changed = vi.fn();
+  fixture.componentInstance.changed.subscribe(changed);
+  fixture.detectChanges();
+  return {
+    fixture,
+    review,
+    changed,
+    element: fixture.nativeElement as HTMLElement,
+  };
+}
+
+describe('QuestionCard', () => {
+  it('only responds to shortcuts on the card itself and emits the updated question', () => {
+    const { fixture, element, review, changed } = render(true);
+    const press = (target: Element | null, key: string) =>
+      target?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true }),
+      );
+    const card = element.querySelector('mat-card');
+    press(card, 'r');
+    fixture.detectChanges();
+    expect(element.querySelector('textarea')).not.toBeNull();
+    press(element.querySelector('textarea'), 'a');
+    expect(review).not.toHaveBeenCalled();
+    press(card, 'a');
+    expect(review).toHaveBeenCalledExactlyOnceWith(
+      question.id,
+      'approve',
+      undefined,
+    );
+    expect(changed).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'APPROVED' }),
+    );
+  });
+
+  it('shows the provenance without review actions for a tutor', () => {
+    const { element } = render(false);
+    expect(element.querySelector('a')?.getAttribute('href')).toBe(
+      '/lessons/lesson-1',
+    );
+    expect(element.textContent).toContain('AI generated');
+    expect(element.querySelector('mat-card-actions')).toBeNull();
+  });
+});

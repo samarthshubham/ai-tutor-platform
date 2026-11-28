@@ -100,6 +100,7 @@ public class QuestionService {
       QuestionStatus status,
       QuestionType type,
       QuestionSource source,
+      UUID generationJobId,
       int page,
       int size) {
     var pageable =
@@ -121,7 +122,8 @@ public class QuestionService {
             matching("topicId", topicId),
             matching("status", status),
             matching("type", type),
-            matching("source", source));
+            matching("source", source),
+            matching("generationJobId", generationJobId));
     return PageResponse.from(questions.findAll(spec, pageable).map(QuestionView::from));
   }
 

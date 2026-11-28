@@ -96,8 +96,8 @@ describe('App shell', () => {
 
   it.each([
     ['ADMIN', ['Users', 'Lesson review', 'Courses']],
-    ['TEACHER', ['Courses']],
-    ['TUTOR', ['Home']],
+    ['TEACHER', ['Courses', 'Question bank']],
+    ['TUTOR', ['Question bank']],
     ['STUDENT', ['My courses']],
     ['PARENT', ['Home']],
   ] as [Role, string[]][])(

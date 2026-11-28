@@ -1,0 +1,132 @@
+@let item = question();
+<mat-card
+  appearance="outlined"
+  class="question-card"
+  [attr.tabindex]="editable() && item.status === 'DRAFT' ? 0 : null"
+  [attr.aria-keyshortcuts]="editable() && item.status === 'DRAFT' ? 'A R' : null"
+  [attr.aria-labelledby]="'question-' + item.id"
+  (keydown)="shortcuts($event)"
+>
+  <mat-card-content>
+    <div class="chips">
+      <mat-chip>{{ statusLabel[item.status] }}</mat-chip>
+      @if (item.source === 'AI') {
+      <mat-chip>AI generated</mat-chip>
+      }
+      <span
+        >{{ typeLabel[item.type] }} · {{ difficulty[item.difficulty - 1]
+        }}</span
+      >
+    </div>
+    <h2 [id]="'question-' + item.id">{{ item.stem }}</h2>
+    @if (item.options; as options) {
+    <ol type="A">
+      @for (option of options; track $index) {
+      <li>
+        {{ option }} @if ($index === item.correctOption) {
+        <strong> (Correct answer)</strong>
+        }
+      </li>
+      }
+    </ol>
+    } @if (item.referenceAnswer; as answer) {
+    <h3>Reference answer</h3>
+    <p class="answer">{{ answer }}</p>
+    } @if (item.rubric; as rubric) { @if (rubric.length) {
+    <table>
+      <caption>
+        Rubric
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Criterion</th>
+          <th scope="col">Points</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (criterion of rubric; track $index) {
+        <tr>
+          <td>{{ criterion.criterion }}</td>
+          <td>{{ criterion.maxPoints }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    } } @if (item.lessonId; as lessonId) {
+    <a matButton [routerLink]="['/lessons', lessonId]">Source lesson</a>
+    } @if (item.rejectReason; as explanation) {
+    <p><strong>Rejection reason</strong> {{ explanation }}</p>
+    } @if (mutation.error(); as failure) {
+    <tp-error-banner [error]="failure" (retry)="mutation.retry()" />
+    } @if (editable() && item.status === 'DRAFT' && rejecting()) {
+    <form class="reject-form" (ngSubmit)="review('reject')">
+      <mat-form-field appearance="outline">
+        <mat-label>Rejection reason</mat-label>
+        <textarea
+          matInput
+          #reasonInput
+          [formControl]="reason"
+          maxlength="500"
+          required
+        ></textarea>
+      </mat-form-field>
+      <button
+        matButton
+        type="submit"
+        [disabled]="reason.invalid || !reason.value.trim() || mutation.busy()"
+      >
+        Reject question
+      </button>
+      <button
+        matButton
+        type="button"
+        [disabled]="mutation.busy()"
+        (click)="rejecting.set(false); mutation.clear()"
+      >
+        Cancel
+      </button>
+    </form>
+    }
+  </mat-card-content>
+  @if (editable() && (item.status === 'DRAFT' || item.status === 'APPROVED')) {
+  <mat-card-actions>
+    @if (item.status === 'DRAFT') {
+    <button
+      matButton
+      type="button"
+      aria-keyshortcuts="A"
+      [disabled]="mutation.busy() || rejecting()"
+      (click)="review('approve')"
+    >
+      Approve
+    </button>
+    <button
+      matButton
+      type="button"
+      aria-keyshortcuts="R"
+      [disabled]="mutation.busy() || rejecting()"
+      (click)="showReject()"
+    >
+      Reject
+    </button>
+    } @else {
+    <button
+      matButton
+      type="button"
+      [disabled]="mutation.busy()"
+      (click)="review('retire')"
+    >
+      Retire
+    </button>
+    }
+    <button
+      matButton
+      type="button"
+      [disabled]="mutation.busy() || rejecting()"
+      (click)="edit()"
+    >
+      Edit
+    </button>
+  </mat-card-actions>
+  }
+</mat-card>

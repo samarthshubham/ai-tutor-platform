@@ -159,7 +159,7 @@ Question status: `DRAFT -> APPROVED | REJECTED`, `APPROVED -> RETIRED`. Types: `
 | POST | `/question-generation-jobs` | T own | E4-S3 | Start a job; `202` |
 | GET | `/question-generation-jobs/{id}` | T own, A | E4-S3 | Job state |
 | GET | `/question-generation-jobs?courseId=` | T own, A | E4-S3 | Recent jobs |
-| GET | `/questions?courseId=&topicId=&status=&type=&source=` | A, T own, U own | E4-S3 | Page of questions |
+| GET | `/questions?courseId=&topicId=&status=&type=&source=&generationJobId=` | A, T own, U own | E4-S3 | Page of questions |
 | POST | `/questions` | T own | E4-S3 | Create a manual question (`APPROVED` at once) |
 | GET | `/questions/{id}` | A, T own, U own | E4-S3 | One question with answer and rubric |
 | PUT | `/questions/{id}` | T own | E4-S3 | Edit a `DRAFT` or `APPROVED` question |
@@ -189,6 +189,8 @@ Question status: `DRAFT -> APPROVED | REJECTED`, `APPROVED -> RETIRED`. Types: `
 `count` is 1 to 10. For `MCQ`: exactly 4 distinct options and `correctOption` 0 to 3; no rubric needed. For `SHORT` and `WRITING`: `referenceAnswer` and a rubric of 1 to 6 criteria whose `maxPoints` (1 to 10 each) are required; `options` and `correctOption` are null. A job for a lesson that is not `INDEXED` is `409`.
 
 To create a question, send `courseId`, `topicId`, optional `lessonId`, `type`, `difficulty`, `stem`, `options`, `correctOption`, `referenceAnswer` and `rubric`. To edit one, send the same content fields from `type` through `rubric`. The course, topic and source lesson are fixed after creation. The recent jobs endpoint returns up to 100 jobs as an array, newest first, scoped to the caller's visible courses and the optional course filter.
+
+The optional `generationJobId` filter follows the same course visibility rules as the bank and returns only questions created by that job. It includes questions even after their review status changes.
 
 Students never call `/questions`. They get questions through practice sessions in the **student view**: `id, type, difficulty, stem, options, topicId, aiGenerated`.
 
