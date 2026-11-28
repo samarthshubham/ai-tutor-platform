@@ -211,9 +211,9 @@ Students never call `/questions`. They get questions through practice sessions i
 | POST | `/attempts/{id}/regrade` | U own, T own, A | E5-S3 | Retry after `GRADING_FAILED`; `202` |
 
 ```json
-// POST /practice-sessions
+// POST /practice-sessions -> 201 Session
 { "courseId": "…", "mode": "SELF", "topicId": "…", "questionCount": 5 }
-// POST /practice-assignments
+// POST /practice-assignments -> 201 Session
 { "studentId": "…", "courseId": "…", "title": "Photosynthesis check", "questionIds": ["…"], "dueAt": null }
 // Session
 { "id": "…", "studentId": "…", "courseId": "…", "mode": "SELF", "title": "Practice: Photosynthesis",
@@ -239,7 +239,7 @@ Students never call `/questions`. They get questions through practice sessions i
 ```
 
 Rules:
-- `questionCount` is 1 to 10. `SELF` picks `APPROVED` questions of the topic the student has not answered yet; fewer than requested is fine, none is `409`.
+- `questionCount` is 1 to 10. `SELF` picks unattempted `APPROVED` questions in the topic, lowest difficulty first. Fewer than requested is fine. Once every approved question has an attempt, reuse the questions attempted least recently. A topic with no approved questions returns `409`.
 - A draft can be saved only while the attempt is `DRAFT`; `draftText` is at most 10,000 characters.
 - Submitting a multiple choice attempt returns it already `GRADED` (source `AUTO`, score 0 or 100). Written attempts return `GRADING`.
 - `GET /attempts/{id}`: `grade` is the effective grade (the newest `HUMAN` grade, otherwise the `AI` or `AUTO` grade). Staff also get `grades`, the full history.
