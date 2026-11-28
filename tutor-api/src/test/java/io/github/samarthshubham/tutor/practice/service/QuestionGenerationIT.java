@@ -2,6 +2,7 @@ package io.github.samarthshubham.tutor.practice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.samarthshubham.tutor.ai.api.ExistingQuestions;
+import io.github.samarthshubham.tutor.ai.api.TextEmbedder;
 import io.github.samarthshubham.tutor.ai.fake.FakeChatModel;
 import io.github.samarthshubham.tutor.identity.api.Role;
 import io.github.samarthshubham.tutor.practice.api.QuestionQuery;
@@ -29,6 +31,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -47,6 +50,7 @@ class QuestionGenerationIT extends IntegrationTest {
   @Autowired QuestionQuery bank;
   @Autowired GenerationJobRunner runner;
   @Autowired FinishedJobs finishedJobs;
+  @MockitoSpyBean TextEmbedder embeddings;
 
   private String teacher;
   private String otherTeacher;
@@ -186,16 +190,11 @@ class QuestionGenerationIT extends IntegrationTest {
 
   @Test
   void createsEditsAndRetiresManualQuestionsAndProtectsTheTopic() throws Exception {
-    var request =
-        """
-        {"courseId":"%s","topicId":"%s","type":"MCQ","difficulty":2,"stem":"%s",
-         "options":["A leaf","A stem","A root","A flower"],"correctOption":2}
-        """;
-    var invalid = teacher(post(QUESTIONS), request.formatted(course, topic, "Short"));
+    var invalid = teacher(post(QUESTIONS), manualQuestion("Short"));
     invalid.andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.stem").exists());
 
     String stem = "Which part of a plant absorbs water from soil?";
-    var created = teacher(post(QUESTIONS), request.formatted(course, topic, stem));
+    var created = teacher(post(QUESTIONS), manualQuestion(stem));
     String id =
         id(
             created
@@ -204,7 +203,7 @@ class QuestionGenerationIT extends IntegrationTest {
                 .andExpect(jsonPath("$.source").value("MANUAL")));
     String before = vector(id);
     String newStem = "Where does a bean plant take up water after rainfall?";
-    teacher(put(QUESTIONS + "/" + id), request.formatted(course, topic, newStem))
+    teacher(put(QUESTIONS + "/" + id), manualQuestion(newStem))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("APPROVED"))
         .andExpect(jsonPath("$.stem").value(newStem));
@@ -217,8 +216,48 @@ class QuestionGenerationIT extends IntegrationTest {
     teacher(post(QUESTIONS + "/" + id + "/retire"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("RETIRED"));
-    teacher(put(QUESTIONS + "/" + id), request.formatted(course, topic, stem))
-        .andExpect(status().isConflict());
+    teacher(put(QUESTIONS + "/" + id), manualQuestion(stem)).andExpect(status().isConflict());
+  }
+
+  @Test
+  void invalidManualEmbeddingsReturnServiceUnavailableAndLeaveQuestionsUnchanged()
+      throws Exception {
+    String stem = "Which part of a plant absorbs water from soil?";
+    String id = id(teacher(post(QUESTIONS), manualQuestion(stem)).andExpect(status().isCreated()));
+    String originalVector = vector(id);
+
+    String invalidStem = "What helps a sapling draw water from dry soil?";
+    doReturn(new float[] {1f}).when(embeddings).embed(invalidStem);
+
+    teacher(post(QUESTIONS), manualQuestion(invalidStem))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+    teacher(put(QUESTIONS + "/" + id), manualQuestion(invalidStem))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+    teacher(get(QUESTIONS).param("courseId", course))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].stem").value(stem));
+    assertThat(vector(id)).isEqualTo(originalVector);
+    assertThat(
+            jdbc.queryForList(
+                """
+                select error from ai_call_log
+                where feature = 'QUESTION_GEN' and outcome = 'INVALID_OUTPUT'
+                  and user_id = (select teacher_id from course where id = ?)
+                """,
+                String.class,
+                UUID.fromString(course)))
+        .containsExactly("INVALID_OUTPUT", "INVALID_OUTPUT");
+  }
+
+  private String manualQuestion(String stem) {
+    return """
+    {"courseId":"%s","topicId":"%s","type":"MCQ","difficulty":2,"stem":"%s",
+     "options":["A leaf","A stem","A root","A flower"],"correctOption":2}
+    """
+        .formatted(course, topic, stem);
   }
 
   private UUID insertRunningJob(UUID lesson, String age) {
