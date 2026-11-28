@@ -148,7 +148,7 @@ Status flow: `DRAFT -> IN_REVIEW -> PUBLISHED -> ARCHIVED`. `request-changes` mo
 
 `index-status` reports the current readable publication. With no matching index row it returns `NOT_INDEXED` and a chunk count of zero. The version is null for drafts that were never published and for archived lessons. Reindex requests for a lesson version that is already queued or indexing return `202` and share that work. If the indexing queue is full, `index-status` reports a retryable `FAILED` state.
 
-`topK` is 1 to 10, default 5. Search returns only chunks of lessons in a course the caller may see.
+`topK` is 1 to 10, default 5. Search returns only published, non-archived lesson chunks in a course the caller may see.
 
 ## 6. Question bank and generation
 
