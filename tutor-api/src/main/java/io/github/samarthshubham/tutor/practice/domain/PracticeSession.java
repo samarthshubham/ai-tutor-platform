@@ -5,7 +5,9 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -48,6 +50,22 @@ public class PracticeSession {
     this.assignedBy = assignedBy;
     this.dueAt = dueAt;
     this.createdAt = now;
+  }
+
+  public void updateStatus(List<SessionEntry> entries, Instant now) {
+    if (entries.isEmpty()
+        || entries.stream().anyMatch(e -> e.attempt().getStatus() == AttemptStatus.DRAFT)) return;
+    if (entries.stream().anyMatch(e -> e.attempt().getStatus() != AttemptStatus.GRADED)) {
+      status = SessionStatus.SUBMITTED;
+      return;
+    }
+    status = SessionStatus.GRADED;
+    averageScore =
+        entries.stream()
+            .map(e -> e.attempt().effectiveGrade().getScore())
+            .reduce(BigDecimal.ZERO, BigDecimal::add)
+            .divide(BigDecimal.valueOf(entries.size()), 2, RoundingMode.HALF_UP);
+    completedAt = now;
   }
 
   public UUID getId() {

@@ -32,7 +32,16 @@ public class AiConfig {
         .build();
   }
 
-  @Bean("questionGenerationChatClient")
+  @Bean("gradingChatClient")
+  @Profile("cloud")
+  ChatClient cloudGradingChatClient(ChatModel model, AiProperties properties) {
+    return ChatClient.builder(model)
+        .defaultOptions(
+            AnthropicChatOptions.builder().timeout(properties.timeout().grading()).temperature(0.2))
+        .build();
+  }
+
+  @Bean({"questionGenerationChatClient", "gradingChatClient"})
   @Profile("fake-ai")
   ChatClient fakeQuestionGenerationChatClient(ChatModel model) {
     return ChatClient.builder(model).defaultOptions(ChatOptions.builder().temperature(0.2)).build();

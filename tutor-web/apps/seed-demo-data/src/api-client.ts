@@ -38,6 +38,12 @@ export class SeedApi {
     return result;
   }
 
+  async put<T>(user: DemoUser, path: string, body: object): Promise<T> {
+    const result = await this.api<T>(user, path, 'PUT', body);
+    this.writes++;
+    return result;
+  }
+
   async find<T>(
     user: DemoUser,
     path: string,

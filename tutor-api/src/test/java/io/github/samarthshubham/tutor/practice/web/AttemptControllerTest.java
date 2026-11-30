@@ -9,6 +9,7 @@ import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.CurrentUserProvider;
 import io.github.samarthshubham.tutor.identity.api.Role;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
+import io.github.samarthshubham.tutor.practice.service.SubmitService;
 import io.github.samarthshubham.tutor.support.AuthorizationMatrix;
 import io.github.samarthshubham.tutor.support.TestJwt;
 import io.github.samarthshubham.tutor.support.WebSliceTest;
@@ -20,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 @WebSliceTest(AttemptController.class)
 class AttemptControllerTest {
@@ -29,6 +31,23 @@ class AttemptControllerTest {
   @Autowired MockMvc mvc;
   @Autowired CurrentUserProvider users;
   @MockitoBean SessionService service;
+  @MockitoBean SubmitService submissions;
+
+  @Test
+  void allRolesCanReadAndOnlyStudentsCanSubmit() {
+    new AuthorizationMatrix(mvc, () -> MockMvcRequestBuilders.get("/api/attempts/" + ID))
+        .expect(200, Role.values())
+        .verify(401);
+    new AuthorizationMatrix(
+            mvc,
+            () ->
+                MockMvcRequestBuilders.post("/api/attempts/" + ID + "/submit")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{}"))
+        .expect(202, Role.STUDENT)
+        .expect(403, Role.ADMIN, Role.TEACHER, Role.TUTOR, Role.PARENT)
+        .verify(401);
+  }
 
   @BeforeEach
   void signIn() {

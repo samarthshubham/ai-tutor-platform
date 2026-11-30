@@ -1,0 +1,1 @@
+A bean seedling on a shaded windowsill receives less light than the seedling in direct sunlight. With less light energy available for photosynthesis, its leaves can make less glucose from carbon dioxide and water.

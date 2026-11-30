@@ -52,6 +52,9 @@ public class FakeChatModel implements ChatModel {
     if (feature == AiFeature.QUESTION_GEN) {
       return FakeQuestionReply.render(prompt.getSystemMessages().getFirst().getText());
     }
+    if (feature == AiFeature.GRADING) {
+      return FakeGradingReply.render(prompt.getSystemMessages().getFirst().getText());
+    }
     throw new IllegalStateException("FakeChatModel has no canned reply for feature " + feature);
   }
 

@@ -10,10 +10,12 @@ import {
   setWorldConstructor,
 } from '@cucumber/cucumber';
 import { SeedApi, type Page } from './api-client';
+import { prepareDemoPractice } from './demo-practice';
 import { DemoSeed } from './demo-seed';
 
 class SeedWorld extends World {
   readonly api = new SeedApi();
+  practiceCounts = { gradedSessions: 0, draftSessions: 0 };
   readonly seed = new DemoSeed(this.api, (name) =>
     readFile(resolve('apps/seed-demo-data/src/content', `${name}.md`), 'utf8'),
   );
@@ -48,10 +50,24 @@ When(
     await this.seed.prepareQuestions();
   },
 );
+When(
+  'the students prepare their graded practice and saved draft',
+  { timeout: 300_000 },
+  async function (this: SeedWorld) {
+    this.practiceCounts = await prepareDemoPractice(this.api, (name) =>
+      readFile(
+        resolve('apps/seed-demo-data/src/content', name + '.md'),
+        'utf8',
+      ),
+    );
+  },
+);
 Then('the seed prints the demo school counts', function (this: SeedWorld) {
-  console.table(this.seed.counts);
+  console.table({ ...this.seed.counts, ...this.practiceCounts });
   console.log(`Seed writes: ${this.api.writeCount}`);
-  console.log(`Seed counts: ${JSON.stringify(this.seed.counts)}`);
+  console.log(
+    `Seed counts: ${JSON.stringify({ ...this.seed.counts, ...this.practiceCounts })}`,
+  );
 });
 
 Then(
@@ -174,5 +190,49 @@ Then(
         'WRITING',
       ]);
     }
+  },
+);
+
+Then(
+  'Sam has two graded science sessions and Sara has a saved written draft',
+  async function (this: SeedWorld) {
+    type Session = {
+      title: string;
+      mode: string;
+      status: string;
+      averageScore: number | null;
+      items: {
+        question: { type: string };
+        attempt: { draftText: string | null; status: string };
+      }[];
+    };
+    for (const topic of ['Photosynthesis', 'Respiration']) {
+      const session = await this.api.find<Session>(
+        'student1',
+        '/practice-sessions',
+        (item) =>
+          item.mode === 'SELF' &&
+          item.title === 'Practice: ' + topic &&
+          item.status === 'GRADED',
+      );
+      assert.ok(session && session.averageScore !== null);
+      assert.ok(
+        session.items.every((item) => item.attempt.status === 'GRADED'),
+      );
+    }
+    const open = await this.api.find<Session>(
+      'student2',
+      '/practice-sessions',
+      (item) =>
+        item.mode === 'SELF' &&
+        item.status === 'IN_PROGRESS' &&
+        item.items.some(
+          (i) =>
+            i.question.type !== 'MCQ' &&
+            i.attempt.status === 'DRAFT' &&
+            Boolean(i.attempt.draftText),
+        ),
+    );
+    assert.ok(open);
   },
 );

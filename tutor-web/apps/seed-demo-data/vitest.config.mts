@@ -14,7 +14,11 @@ export default defineConfig({
     coverage: {
       enabled: true,
       provider: 'v8',
-      include: ['src/api-client.ts', 'src/demo-seed.ts'],
+      include: [
+        'src/api-client.ts',
+        'src/demo-seed.ts',
+        'src/demo-practice.ts',
+      ],
       reportsDirectory: '../../coverage/seed-demo-data',
       reporter: ['lcov', 'text-summary'],
       thresholds: { statements: 90, lines: 90, branches: 80 },

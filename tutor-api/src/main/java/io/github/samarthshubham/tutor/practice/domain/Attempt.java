@@ -1,12 +1,18 @@
 package io.github.samarthshubham.tutor.practice.domain;
 
+import io.github.samarthshubham.tutor.common.api.ConflictException;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 public class Attempt {
@@ -26,6 +32,37 @@ public class Attempt {
   private Instant submittedAt;
   private Instant createdAt;
   @Version private long version;
+
+  @OneToMany(mappedBy = "attempt")
+  @OrderBy("createdAt DESC, id DESC")
+  @BatchSize(size = 100)
+  private List<Grade> grades = new ArrayList<>();
+
+  public List<Grade> getGrades() {
+    return grades;
+  }
+
+  public Grade effectiveGrade() {
+    if (status != AttemptStatus.GRADED || grades.isEmpty()) return null;
+    return grades.stream()
+        .filter(g -> g.getSource() == GradeSource.HUMAN)
+        .findFirst()
+        .orElse(grades.getFirst());
+  }
+
+  public void submit(String text, Integer option, Instant now) {
+    if (status != AttemptStatus.DRAFT)
+      throw new ConflictException("Attempt has already been submitted");
+    answerText = text;
+    selectedOption = option;
+    submittedAt = now;
+    status = AttemptStatus.GRADING;
+  }
+
+  public void recordGrade(Grade grade) {
+    grades.addFirst(grade);
+    status = AttemptStatus.GRADED;
+  }
 
   protected Attempt() {}
 

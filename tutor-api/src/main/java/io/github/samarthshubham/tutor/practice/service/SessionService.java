@@ -133,13 +133,17 @@ public class SessionService implements PracticeQuery {
 
   @Transactional(readOnly = true)
   public SessionView get(CurrentUser user, UUID sessionId) {
+    return map(requireVisible(user, sessionId), Viewer.from(user.role()));
+  }
+
+  PracticeSession requireVisible(CurrentUser user, UUID sessionId) {
     var session =
         sessions.findById(sessionId).orElseThrow(() -> new NotFoundException("Session not found"));
     switch (user.role()) {
       case ADMIN, TEACHER -> access.requireCourseAccess(user, session.getCourseId());
       case STUDENT, PARENT, TUTOR -> access.requireStudentAccess(user, session.getStudentId());
     }
-    return map(session, Viewer.from(user.role()));
+    return session;
   }
 
   @Transactional(readOnly = true)

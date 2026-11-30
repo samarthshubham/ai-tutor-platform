@@ -7,6 +7,7 @@ Feature: Grade 8 demo school
     And the two teachers have their courses, topics and enrolled students
     When the teachers and administrator prepare the five lessons
     And the teachers prepare the twenty questions
+    And the students prepare their graded practice and saved draft
     Then the seed prints the demo school counts
 
   @verify-demo
@@ -14,3 +15,4 @@ Feature: Grade 8 demo school
     Then the persisted demo course and lesson counts match the roster
     And student3 sees only Grade 8 Science
     And parent1 and tutor1 see their linked students
+    And Sam has two graded science sessions and Sara has a saved written draft
