@@ -1,0 +1,44 @@
+<tp-page-header title="Practice">
+  <button matButton="filled" type="button" (click)="start()">
+    Start practice
+  </button>
+</tp-page-header>
+@if (sessions.isLoading()) {
+<tp-loading />
+} @else if (error(sessions); as failure) {
+<tp-error-banner [error]="failure" (retry)="sessions.reload()" />
+} @else if (sessions.hasValue()) { @if (sessions.value().length === 0) {
+<tp-empty-state
+  title="No practice sessions yet"
+  message="Start practice to choose a course and topic."
+/>
+} @else {
+<div class="session-groups">
+  @for (group of groups(); track group.status) {
+  <section class="panel" [attr.aria-label]="group.title">
+    <h2>{{ group.title }}</h2>
+    <ul class="session-list">
+      @for (session of group.sessions; track session.id) {
+      <li>
+        <a
+          [routerLink]="group.status === 'IN_PROGRESS' ? ['/practice', session.id] : ['/practice', session.id, 'results']"
+        >
+          {{ session.title }}
+        </a>
+        @if (session.mode === 'ASSIGNED') {
+        <span
+          >Assigned @if (session.dueAt) { · Due {{ session.dueAt | date:
+          'mediumDate' }} }</span
+        >
+        } @if (session.averageScore !== null) {
+        <span>{{ session.averageScore }}%</span>
+        }
+      </li>
+      } @empty {
+      <li>No sessions</li>
+      }
+    </ul>
+  </section>
+  }
+</div>
+} }

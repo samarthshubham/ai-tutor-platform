@@ -15,7 +15,7 @@ Feature: Sign in and the role-based shell
       | admin1   | Ada Admin    | Admin   | /admin/users | Users, Lesson review, Courses |
       | teacher1 | Tara Teacher | Teacher | /courses     | Courses, Question bank |
       | tutor1   | Uma Tutor    | Tutor   | /questions   | Question bank |
-      | student1 | Sam Student  | Student | /courses     | My courses |
+      | student1 | Sam Student  | Student | /courses     | My courses, Practice |
       | parent1  | Pat Parent   | Parent  | /home        | Home  |
 
   Scenario: A deep link opened signed out returns to that link after sign-in

@@ -1,0 +1,112 @@
+@if (session(); as practice) {
+<tp-page-header [title]="practice.title">
+  <a matButton routerLink="/practice">Back to practice</a>
+  @if (hasDrafts()) {
+  <button
+    matButton="tonal"
+    type="button"
+    [disabled]="busy()"
+    (click)="submit()"
+  >
+    Submit all
+  </button>
+  } @if (!hasDrafts() || practice.items.length > 1) {
+  <a matButton [routerLink]="['/practice', practice.id, 'results']"
+    >View results</a
+  >
+  }
+</tp-page-header>
+@if (error(); as failure) {
+<tp-error-banner [error]="failure" (retry)="refresh()" />
+} @if (active(); as item) {
+<div class="board">
+  <nav class="panel" aria-label="Questions">
+    <ol class="question-list">
+      @for (question of practice.items; track question.attempt.id; let i =
+      $index) {
+      <li>
+        <button
+          matButton
+          type="button"
+          [attr.aria-current]="i === index() ? 'step' : null"
+          (click)="select(i)"
+        >
+          Question {{ question.position }}
+          <span class="question-state">{{ status(question) }}</span>
+        </button>
+      </li>
+      }
+    </ol>
+  </nav>
+  <section class="panel" aria-labelledby="question-heading">
+    <h2 id="question-heading" #questionHeading tabindex="-1">
+      Question {{ item.position }}
+    </h2>
+    <tp-markdown [source]="item.question.stem" />
+    @switch (item.attempt.status) { @case ('DRAFT') { @if
+    (item.question.options; as options) {
+    <fieldset>
+      <legend>Choose one option</legend>
+      @for (option of options; track $index) {
+      <label
+        ><input
+          type="radio"
+          name="choice"
+          [value]="$index"
+          [formControl]="choice"
+        />
+        {{ option }}</label
+      >
+      }
+    </fieldset>
+    } @else {
+    <mat-form-field class="full-width">
+      <mat-label>Your answer</mat-label>
+      <textarea
+        matInput
+        [formControl]="text"
+        maxlength="10000"
+        rows="8"
+      ></textarea>
+    </mat-form-field>
+    <p aria-live="polite">
+      {{ wordCount() }} {{ wordCount() === 1 ? 'word' : 'words' }}
+    </p>
+    } @if (drafts.state(item.attempt.id); as draft) {
+    <div class="save-indicator">
+      <p aria-live="polite">
+        @if (draft.saving()) { Saving… } @else if (draft.failed()) { Not saved.
+        } @else if (!draft.dirty() && draft.savedAt()) { Saved {{
+        draft.savedAt() | date: 'shortTime' }} } @else if (draft.dirty()) {
+        Waiting to save… }
+      </p>
+      @if (draft.failed() && !draft.saving()) {
+      <button matButton type="button" (click)="drafts.flush(item.attempt.id)">
+        Retry
+      </button>
+      }
+    </div>
+    }
+    <button
+      matButton="filled"
+      type="button"
+      (click)="submit(item)"
+      [disabled]="busy()"
+    >
+      Submit answer
+    </button>
+    } @default { @if (item.question.type === 'MCQ') {
+    <tp-choice-result [item]="item" />
+    } @else {
+    <h3>Your answer</h3>
+    <p class="answer">{{ item.attempt.answerText || 'No answer submitted' }}</p>
+    } @if (item.attempt.status === 'GRADING') {
+    <p aria-live="polite">Grading…</p>
+    } @else if (item.attempt.status === 'GRADING_FAILED') {
+    <p role="status">Grading failed. Your answer is saved.</p>
+    } @else if (item.attempt.grade; as grade) {
+    <div aria-live="polite"><tp-grade-details [grade]="grade" /></div>
+    } } }
+  </section>
+</div>
+} }

@@ -92,5 +92,12 @@ export const appRoutes: Route[] = [
     loadComponent: () =>
       import('./features/questions/question-bank').then((m) => m.QuestionBank),
   },
+  {
+    path: 'practice',
+    loadChildren: () =>
+      import('./features/practice/practice.routes').then(
+        (m) => m.practiceRoutes,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];

@@ -1,0 +1,75 @@
+@if (session.isLoading() && !session.hasValue()) {
+<tp-loading />
+} @else if (error(session); as failure) {
+<tp-error-banner [error]="failure" (retry)="session.reload()" />
+} @else if (session.hasValue()) { @let practice = session.value();
+<tp-page-header [title]="practice.title">
+  @if (role() === 'STUDENT') {
+  <a matButton routerLink="/practice">Back to practice</a>
+  @if (practice.status === 'IN_PROGRESS') {
+  <a matButton [routerLink]="['/practice', practice.id]">Continue practice</a>
+  } }
+</tp-page-header>
+@if (practice.averageScore !== null) {
+<p class="grade-heading">
+  <strong>Average score {{ practice.averageScore }}%</strong>
+</p>
+} @if (mutation.error(); as failure) {
+<tp-error-banner [error]="failure" (retry)="mutation.retry()" />
+}
+<div class="results">
+  @for (item of practice.items; track item.attempt.id) {
+  <article class="panel" [attr.aria-label]="'Question ' + item.position">
+    <h2>Question {{ item.position }}</h2>
+    <tp-markdown [source]="item.question.stem" />
+    @if (item.attempt.status !== 'DRAFT') { @if (item.question.type === 'MCQ') {
+    @if (staff() || item.attempt.status === 'GRADED') {
+    <tp-choice-result [item]="item" />
+    } } @else {
+    <h3>Student answer</h3>
+    <p class="answer">{{ item.attempt.answerText || 'No answer submitted' }}</p>
+    } } @if (staff()) { @if (item.question.referenceAnswer; as answer) {
+    <h3>Reference answer</h3>
+    <tp-markdown [source]="answer" />
+    } @if (item.question.rubric?.length) {
+    <h3>Question rubric</h3>
+    <ul>
+      @for (criterion of item.question.rubric; track $index) {
+      <li>{{ criterion.criterion }} ({{ criterion.maxPoints }} points)</li>
+      }
+    </ul>
+    } } @switch (item.attempt.status) { @case ('DRAFT') {
+    <p>Awaiting submission</p>
+    } @case ('GRADING') {
+    <p role="status">Grading…</p>
+    } @case ('GRADING_FAILED') {
+    <p role="status">Grading failed</p>
+    } @case ('GRADED') { @if (item.attempt.grade; as grade) {
+    <tp-grade-details [grade]="grade" />
+    } } } @if (staff()) {
+    <div class="actions">
+      @if (item.attempt.status === 'GRADED') {
+      <button matButton="tonal" type="button" (click)="override(item.attempt)">
+        Override grade
+      </button>
+      } @else if (item.attempt.status === 'GRADING_FAILED') {
+      <button
+        matButton="tonal"
+        type="button"
+        [disabled]="mutation.busy()"
+        (click)="regrade(item.attempt.id)"
+      >
+        Retry grading
+      </button>
+      }
+    </div>
+    }
+  </article>
+  } @empty {
+  <tp-empty-state
+    title="No questions in this session"
+    message="There are no answers to review."
+  />
+  }
+</div>
+}

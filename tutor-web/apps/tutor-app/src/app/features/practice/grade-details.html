@@ -1,0 +1,40 @@
+<section class="grade-details" aria-label="Grade">
+  <div class="grade-heading">
+    <strong>{{ grade().score }}%</strong>
+    <span>{{ label() }}</span>
+  </div>
+  @if (grade().feedback; as feedback) {
+  <tp-markdown [source]="feedback" />
+  } @if (grade().perCriterion?.length) {
+  <div class="table-scroll">
+    <table>
+      <caption>
+        Rubric scores
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Criterion</th>
+          <th scope="col">Points</th>
+          <th scope="col">Feedback</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (score of grade().perCriterion; track $index) {
+        <tr>
+          <th scope="row">{{ score.criterion }}</th>
+          <td>{{ score.points }} / {{ score.maxPoints }}</td>
+          <td>{{ score.comment }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  } @if (grade().misconceptions?.length) {
+  <h3>Misconceptions</h3>
+  <ul>
+    @for (text of grade().misconceptions; track $index) {
+    <li>{{ text }}</li>
+    }
+  </ul>
+  }
+</section>
