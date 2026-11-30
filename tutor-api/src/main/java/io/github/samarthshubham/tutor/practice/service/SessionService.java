@@ -196,10 +196,14 @@ public class SessionService implements PracticeQuery {
     return attempts.gradedInTopic(studentId, topicId).stream()
         .map(attempt -> {
           var grade = attempt.effectiveGrade();
-          return new TopicGrade(attempt.getId(), grade.getScore(), grade.getCreatedAt());
+          return new TopicGrade(
+              attempt.getId(),
+              grade.getScore(),
+              attempt.getGrades().getLast().getCreatedAt(),
+              grade.getCreatedAt());
         })
         .sorted(
-            Comparator.comparing(TopicGrade::gradedAt)
+            Comparator.comparing(TopicGrade::firstGradedAt)
                 .thenComparing(grade -> grade.attemptId().toString()))
         .toList();
   }

@@ -240,8 +240,10 @@ Grades are append-only. The effective grade is the newest `HUMAN` grade, otherwi
 | topic_id | uuid FK topic | |
 | mastery | numeric(4,3) | 0 to 1 |
 | attempts | int | |
-| last_attempt_id | uuid null | makes the update idempotent per attempt and grade source |
+| last_attempt_id | uuid null | last attempt in original grading order |
 | created_at, updated_at | timestamptz | |
+
+Recomputing from one effective grade per attempt makes repeated events idempotent. An override replaces the score at the attempt's first grading time.
 
 ### chat_conversation and chat memory (V12)
 

@@ -136,15 +136,19 @@ class MasteryIT extends GradingScenario {
   }
 
   @Test
-  void migrationProjectsHistoricalEffectiveGrades() throws Exception {
-    submitChoice(mcq, 0);
+  void overrideKeepsOriginalGradingOrderInLiveMasteryAndBackfill() throws Exception {
     submitWritten();
     awaitStatus("GRADED");
+    submitChoice(mcq, 0);
     request(
             teacher,
             post(path(written) + "/grade-override"),
             "{\"score\":60,\"feedback\":\"Include evidence to support the explanation.\"}")
         .andExpect(status().isOk());
+
+    request(student, masteryOf(studentId, course()), null)
+        .andExpect(jsonPath("$[0].mastery").value(0.72))
+        .andExpect(jsonPath("$[0].attempts").value(2));
 
     var projected =
         jdbc.execute(
@@ -188,11 +192,11 @@ class MasteryIT extends GradingScenario {
         .containsAllEntriesOf(
             Map.of(
                 "mastery",
-                new BigDecimal("0.880"),
+                new BigDecimal("0.720"),
                 "attempts",
                 2,
                 "lastAttempt",
-                UUID.fromString(written)));
+                UUID.fromString(mcq)));
   }
 
   private UUID course() {

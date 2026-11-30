@@ -42,8 +42,12 @@ class MasteryListenerTest {
     when(practice.effectiveTopicGrades(student, topic))
         .thenReturn(
             List.of(
-                new TopicGrade(UUID.randomUUID(), new BigDecimal("80"), GRADED_AT.minusSeconds(1)),
-                new TopicGrade(attempt, new BigDecimal("90"), GRADED_AT)));
+                new TopicGrade(
+                    UUID.randomUUID(),
+                    new BigDecimal("80"),
+                    GRADED_AT.minusSeconds(1),
+                    GRADED_AT.plusSeconds(1)),
+                new TopicGrade(attempt, new BigDecimal("90"), GRADED_AT, GRADED_AT)));
     when(mastery.findById(id)).thenReturn(Optional.empty());
 
     new MasteryListener(mastery, practice).graded(event);
@@ -55,7 +59,7 @@ class MasteryListenerTest {
     order.verify(mastery).save(row.capture());
     assertThat(row.getValue().getMastery()).isEqualTo(0.83);
     assertThat(row.getValue().getAttempts()).isEqualTo(2);
-    assertThat(row.getValue().getUpdatedAt()).isEqualTo(GRADED_AT);
+    assertThat(row.getValue().getUpdatedAt()).isEqualTo(GRADED_AT.plusSeconds(1));
   }
 
   @Test
