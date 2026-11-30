@@ -6,7 +6,6 @@ import {
   exhaustMap,
   Observable,
   takeWhile,
-  timeout,
   timer,
 } from 'rxjs';
 import { PracticeSession } from '@tutor-web/api';
@@ -28,7 +27,6 @@ export function gradeUpdates(
 ) {
   return concat(
     events.pipe(
-      timeout({ each: 25_000 }),
       concatMap(() => read()),
       catchError(() => EMPTY),
     ),
