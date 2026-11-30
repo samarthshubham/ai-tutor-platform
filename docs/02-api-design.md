@@ -213,6 +213,7 @@ Students never call `/questions`. They get questions through practice sessions i
 ```json
 // POST /practice-sessions -> 201 Session
 { "courseId": "…", "mode": "SELF", "topicId": "…", "questionCount": 5 }
+{ "courseId": "…", "mode": "ADAPTIVE", "questionCount": 5 }
 // POST /practice-assignments -> 201 Session
 { "studentId": "…", "courseId": "…", "title": "Photosynthesis check", "questionIds": ["…"], "dueAt": null }
 // Session
@@ -240,6 +241,7 @@ Students never call `/questions`. They get questions through practice sessions i
 
 Rules:
 - `questionCount` is 1 to 10. `SELF` picks unattempted `APPROVED` questions in the topic, lowest difficulty first. Fewer than requested is fine. Once every approved question has an attempt, reuse the questions attempted least recently. A topic with no approved questions returns `409`.
+- `ADAPTIVE` chooses topics from published lessons and requires the request to omit `topicId`. It uses unattempted approved questions, then fills shortages with generated drafts when available. The student sees those questions with `aiGenerated: true` in their own session, and teachers review the drafts in the question bank. A partial set returns `201`; an empty set returns `409`.
 - A draft can be saved only while the attempt is `DRAFT`; `draftText` is at most 10,000 characters.
 - Submitting a multiple choice attempt returns it already `GRADED` (source `AUTO`, score 0 or 100). Written attempts return `GRADING`.
 - `GET /attempts/{id}`: `grade` is the effective grade (the newest `HUMAN` grade, otherwise the `AI` or `AUTO` grade). Staff also get `grades`, the full history.

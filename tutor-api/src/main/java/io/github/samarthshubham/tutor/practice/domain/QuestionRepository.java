@@ -27,6 +27,35 @@ public interface QuestionRepository
       """)
   List<UUID> oldestAttempted(UUID topicId, UUID studentId, Pageable limit);
 
+  record TopicCount(UUID topicId, long count) {}
+
+  @Query(
+      """
+      select new io.github.samarthshubham.tutor.practice.domain.QuestionRepository$TopicCount(q.topicId, count(q.id))
+      from Question q
+      where q.courseId = :courseId and q.status = APPROVED
+        and not exists (select 1 from Attempt a where a.questionId = q.id and a.studentId = :studentId)
+      group by q.topicId
+      """)
+  List<TopicCount> unattemptedCounts(UUID courseId, UUID studentId);
+
+  @Query(
+      """
+      select q.id from Question q
+      where q.topicId = :topicId and q.status = APPROVED
+        and not exists (select 1 from Attempt a where a.questionId = q.id and a.studentId = :studentId)
+      order by abs(q.difficulty - :difficulty), q.difficulty, q.id
+      """)
+  List<UUID> nearestUnattempted(UUID topicId, UUID studentId, int difficulty, Pageable limit);
+
+  @Query(
+      """
+      select q.id from Question q
+      where q.id in :ids and q.status = APPROVED
+        and not exists (select 1 from Attempt a where a.questionId = q.id and a.studentId = :studentId)
+      """)
+  List<UUID> stillUnattempted(List<UUID> ids, UUID studentId);
+
   boolean existsByTopicId(UUID topicId);
 
   List<Question> findByTopicIdAndStatusOrderByCreatedAtAscIdAsc(

@@ -11,6 +11,7 @@ import io.github.samarthshubham.tutor.common.api.NotFoundException;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.CurrentUserProvider;
 import io.github.samarthshubham.tutor.identity.api.Role;
+import io.github.samarthshubham.tutor.practice.service.AdaptiveSessionService;
 import io.github.samarthshubham.tutor.practice.service.SessionEventPublisher;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SubmitService;
@@ -36,6 +37,7 @@ class PracticeSessionControllerTest {
   @Autowired MockMvc mvc;
   @Autowired CurrentUserProvider users;
   @MockitoBean SessionService service;
+  @MockitoBean AdaptiveSessionService adaptive;
   @MockitoBean SubmitService submissions;
   @MockitoBean SessionEventPublisher events;
 

@@ -58,7 +58,10 @@ class SessionViewMapper {
         session.getCreatedAt(),
         session.getCompletedAt(),
         session.getAverageScore(),
-        entries.stream().map(entry -> item(entry, viewer, names)).toList());
+        entries.stream()
+            .filter(entry -> viewer == Viewer.STUDENT || !entry.question().isUnreviewedAdaptive())
+            .map(entry -> item(entry, viewer, names))
+            .toList());
   }
 
   private SessionView.ItemView item(SessionEntry entry, Viewer viewer, Map<UUID, String> names) {

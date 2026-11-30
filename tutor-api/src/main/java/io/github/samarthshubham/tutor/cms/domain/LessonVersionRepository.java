@@ -1,6 +1,8 @@
 package io.github.samarthshubham.tutor.cms.domain;
 
+import io.github.samarthshubham.tutor.cms.api.LessonRef;
 import io.github.samarthshubham.tutor.cms.api.LessonStatus;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -25,4 +27,14 @@ public interface LessonVersionRepository extends JpaRepository<LessonVersion, UU
       """)
   Page<LessonVersion> findPublishedForCourse(
       UUID courseId, LessonStatus archived, Pageable pageable);
+
+  @Query(
+      """
+      select new io.github.samarthshubham.tutor.cms.api.LessonRef(
+        l.id, l.courseId, v.topicId, v.title, l.status, v.version)
+      from LessonVersion v join Lesson l on l.id = v.lessonId and l.publishedVersion = v.version
+      where l.courseId = :courseId and l.status <> ARCHIVED
+      order by v.createdAt desc, l.id
+      """)
+  List<LessonRef> publishedSources(UUID courseId);
 }
