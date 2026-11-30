@@ -62,7 +62,7 @@ public record SessionView(
       List<String> misconceptions,
       Instant gradedAt,
       String graderName) {
-    static GradeView from(Grade grade) {
+    static GradeView from(Grade grade, String graderName) {
       return new GradeView(
           grade.getId(),
           grade.getSource(),
@@ -71,7 +71,7 @@ public record SessionView(
           grade.getPerCriterion(),
           grade.getMisconceptions(),
           grade.getCreatedAt(),
-          null);
+          graderName);
     }
   }
 }

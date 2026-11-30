@@ -1,14 +1,17 @@
 package io.github.samarthshubham.tutor.practice.web;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.samarthshubham.tutor.common.api.NotFoundException;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.CurrentUserProvider;
 import io.github.samarthshubham.tutor.identity.api.Role;
+import io.github.samarthshubham.tutor.practice.service.SessionEventPublisher;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SubmitService;
 import io.github.samarthshubham.tutor.support.AuthorizationMatrix;
@@ -34,12 +37,40 @@ class PracticeSessionControllerTest {
   @Autowired CurrentUserProvider users;
   @MockitoBean SessionService service;
   @MockitoBean SubmitService submissions;
+  @MockitoBean SessionEventPublisher events;
 
   @Test
   void onlyStudentsCanSubmitSession() {
     new AuthorizationMatrix(mvc, () -> post(PATH + "/" + ID + "/submit"))
         .expect(202, Role.STUDENT)
         .expect(403, Role.ADMIN, Role.TEACHER, Role.TUTOR, Role.PARENT)
+        .verify(401);
+  }
+
+  @Test
+  void streamReturnsNotFoundToAllRolesExceptTheOwningStudent() {
+    when(events.open(any(), any()))
+        .thenAnswer(invocation -> {
+          CurrentUser caller = invocation.getArgument(0);
+          if (caller.role() != Role.STUDENT) throw new NotFoundException("Session not found");
+          return null;
+        });
+    when(users.currentUser())
+        .thenAnswer(invocation ->
+            new CurrentUser(
+                ID,
+                "caller",
+                org.springframework.security.core.context.SecurityContextHolder.getContext()
+                    .getAuthentication()
+                    .getAuthorities()
+                    .stream()
+                    .map(a -> Role.valueOf(a.getAuthority().substring(5)))
+                    .findFirst()
+                    .orElseThrow(),
+                ID));
+    new AuthorizationMatrix(mvc, () -> get(PATH + "/" + ID + "/events"))
+        .expect(200, Role.STUDENT)
+        .expect(404, Role.ADMIN, Role.TEACHER, Role.TUTOR, Role.PARENT)
         .verify(401);
   }
 

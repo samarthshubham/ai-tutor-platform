@@ -47,7 +47,9 @@ class SessionServiceTest {
           access,
           courses,
           mock(RelationshipQuery.class),
-          new SessionViewMapper(),
+          new SessionViewMapper(
+              org.mockito.Mockito.mock(
+                  io.github.samarthshubham.tutor.identity.api.RelationshipQuery.class)),
           entities,
           events,
           Clock.fixed(now, ZoneOffset.UTC));

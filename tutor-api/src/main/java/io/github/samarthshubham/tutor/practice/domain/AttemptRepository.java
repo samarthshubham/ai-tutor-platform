@@ -28,6 +28,9 @@ public interface AttemptRepository extends JpaRepository<Attempt, UUID> {
   @Query("select a.sessionId from Attempt a where a.id = :id and a.studentId = :student")
   Optional<UUID> sessionOfOwner(UUID id, UUID student);
 
+  @Query("select a.sessionId from Attempt a where a.id = :id")
+  Optional<UUID> sessionOf(UUID id);
+
   @Modifying
   @Query(
       "update Attempt a set a.status = GRADING_FAILED, a.version = a.version + 1 where a.status = GRADING and a.submittedAt < :cutoff")

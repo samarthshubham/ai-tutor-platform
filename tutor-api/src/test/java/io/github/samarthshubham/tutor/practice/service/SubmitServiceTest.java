@@ -30,7 +30,8 @@ class SubmitServiceTest {
             mock(SessionService.class),
             mock(EntityManager.class),
             events,
-            Clock.systemUTC());
+            Clock.systemUTC(),
+            new SessionViewMapper(mock(RelationshipQuery.class)));
     var user = new CurrentUser(UUID.randomUUID(), "student", Role.STUDENT, UUID.randomUUID());
     assertThatThrownBy(() -> service.submit(user, UUID.randomUUID(), "an answer", null))
         .isInstanceOf(NotFoundException.class);
@@ -66,7 +67,8 @@ class SubmitServiceTest {
             mock(SessionService.class),
             entities,
             events,
-            Clock.fixed(now, ZoneOffset.UTC));
+            Clock.fixed(now, ZoneOffset.UTC),
+            new SessionViewMapper(mock(RelationshipQuery.class)));
 
     var submitted = service.submit(user, attempt.getId(), null, 1);
 

@@ -1,6 +1,7 @@
 package io.github.samarthshubham.tutor.practice.web;
 
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
+import io.github.samarthshubham.tutor.practice.service.GradeOverrideService;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SessionView;
 import io.github.samarthshubham.tutor.practice.service.SubmitService;
@@ -8,7 +9,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -36,9 +40,15 @@ public class AttemptController {
   public record SubmitRequest(
       @Size(max = 10000) String answerText, @Min(0) @Max(3) Integer selectedOption) {}
 
-  private final SubmitService submissions;
+  public record OverrideRequest(
+      @NotNull @Min(0) @Max(100) BigDecimal score, @NotBlank String feedback) {}
 
-  public AttemptController(SessionService service, SubmitService submissions) {
+  private final SubmitService submissions;
+  private final GradeOverrideService overrides;
+
+  public AttemptController(
+      SessionService service, SubmitService submissions, GradeOverrideService overrides) {
+    this.overrides = overrides;
     this.submissions = submissions;
     this.service = service;
   }
@@ -57,6 +67,22 @@ public class AttemptController {
   public SessionView.AttemptView submit(
       CurrentUser user, @PathVariable UUID id, @Valid @RequestBody SubmitRequest request) {
     return submissions.submit(user, id, request.answerText(), request.selectedOption());
+  }
+
+  @PostMapping("/{id}/grade-override")
+  @PreAuthorize("hasAnyRole('TEACHER','TUTOR')")
+  @Operation(summary = "Add a human grade")
+  public SessionView.GradeView override(
+      CurrentUser user, @PathVariable UUID id, @Valid @RequestBody OverrideRequest request) {
+    return overrides.override(user, id, request.score(), request.feedback());
+  }
+
+  @PostMapping("/{id}/regrade")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @PreAuthorize("hasAnyRole('ADMIN','TEACHER','TUTOR')")
+  @Operation(summary = "Retry grading a failed attempt")
+  public SessionView.AttemptView regrade(CurrentUser user, @PathVariable UUID id) {
+    return overrides.regrade(user, id);
   }
 
   @PutMapping("/{id}/draft")

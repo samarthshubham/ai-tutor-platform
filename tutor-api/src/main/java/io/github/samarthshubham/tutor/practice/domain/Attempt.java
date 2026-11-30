@@ -59,6 +59,12 @@ public class Attempt {
     status = AttemptStatus.GRADING;
   }
 
+  public void retryGrading() {
+    if (status != AttemptStatus.GRADING_FAILED)
+      throw new ConflictException("Only a failed attempt can be regraded");
+    status = AttemptStatus.GRADING;
+  }
+
   public void recordGrade(Grade grade) {
     grades.addFirst(grade);
     status = AttemptStatus.GRADED;

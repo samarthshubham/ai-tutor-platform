@@ -65,7 +65,7 @@ public class PracticeSession {
             .map(e -> e.attempt().effectiveGrade().getScore())
             .reduce(BigDecimal.ZERO, BigDecimal::add)
             .divide(BigDecimal.valueOf(entries.size()), 2, RoundingMode.HALF_UP);
-    completedAt = now;
+    if (completedAt == null) completedAt = now;
   }
 
   public UUID getId() {
