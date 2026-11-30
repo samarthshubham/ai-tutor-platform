@@ -16,6 +16,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.*;
@@ -34,7 +36,6 @@ class GradingIT extends IntegrationTest {
   @Autowired Grades grades;
   String student = TestJwt.bearer("student-" + UUID.randomUUID(), "STUDENT");
   String teacher = TestJwt.bearer("teacher-" + UUID.randomUUID(), "TEACHER");
-  String stranger = TestJwt.bearer("student-" + UUID.randomUUID(), "STUDENT");
   String session, mcq, written, topic, studentId;
 
   @TestConfiguration
@@ -110,10 +111,35 @@ class GradingIT extends IntegrationTest {
     written = field(created, "$.items[1].attempt.id");
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"STUDENT", "TEACHER", "TUTOR", "PARENT"})
+  void hidesAttemptsFromCallersWithoutAccess(String role) throws Exception {
+    String caller = TestJwt.bearer("unrelated-" + UUID.randomUUID(), role);
+    request(caller, get(path(written)), null).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void hidesBothSubmitTargetsFromAnotherStudent() throws Exception {
+    String caller = TestJwt.bearer("student-" + UUID.randomUUID(), "STUDENT");
+    request(caller, post(path(mcq) + "/submit"), "{\"selectedOption\":0}")
+        .andExpect(status().isNotFound());
+    request(caller, post("/api/practice-sessions/" + session + "/submit"), null)
+        .andExpect(status().isNotFound());
+    request(student, get(path(mcq)), null).andExpect(jsonPath("$.status").value("DRAFT"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"TEACHER", "TUTOR", "PARENT"})
+  void forbidsSubmitForNonStudentRoles(String role) throws Exception {
+    String caller = TestJwt.bearer("unrelated-" + UUID.randomUUID(), role);
+    request(caller, post(path(mcq) + "/submit"), "{\"selectedOption\":0}")
+        .andExpect(status().isForbidden());
+    request(caller, post("/api/practice-sessions/" + session + "/submit"), null)
+        .andExpect(status().isForbidden());
+  }
+
   @Test
   void submitsRollsUpAndEmitsOneEventPerCommittedGrade() throws Exception {
-    request(stranger, get(path(written)), null).andExpect(status().isNotFound());
-    request(stranger, post(path(mcq) + "/submit"), "{}").andExpect(status().isNotFound());
     request(student, post(path(mcq) + "/submit"), "{\"selectedOption\":0}")
         .andExpect(status().isAccepted())
         .andExpect(jsonPath("$.grade.score").value(100))
