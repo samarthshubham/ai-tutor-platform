@@ -98,7 +98,7 @@ describe('App shell', () => {
     ['ADMIN', ['Users', 'Lesson review', 'Courses']],
     ['TEACHER', ['Courses', 'Question bank']],
     ['TUTOR', ['Question bank']],
-    ['STUDENT', ['My courses']],
+    ['STUDENT', ['My courses', 'Practice']],
     ['PARENT', ['Home']],
   ] as [Role, string[]][])(
     'should show the navigation of %s',

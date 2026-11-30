@@ -1,0 +1,128 @@
+:host {
+  display: block;
+}
+
+.session-groups,
+.board,
+.results,
+.form-fields,
+.session-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.session-groups {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+}
+
+.board {
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
+  align-items: start;
+}
+
+@media (max-width: 42rem) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel,
+.grade-details {
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.panel h2,
+.grade-details h3,
+fieldset {
+  margin-block-start: 0;
+}
+
+.session-list,
+.question-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-list li,
+.question-list li {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.5rem;
+}
+
+.session-list span,
+.question-state,
+.save-indicator {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.question-list button {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.question-list button[aria-current='step'] {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.actions,
+.grade-heading,
+.save-indicator {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.actions {
+  margin-block: 0.75rem;
+}
+
+.full-width {
+  width: 100%;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+}
+
+fieldset label {
+  display: block;
+  margin-block: 0.5rem;
+}
+textarea {
+  min-height: 10rem;
+}
+
+.answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+caption {
+  text-align: start;
+  font-weight: 600;
+}
+
+td,
+th {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  text-align: start;
+}
