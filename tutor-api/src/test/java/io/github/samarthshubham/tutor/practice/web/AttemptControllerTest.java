@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.CurrentUserProvider;
 import io.github.samarthshubham.tutor.identity.api.Role;
+import io.github.samarthshubham.tutor.practice.service.GradeOverrideService;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SubmitService;
 import io.github.samarthshubham.tutor.support.AuthorizationMatrix;
@@ -32,6 +33,7 @@ class AttemptControllerTest {
   @Autowired CurrentUserProvider users;
   @MockitoBean SessionService service;
   @MockitoBean SubmitService submissions;
+  @MockitoBean GradeOverrideService overrides;
 
   @Test
   void allRolesCanReadAndOnlyStudentsCanSubmit() {
@@ -46,6 +48,24 @@ class AttemptControllerTest {
                     .content("{}"))
         .expect(202, Role.STUDENT)
         .expect(403, Role.ADMIN, Role.TEACHER, Role.TUTOR, Role.PARENT)
+        .verify(401);
+  }
+
+  @Test
+  void authorizesGradeOverrideAndRegradeByRole() {
+    var path = "/api/attempts/" + ID;
+    new AuthorizationMatrix(
+            mvc,
+            () ->
+                MockMvcRequestBuilders.post(path + "/grade-override")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"score\":86,\"feedback\":\"Explain what light supplies.\"}"))
+        .expect(200, Role.TEACHER, Role.TUTOR)
+        .expect(403, Role.ADMIN, Role.STUDENT, Role.PARENT)
+        .verify(401);
+    new AuthorizationMatrix(mvc, () -> MockMvcRequestBuilders.post(path + "/regrade"))
+        .expect(202, Role.ADMIN, Role.TEACHER, Role.TUTOR)
+        .expect(403, Role.STUDENT, Role.PARENT)
         .verify(401);
   }
 

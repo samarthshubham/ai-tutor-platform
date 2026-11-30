@@ -2,10 +2,20 @@ package io.github.samarthshubham.tutor.practice.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 @Configuration
+@EnableScheduling
 class GenerationExecutorConfig {
+
+  @Bean
+  ThreadPoolTaskScheduler sessionEventScheduler() {
+    var scheduler = new ThreadPoolTaskScheduler();
+    scheduler.setThreadNamePrefix("session-events-");
+    return scheduler;
+  }
 
   @Bean
   ThreadPoolTaskExecutor gradingExecutor() {

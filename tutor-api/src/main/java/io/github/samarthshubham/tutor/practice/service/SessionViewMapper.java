@@ -1,16 +1,28 @@
 package io.github.samarthshubham.tutor.practice.service;
 
+import io.github.samarthshubham.tutor.identity.api.RelationshipQuery;
 import io.github.samarthshubham.tutor.identity.api.Role;
+import io.github.samarthshubham.tutor.identity.api.UserSummary;
 import io.github.samarthshubham.tutor.practice.domain.Attempt;
 import io.github.samarthshubham.tutor.practice.domain.AttemptStatus;
+import io.github.samarthshubham.tutor.practice.domain.Grade;
 import io.github.samarthshubham.tutor.practice.domain.PracticeSession;
 import io.github.samarthshubham.tutor.practice.domain.QuestionSource;
 import io.github.samarthshubham.tutor.practice.domain.SessionEntry;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
 class SessionViewMapper {
+  private final RelationshipQuery users;
+
+  SessionViewMapper(RelationshipQuery users) {
+    this.users = users;
+  }
 
   enum Viewer {
     STUDENT,
@@ -27,6 +39,13 @@ class SessionViewMapper {
   }
 
   SessionView map(PracticeSession session, List<SessionEntry> entries, Viewer viewer) {
+    var names =
+        graderNames(
+            entries.stream()
+                .map(SessionEntry::attempt)
+                .map(Attempt::effectiveGrade)
+                .filter(Objects::nonNull)
+                .toList());
     return new SessionView(
         session.getId(),
         session.getStudentId(),
@@ -39,10 +58,10 @@ class SessionViewMapper {
         session.getCreatedAt(),
         session.getCompletedAt(),
         session.getAverageScore(),
-        entries.stream().map(entry -> item(entry, viewer)).toList());
+        entries.stream().map(entry -> item(entry, viewer, names)).toList());
   }
 
-  private SessionView.ItemView item(SessionEntry entry, Viewer viewer) {
+  private SessionView.ItemView item(SessionEntry entry, Viewer viewer, Map<UUID, String> names) {
     var question = entry.question();
     var attempt = entry.attempt();
     boolean staff = viewer == Viewer.STAFF;
@@ -60,10 +79,36 @@ class SessionViewMapper {
             staff ? question.getReferenceAnswer() : null,
             staff ? question.getRubric() : null,
             showCorrectOption ? question.getCorrectOption() : null),
-        attempt(attempt, false));
+        attempt(attempt, false, names));
   }
 
-  static SessionView.AttemptView attempt(Attempt attempt, boolean includeHistory) {
+  SessionView.AttemptView attempt(Attempt attempt, boolean includeHistory) {
+    var effective = attempt.effectiveGrade();
+    var grades =
+        includeHistory
+            ? attempt.getGrades()
+            : effective == null ? List.<Grade>of() : List.of(effective);
+    return attempt(attempt, includeHistory, graderNames(grades));
+  }
+
+  SessionView.GradeView grade(Grade grade) {
+    return grade(grade, graderNames(List.of(grade)));
+  }
+
+  private Map<UUID, String> graderNames(List<Grade> grades) {
+    var ids = grades.stream().map(Grade::getGraderId).filter(Objects::nonNull).distinct().toList();
+    if (ids.isEmpty()) return Map.of();
+    return users.findUsers(ids).stream()
+        .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
+  }
+
+  private static SessionView.GradeView grade(Grade grade, Map<UUID, String> names) {
+    var id = grade.getGraderId();
+    return SessionView.GradeView.from(grade, id == null ? null : names.get(id));
+  }
+
+  private static SessionView.AttemptView attempt(
+      Attempt attempt, boolean includeHistory, Map<UUID, String> names) {
     var effective = attempt.effectiveGrade();
     return new SessionView.AttemptView(
         attempt.getId(),
@@ -73,9 +118,7 @@ class SessionViewMapper {
         attempt.getSelectedOption(),
         attempt.getDraftSavedAt(),
         attempt.getSubmittedAt(),
-        effective == null ? null : SessionView.GradeView.from(effective),
-        includeHistory
-            ? attempt.getGrades().stream().map(SessionView.GradeView::from).toList()
-            : null);
+        effective == null ? null : grade(effective, names),
+        includeHistory ? attempt.getGrades().stream().map(g -> grade(g, names)).toList() : null);
   }
 }

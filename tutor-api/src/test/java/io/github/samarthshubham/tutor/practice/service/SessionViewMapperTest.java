@@ -21,7 +21,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 class SessionViewMapperTest {
 
-  private final SessionViewMapper mapper = new SessionViewMapper();
+  private final SessionViewMapper mapper =
+      new SessionViewMapper(
+          org.mockito.Mockito.mock(
+              io.github.samarthshubham.tutor.identity.api.RelationshipQuery.class));
   private final JsonMapper json = JsonMapper.builder().findAndAddModules().build();
 
   @Test

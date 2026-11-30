@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { SeedApi } from './api-client';
 import { DEMO_QUESTIONS } from './demo-questions';
-import { prepareDemoPractice } from './demo-practice';
+import {
+  prepareDemoAssignment,
+  prepareDemoPractice,
+  RESPIRATION_ASSIGNMENT,
+} from './demo-practice';
 
 function school() {
   const course = {
@@ -116,6 +120,46 @@ describe('practice seed', () => {
     } as never);
     await expect(prepareDemoPractice(api, async () => '')).rejects.toThrow(
       'Grading failed',
+    );
+  });
+});
+
+describe('practice assignment seed', () => {
+  it('assigns the same three Respiration questions once across seed passes', async () => {
+    const course = {
+      id: 'science',
+      title: 'Grade 8 Science',
+      topics: [{ id: 'respiration', name: 'Respiration' }],
+    };
+    const questions = DEMO_QUESTIONS.Respiration.map((q, index) => ({
+      id: 'question-' + index,
+      stem: q.stem,
+    }));
+    const assignments: { title: string; courseId: string; mode: string }[] = [];
+    const api = {
+      find: vi.fn(async (_user, path, predicate) =>
+        path === '/courses' ? course : assignments.find(predicate),
+      ),
+      get: vi.fn(async (_user, path) =>
+        path === '/me' ? { id: 'sam' } : { content: questions },
+      ),
+      post: vi.fn(async (_user, _path, body) => {
+        assignments.push({ ...body, mode: 'ASSIGNED' });
+      }),
+    };
+
+    expect(await prepareDemoAssignment(api as unknown as SeedApi)).toBe(1);
+    expect(await prepareDemoAssignment(api as unknown as SeedApi)).toBe(1);
+    expect(api.post).toHaveBeenCalledExactlyOnceWith(
+      'tutor1',
+      '/practice-assignments',
+      {
+        courseId: course.id,
+        studentId: 'sam',
+        title: RESPIRATION_ASSIGNMENT,
+        questionIds: questions.slice(0, 3).map((q) => q.id),
+        dueAt: null,
+      },
     );
   });
 });

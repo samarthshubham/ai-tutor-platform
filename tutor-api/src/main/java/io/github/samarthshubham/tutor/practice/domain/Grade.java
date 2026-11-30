@@ -35,6 +35,7 @@ public class Grade {
   @JdbcTypeCode(SqlTypes.JSON)
   private List<String> misconceptions;
 
+  private UUID graderId;
   private String promptVersion;
   private String model;
   private Instant createdAt;
@@ -61,6 +62,18 @@ public class Grade {
     grade.promptVersion = result.promptVersion();
     grade.model = result.model();
     return grade;
+  }
+
+  public static Grade human(
+      Attempt attempt, BigDecimal score, String feedback, UUID graderId, Instant now) {
+    var grade = new Grade(attempt, GradeSource.HUMAN, score, now);
+    grade.feedback = feedback;
+    grade.graderId = graderId;
+    return grade;
+  }
+
+  public UUID getGraderId() {
+    return graderId;
   }
 
   public UUID getId() {

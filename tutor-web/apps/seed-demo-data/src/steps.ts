@@ -10,12 +10,17 @@ import {
   setWorldConstructor,
 } from '@cucumber/cucumber';
 import { SeedApi, type Page } from './api-client';
-import { prepareDemoPractice } from './demo-practice';
+import {
+  prepareDemoAssignment,
+  prepareDemoPractice,
+  RESPIRATION_ASSIGNMENT,
+} from './demo-practice';
 import { DemoSeed } from './demo-seed';
 
 class SeedWorld extends World {
   readonly api = new SeedApi();
   practiceCounts = { gradedSessions: 0, draftSessions: 0 };
+  assignments = 0;
   readonly seed = new DemoSeed(this.api, (name) =>
     readFile(resolve('apps/seed-demo-data/src/content', `${name}.md`), 'utf8'),
   );
@@ -62,11 +67,21 @@ When(
     );
   },
 );
+When(
+  'Uma assigns Sam three Respiration questions',
+  async function (this: SeedWorld) {
+    this.assignments = await prepareDemoAssignment(this.api);
+  },
+);
 Then('the seed prints the demo school counts', function (this: SeedWorld) {
-  console.table({ ...this.seed.counts, ...this.practiceCounts });
+  console.table({
+    ...this.seed.counts,
+    ...this.practiceCounts,
+    assignments: this.assignments,
+  });
   console.log(`Seed writes: ${this.api.writeCount}`);
   console.log(
-    `Seed counts: ${JSON.stringify({ ...this.seed.counts, ...this.practiceCounts })}`,
+    `Seed counts: ${JSON.stringify({ ...this.seed.counts, ...this.practiceCounts, assignments: this.assignments })}`,
   );
 });
 
@@ -234,5 +249,25 @@ Then(
         ),
     );
     assert.ok(open);
+  },
+);
+
+Then(
+  'Sam has Uma’s three-question Respiration assignment',
+  async function (this: SeedWorld) {
+    const tutors = await this.api.get<{ id: string }>('tutor1', '/me');
+    const assignment = await this.api.find<{
+      title: string;
+      mode: string;
+      assignedBy: string;
+      items: unknown[];
+    }>(
+      'student1',
+      '/practice-sessions',
+      (s) => s.mode === 'ASSIGNED' && s.title === RESPIRATION_ASSIGNMENT,
+    );
+    assert.ok(assignment);
+    assert.equal(assignment.assignedBy, tutors.id);
+    assert.equal(assignment.items.length, 3);
   },
 );

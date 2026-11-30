@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -153,6 +154,8 @@ public class GlobalExceptionHandler {
   }
 
   private ResponseEntity<ErrorResponse> error(HttpStatus status, String code, String message) {
-    return ResponseEntity.status(status).body(new ErrorResponse(status.value(), code, message));
+    return ResponseEntity.status(status)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(new ErrorResponse(status.value(), code, message));
   }
 }

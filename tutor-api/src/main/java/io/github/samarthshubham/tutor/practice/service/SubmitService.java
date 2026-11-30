@@ -8,6 +8,7 @@ import io.github.samarthshubham.tutor.common.api.NotFoundException;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.practice.api.AttemptGraded;
 import io.github.samarthshubham.tutor.practice.api.AttemptSubmitted;
+import io.github.samarthshubham.tutor.practice.domain.Attempt;
 import io.github.samarthshubham.tutor.practice.domain.AttemptRepository;
 import io.github.samarthshubham.tutor.practice.domain.AttemptStatus;
 import io.github.samarthshubham.tutor.practice.domain.Grade;
@@ -34,6 +35,7 @@ public class SubmitService {
   private final EntityManager entities;
   private final ApplicationEventPublisher events;
   private final Clock clock;
+  private final SessionViewMapper mapper;
 
   public SubmitService(
       PracticeSessionRepository sessions,
@@ -41,13 +43,15 @@ public class SubmitService {
       SessionService visibility,
       EntityManager entities,
       ApplicationEventPublisher events,
-      Clock clock) {
+      Clock clock,
+      SessionViewMapper mapper) {
     this.sessions = sessions;
     this.attempts = attempts;
     this.visibility = visibility;
     this.entities = entities;
     this.events = events;
     this.clock = clock;
+    this.mapper = mapper;
   }
 
   @Transactional
@@ -60,7 +64,7 @@ public class SubmitService {
     var entry = entry(entries, attemptId);
     submit(entry, text, option);
     session.updateStatus(entries, clock.instant());
-    return SessionViewMapper.attempt(entry.attempt(), false);
+    return mapper.attempt(entry.attempt(), false);
   }
 
   @Transactional
@@ -90,8 +94,7 @@ public class SubmitService {
           Grade.automatic(
               attempt, entry.question().getCorrectOption().equals(option), clock.instant()));
     } else {
-      events.publishEvent(
-          new AttemptSubmitted(attempt.getId(), attempt.getSessionId(), attempt.getStudentId()));
+      enqueue(attempt);
     }
   }
 
@@ -99,7 +102,7 @@ public class SubmitService {
   public SessionView.AttemptView get(CurrentUser user, UUID id) {
     var attempt = attempts.findById(id).orElseThrow(SubmitService::attemptMissing);
     visibility.requireVisible(user, attempt.getSessionId());
-    return SessionViewMapper.attempt(
+    return mapper.attempt(
         attempt, SessionViewMapper.Viewer.from(user.role()) == SessionViewMapper.Viewer.STAFF);
   }
 
@@ -131,7 +134,12 @@ public class SubmitService {
     session.updateStatus(entries, clock.instant());
   }
 
-  private void record(SessionEntry entry, Grade grade) {
+  void enqueue(Attempt attempt) {
+    events.publishEvent(
+        new AttemptSubmitted(attempt.getId(), attempt.getSessionId(), attempt.getStudentId()));
+  }
+
+  void record(SessionEntry entry, Grade grade) {
     var attempt = entry.attempt();
     attempt.recordGrade(grade);
     entities.persist(grade);
@@ -155,16 +163,16 @@ public class SubmitService {
     attempts.failStale(clock.instant().minus(Duration.ofMinutes(10)));
   }
 
-  private PracticeSession lock(UUID id) {
+  PracticeSession lock(UUID id) {
     return sessions.lockSession(id).orElseThrow(() -> new NotFoundException("Session not found"));
   }
 
-  private List<SessionEntry> lockedEntries(UUID session) {
+  List<SessionEntry> lockedEntries(UUID session) {
     attempts.lockAttempts(session);
     return sessions.entries(List.of(session));
   }
 
-  private static SessionEntry entry(List<SessionEntry> entries, UUID id) {
+  static SessionEntry entry(List<SessionEntry> entries, UUID id) {
     return entries.stream()
         .filter(e -> e.attempt().getId().equals(id))
         .findFirst()

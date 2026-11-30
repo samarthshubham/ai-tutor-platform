@@ -156,3 +156,56 @@ export async function prepareDemoPractice(
   }
   return { gradedSessions: graded, draftSessions: drafts };
 }
+
+export const RESPIRATION_ASSIGNMENT = 'Respiration follow-up practice';
+
+export async function prepareDemoAssignment(
+  api: Pick<SeedApi, 'find' | 'get' | 'post'>,
+) {
+  const course = await api.find<{
+    id: string;
+    title: string;
+    topics: { id: string; name: string }[];
+  }>('tutor1', '/courses', (c) => c.title === 'Grade 8 Science');
+  const topic = course?.topics.find((t) => t.name === 'Respiration');
+  if (!course || !topic)
+    throw new Error('Prepare Respiration before seeding the assignment.');
+
+  const existing = await api.find<Session & { title: string }>(
+    'student1',
+    '/practice-sessions',
+    (s) =>
+      s.courseId === course.id &&
+      s.mode === 'ASSIGNED' &&
+      s.title === RESPIRATION_ASSIGNMENT,
+  );
+  if (existing) return 1;
+
+  const query = new URLSearchParams({
+    courseId: course.id,
+    topicId: topic.id,
+    status: 'APPROVED',
+    source: 'MANUAL',
+  });
+  const questions = await api.get<{ content: { id: string; stem: string }[] }>(
+    'tutor1',
+    `/questions?${query}`,
+  );
+  const questionIds = DEMO_QUESTIONS.Respiration.slice(0, 3).map((question) => {
+    const result = questions.content.find((q) => q.stem === question.stem);
+    if (!result)
+      throw new Error(
+        'Prepare all Respiration questions before seeding the assignment.',
+      );
+    return result.id;
+  });
+  const student = await api.get<{ id: string }>('student1', '/me');
+  await api.post('tutor1', '/practice-assignments', {
+    studentId: student.id,
+    courseId: course.id,
+    title: RESPIRATION_ASSIGNMENT,
+    questionIds,
+    dueAt: null,
+  });
+  return 1;
+}

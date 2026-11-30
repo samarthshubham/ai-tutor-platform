@@ -4,6 +4,7 @@ import io.github.samarthshubham.tutor.common.api.PageResponse;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.practice.domain.PracticeMode;
 import io.github.samarthshubham.tutor.practice.domain.SessionStatus;
+import io.github.samarthshubham.tutor.practice.service.SessionEventPublisher;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SessionView;
 import io.github.samarthshubham.tutor.practice.service.SubmitService;
@@ -14,6 +15,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping("/api/practice-sessions")
@@ -39,7 +42,11 @@ public class PracticeSessionController {
 
   private final SubmitService submissions;
 
-  public PracticeSessionController(SessionService service, SubmitService submissions) {
+  private final SessionEventPublisher events;
+
+  public PracticeSessionController(
+      SessionService service, SubmitService submissions, SessionEventPublisher events) {
+    this.events = events;
     this.submissions = submissions;
     this.service = service;
   }
@@ -70,6 +77,12 @@ public class PracticeSessionController {
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
     return service.list(user, studentId, status, page, size);
+  }
+
+  @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  @Operation(summary = "Stream grades for the student's practice session")
+  public SseEmitter events(CurrentUser user, @PathVariable UUID id) {
+    return events.open(user, id);
   }
 
   @GetMapping("/{id}")
