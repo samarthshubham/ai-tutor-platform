@@ -10,6 +10,7 @@ import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.RelationshipQuery;
 import io.github.samarthshubham.tutor.practice.api.PracticeAssigned;
 import io.github.samarthshubham.tutor.practice.api.PracticeQuery;
+import io.github.samarthshubham.tutor.practice.api.TopicGrade;
 import io.github.samarthshubham.tutor.practice.domain.Attempt;
 import io.github.samarthshubham.tutor.practice.domain.AttemptRepository;
 import io.github.samarthshubham.tutor.practice.domain.PracticeMode;
@@ -25,6 +26,7 @@ import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -186,6 +188,20 @@ public class SessionService implements PracticeQuery {
       throw new NotFoundException("Attempt not found");
     }
     throw new ConflictException("Only a draft attempt can be saved");
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<TopicGrade> effectiveTopicGrades(UUID studentId, UUID topicId) {
+    return attempts.gradedInTopic(studentId, topicId).stream()
+        .map(attempt -> {
+          var grade = attempt.effectiveGrade();
+          return new TopicGrade(attempt.getId(), grade.getScore(), grade.getCreatedAt());
+        })
+        .sorted(
+            Comparator.comparing(TopicGrade::gradedAt)
+                .thenComparing(grade -> grade.attemptId().toString()))
+        .toList();
   }
 
   @Override

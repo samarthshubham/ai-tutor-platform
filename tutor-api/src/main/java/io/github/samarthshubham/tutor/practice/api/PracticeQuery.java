@@ -5,5 +5,7 @@ import java.util.UUID;
 
 public interface PracticeQuery {
 
+  List<TopicGrade> effectiveTopicGrades(UUID studentId, UUID topicId);
+
   List<String> openQuestionStems(UUID studentId, UUID courseId);
 }
