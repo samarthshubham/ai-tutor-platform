@@ -1,14 +1,23 @@
 package io.github.samarthshubham.tutor.practice.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import io.github.samarthshubham.tutor.practice.api.AttemptGraded;
 import io.github.samarthshubham.tutor.support.TestJwt;
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 
+@RecordApplicationEvents
 class GradeOverrideIT extends GradingScenario {
+  @Autowired ApplicationEvents events;
+
   private final String tutor = TestJwt.bearer("tutor-" + UUID.randomUUID(), "TUTOR");
 
   @BeforeEach
@@ -36,16 +45,20 @@ class GradeOverrideIT extends GradingScenario {
             tutor,
             post(path(written) + "/grade-override"),
             """
-            {"score":86,"feedback":"Your explanation connects light to the energy plants store."}
+            {"score":85.545,"feedback":"Your explanation connects light to the energy plants store."}
             """)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.source").value("HUMAN"))
+        .andExpect(jsonPath("$.score").value(85.55))
         .andExpect(jsonPath("$.graderName").isNotEmpty());
+    assertThat(events.stream(AttemptGraded.class).filter(event -> event.source().equals("HUMAN")))
+        .extracting(AttemptGraded::score)
+        .containsExactly(new BigDecimal("85.55"));
     request(tutor, get(path(written)), null)
-        .andExpect(jsonPath("$.grade.score").value(86))
+        .andExpect(jsonPath("$.grade.score").value(85.55))
         .andExpect(jsonPath("$.grades[1].source").value("AI"));
     request(student, get("/api/practice-sessions/" + session), null)
-        .andExpect(jsonPath("$.averageScore").value(93));
+        .andExpect(jsonPath("$.averageScore").value(92.78));
   }
 
   @Test
