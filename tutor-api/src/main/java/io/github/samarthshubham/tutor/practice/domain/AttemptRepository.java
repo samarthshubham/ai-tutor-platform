@@ -41,5 +41,12 @@ public interface AttemptRepository extends JpaRepository<Attempt, UUID> {
       "update Attempt a set a.status = GRADING_FAILED, a.version = a.version + 1 where a.status = GRADING and a.id = :id")
   int failGrading(UUID id);
 
+  @Query(
+      """
+      select a from Attempt a join Question q on q.id = a.questionId join fetch a.grades
+      where a.studentId = :studentId and q.topicId = :topicId and a.status = GRADED
+      """)
+  List<Attempt> gradedInTopic(UUID studentId, UUID topicId);
+
   boolean existsByIdAndStudentId(UUID id, UUID studentId);
 }
