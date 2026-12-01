@@ -18,3 +18,5 @@ export * from './lib/question';
 export * from './lib/question-api';
 export * from './lib/practice';
 export * from './lib/practice-api';
+export * from './lib/progress';
+export * from './lib/progress-api';

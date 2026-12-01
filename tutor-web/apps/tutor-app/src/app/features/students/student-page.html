@@ -1,0 +1,74 @@
+@if (profile.isLoading()) {
+<tp-loading label="Loading student…" />
+} @else if (error(profile); as failure) {
+<tp-error-banner [error]="failure" (retry)="profile.reload()" />
+} @else if (profile.hasValue()) {
+<tp-page-header [title]="profile.value().student.displayName">
+  @if (role() !== 'TEACHER') {
+  <a matButton routerLink="/students"
+    >{{ role() === 'PARENT' ? 'My children' : 'My students' }}</a
+  >
+  } @if (canAssign()) {
+  <button matButton="filled" type="button" (click)="assign()">
+    Assign practice
+  </button>
+  }
+</tp-page-header>
+@if (courseId(); as course) { @if (role() === 'TEACHER') {
+<a matButton [routerLink]="['/courses', course, 'progress']"
+  >Back to class progress</a
+>
+}
+<tp-progress-course-picker
+  [courses]="profile.value().courses"
+  [courseId]="course"
+  (courseIdChange)="selectCourse($event)"
+/>
+@if (progress.isLoading() || sessions.isLoading()) {
+<tp-loading label="Loading progress…" />
+} @else if (error(progress); as failure) {
+<tp-error-banner [error]="failure" (retry)="progress.reload()" />
+} @else if (error(sessions); as failure) {
+<tp-error-banner [error]="failure" (retry)="sessions.reload()" />
+} @else if (progress.hasValue() && sessions.hasValue()) {
+<div class="stack">
+  <tp-progress-summary
+    [progress]="progress.value()"
+    [mastery]="mastery()"
+    [sessions]="courseSessions()"
+  />
+  <section class="panel" aria-label="Practice sessions">
+    <h2>Practice sessions</h2>
+    @if (courseSessions().length) {
+    <ul>
+      @for (session of courseSessions(); track session.id) {
+      <li>
+        <div class="row">
+          <a [routerLink]="['/practice', session.id, 'results']"
+            >{{ session.title }}</a
+          >
+          <span>
+            @if (session.mode === 'ASSIGNED') { Assigned · } @switch
+            (session.status) { @case ('IN_PROGRESS') { In progress } @case
+            ('SUBMITTED') { Waiting for grades } @case ('GRADED') { {{
+            session.averageScore }}% } } @if (session.dueAt) { · Due {{
+            session.dueAt | date: 'mediumDate' }} }
+          </span>
+        </div>
+      </li>
+      }
+    </ul>
+    } @else {
+    <tp-empty-state
+      title="No practice sessions"
+      message="Practice sessions for this course will appear here."
+    />
+    }
+  </section>
+</div>
+} } @else {
+<tp-empty-state
+  title="No enrolled courses"
+  message="Course progress appears after this student enrolls."
+/>
+} }

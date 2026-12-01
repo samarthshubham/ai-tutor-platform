@@ -11,7 +11,7 @@ import { MatButton } from '@angular/material/button';
 import { MatChip } from '@angular/material/chips';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CourseApi, LessonApi, Topic } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
@@ -20,6 +20,7 @@ import { map } from 'rxjs';
 import { Mutation } from '../shared/mutation';
 import { Pagination } from '../shared/pagination';
 import { resourceError } from '../shared/resource-error';
+import { ClassProgress } from '../progress/class-progress';
 import { CourseContentSearch } from './course-content-search';
 
 @Component({
@@ -35,6 +36,8 @@ import { CourseContentSearch } from './course-content-search';
     MatLabel,
     MatInput,
     MatTab,
+    MatTabContent,
+    ClassProgress,
     MatTabGroup,
     ReactiveFormsModule,
     RouterLink,

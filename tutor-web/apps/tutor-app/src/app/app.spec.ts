@@ -96,10 +96,10 @@ describe('App shell', () => {
 
   it.each([
     ['ADMIN', ['Users', 'Lesson review', 'Courses']],
-    ['TEACHER', ['Courses', 'Question bank']],
-    ['TUTOR', ['Question bank']],
-    ['STUDENT', ['My courses', 'Practice']],
-    ['PARENT', ['Home']],
+    ['TEACHER', ['Courses', 'Question bank', 'Class progress']],
+    ['TUTOR', ['My students', 'Question bank']],
+    ['STUDENT', ['My courses', 'Practice', 'Progress']],
+    ['PARENT', ['My children']],
   ] as [Role, string[]][])(
     'should show the navigation of %s',
     async (role, labels) => {

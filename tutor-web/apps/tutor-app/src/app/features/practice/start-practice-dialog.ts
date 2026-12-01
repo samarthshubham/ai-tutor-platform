@@ -57,8 +57,12 @@ export class StartPracticeDialog {
   });
   protected readonly form = this.fb.group({
     courseId: ['', Validators.required],
+    mode: this.fb.control<'SELF' | 'ADAPTIVE'>('SELF'),
     topicId: ['', Validators.required],
     questionCount: [5, integerRange(1, 10)],
+  });
+  protected readonly mode = toSignal(this.form.controls.mode.valueChanges, {
+    initialValue: this.form.controls.mode.value,
   });
   private readonly courseId = toSignal(
     this.form.controls.courseId.valueChanges,
@@ -71,10 +75,24 @@ export class StartPracticeDialog {
   protected readonly mutation = new Mutation();
   protected readonly error = resourceError;
 
+  protected setMode(mode: 'SELF' | 'ADAPTIVE'): void {
+    if (mode === 'ADAPTIVE') {
+      this.form.controls.topicId.disable();
+    } else {
+      this.form.controls.topicId.enable();
+    }
+  }
+
   protected start(): void {
     if (this.form.invalid) return;
+    const { courseId, topicId, mode, questionCount } = this.form.getRawValue();
     this.mutation.run(
-      () => this.practice.start({ ...this.form.getRawValue(), mode: 'SELF' }),
+      () =>
+        this.practice.start(
+          mode === 'ADAPTIVE'
+            ? { courseId, mode, questionCount }
+            : { courseId, topicId, mode, questionCount },
+        ),
       (session) => this.dialog.close(session),
     );
   }

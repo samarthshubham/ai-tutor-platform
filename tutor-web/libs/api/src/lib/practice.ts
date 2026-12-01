@@ -3,11 +3,17 @@ import { QuestionType, RubricItem } from './question';
 export type SessionStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED';
 export type AttemptStatus = 'DRAFT' | 'GRADING' | 'GRADED' | 'GRADING_FAILED';
 
-export interface StartPractice {
+export type StartPractice = {
   courseId: string;
-  mode: 'SELF';
-  topicId: string;
   questionCount: number;
+} & ({ mode: 'SELF'; topicId: string } | { mode: 'ADAPTIVE' });
+
+export interface AssignPractice {
+  studentId: string;
+  courseId: string;
+  title: string;
+  questionIds: string[];
+  dueAt: string | null;
 }
 
 export interface DraftAnswer {

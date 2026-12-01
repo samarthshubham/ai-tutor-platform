@@ -1,0 +1,81 @@
+<div class="stack">
+  <section class="panel scroll">
+    @if (progress().topics.length) {
+    <table>
+      <caption>
+        Mastery by topic
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Topic</th>
+          <th scope="col">Average mastery</th>
+          <th scope="col">Students below Developing</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (topic of progress().topics; track topic.topicId) {
+        <tr>
+          <th scope="row">{{ topic.topicName }}</th>
+          <td>{{ topic.averageMastery | percent }}</td>
+          <td>{{ topic.studentsBelowDeveloping }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    } @else {
+    <tp-empty-state
+      title="No assessed topics"
+      message="Topics appear here once a grade has been recorded."
+    />
+    }
+  </section>
+  <section class="panel scroll">
+    @if (students().length) {
+    <table>
+      <caption>
+        Enrolled students
+      </caption>
+      <thead>
+        <tr>
+          @for (column of columns; track column.key) {
+          <th
+            scope="col"
+            [attr.aria-sort]="sort().key === column.key ? (sort().ascending ? 'ascending' : 'descending') : null"
+          >
+            <button matButton type="button" (click)="sortBy(column.key)">
+              {{ column.label }}
+            </button>
+          </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (student of students(); track student.studentId) {
+        <tr>
+          <th scope="row">
+            @if (linkStudents()) {
+            <a
+              [routerLink]="['/students', student.studentId]"
+              [queryParams]="{ courseId: progress().courseId }"
+              >{{ student.displayName }}</a
+            >
+            } @else { {{ student.displayName }} }
+          </th>
+          <td>{{ student.averageMastery | percent }}</td>
+          <td>{{ student.attemptsGraded }}</td>
+          <td>
+            {{ (student.lastActiveAt | date: 'mediumDate') ?? 'No graded
+            activity' }}
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    } @else {
+    <tp-empty-state
+      title="No enrolled students"
+      message="Enrolled students will appear here."
+    />
+    }
+  </section>
+</div>

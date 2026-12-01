@@ -1,0 +1,81 @@
+<h2 mat-dialog-title>Assign practice to {{ data.studentName }}</h2>
+<form [formGroup]="form" (ngSubmit)="assign()">
+  <mat-dialog-content>
+    <div class="stack">
+      <mat-form-field>
+        <mat-label>Course</mat-label>
+        <mat-select
+          formControlName="courseId"
+          (selectionChange)="changeCourse()"
+        >
+          @for (course of data.courses; track course.id) {
+          <mat-option [value]="course.id">{{ course.title }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Title</mat-label>
+        <input matInput formControlName="title" maxlength="200" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Due date and time (optional)</mat-label>
+        <input matInput formControlName="dueAt" type="datetime-local" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Filter by topic</mat-label>
+        <mat-select formControlName="topicId">
+          <mat-option value="">All topics</mat-option>
+          @for (course of data.courses; track course.id) { @if (course.id ===
+          courseId()) { @for (topic of course.topics; track topic.id) {
+          <mat-option [value]="topic.id">{{ topic.name }}</mat-option>
+          } } }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    @if (questions.isLoading()) {
+    <tp-loading label="Loading approved questions…" />
+    } @else if (error(questions); as failure) {
+    <tp-error-banner [error]="failure" (retry)="questions.reload()" />
+    } @else if (questions.hasValue()) { @if (questions.value().length) {
+    <fieldset>
+      <legend>Approved questions</legend>
+      @for (question of questions.value(); track question.id) {
+      <mat-checkbox
+        [checked]="form.controls.questionIds.value.includes(question.id)"
+        (change)="selectQuestion(question.id, $event.checked)"
+      >
+        <tp-markdown [source]="question.stem" />
+      </mat-checkbox>
+      }
+    </fieldset>
+    } @else {
+    <tp-empty-state
+      title="No approved questions"
+      message="Choose another topic or course."
+    />
+    } }
+    <p aria-live="polite">
+      {{ form.controls.questionIds.value.length }} selected
+    </p>
+    @if (mutation.error(); as failure) {
+    <tp-error-banner [error]="failure" (retry)="assign()" />
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button
+      matButton
+      type="button"
+      mat-dialog-close
+      [disabled]="mutation.busy()"
+    >
+      Cancel
+    </button>
+    <button
+      matButton="filled"
+      type="submit"
+      [disabled]="form.invalid || !form.controls.title.value.trim() || mutation.busy()"
+    >
+      Assign practice
+    </button>
+  </mat-dialog-actions>
+</form>

@@ -69,4 +69,41 @@ describe('StartPracticeDialog', () => {
     });
     expect(close).toHaveBeenCalledExactlyOnceWith(practice());
   });
+
+  it('hides the topic and omits it from the adaptive request', async () => {
+    const start = vi.fn(() => of(practice()));
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CourseApi,
+          useValue: {
+            list: () => of({ page: 0, totalPages: 1, content: [course] }),
+          },
+        },
+        { provide: PracticeApi, useValue: { start } },
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(StartPracticeDialog);
+    await fixture.whenStable();
+    const component = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
+    const form = component['form'];
+    form.controls.courseId.setValue(course.id);
+    form.controls.topicId.setValue('topic');
+    form.controls.mode.setValue('ADAPTIVE');
+    component['setMode']('ADAPTIVE');
+    fixture.detectChanges();
+    expect(element.querySelector('[formControlName="topicId"]')).toBeNull();
+    element.querySelector('form')?.dispatchEvent(new Event('submit'));
+    expect(start).toHaveBeenCalledExactlyOnceWith({
+      courseId: course.id,
+      mode: 'ADAPTIVE',
+      questionCount: 5,
+    });
+    form.controls.mode.setValue('SELF');
+    component['setMode']('SELF');
+    fixture.detectChanges();
+    expect(element.querySelector('[formControlName="topicId"]')).not.toBeNull();
+  });
 });

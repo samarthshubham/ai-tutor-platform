@@ -1,0 +1,88 @@
+@if (progress().attemptsGraded === 0) {
+<tp-empty-state
+  title="No graded practice yet"
+  [message]="student() ? 'Start a practice session to build your mastery.' : 'Progress appears after a practice answer is graded.'"
+  [actionLabel]="student() ? 'Go to practice' : undefined"
+  (action)="openPractice()"
+/>
+} @else {
+<div class="stack">
+  <dl class="panel row" aria-label="Practice totals">
+    <div>
+      <dt>Completed sessions</dt>
+      <dd>{{ progress().sessionsCompleted }}</dd>
+    </div>
+    <div>
+      <dt>Graded attempts</dt>
+      <dd>{{ progress().attemptsGraded }}</dd>
+    </div>
+    <div>
+      <dt>Average score</dt>
+      <dd>{{ progress().averageScore | number: '1.0-2' }}%</dd>
+    </div>
+  </dl>
+  <section class="panel" aria-label="Topic mastery">
+    <h2>Topic mastery</h2>
+    <tp-mastery-bars [topics]="mastery()" />
+  </section>
+  <section class="panel" aria-label="Score trend">
+    <h2>Score trend</h2>
+    @if (progress().scoreByDay.length) {
+    <tp-score-trend [scores]="progress().scoreByDay" />
+    } @else {
+    <p>No graded attempts in the last 14 days.</p>
+    }
+  </section>
+  <section class="panel" aria-label="Weak topics">
+    <h2>Weak topics</h2>
+    <ul>
+      @for (topic of progress().weakTopics; track topic.topicId) {
+      <li>
+        <div class="row">
+          <span>{{ topic.topicName }} · {{ topic.mastery | percent }}</span>
+          @if (student()) {
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="starting()"
+            [attr.aria-label]="'Practise this: ' + topic.topicName"
+            (click)="practise.emit(topic.topicId)"
+          >
+            Practise this
+          </button>
+          }
+        </div>
+      </li>
+      } @empty {
+      <li>No weak topics among graded attempts.</li>
+      }
+    </ul>
+  </section>
+  <section class="panel" aria-label="Recent attempts">
+    <h2>Recent attempts</h2>
+    <ul>
+      @for (attempt of progress().recentAttempts; track attempt.attemptId) {
+      <li>
+        <tp-markdown [source]="attempt.questionStem" />
+        <div class="row">
+          <span
+            >{{ attempt.topicName }} · {{ attempt.score | number: '1.0-2' }}% ·
+            {{ attempt.gradedAt | date: 'mediumDate' }}</span
+          >
+          @if (sessionIds().get(attempt.attemptId); as id) {
+          <a
+            matButton
+            [routerLink]="['/practice', id, 'results']"
+            [attr.aria-label]="'View ' + attempt.topicName + ' result'"
+            >View results</a
+          >
+          }
+        </div>
+      </li>
+      } @empty {
+      <li>No recent results available.</li>
+      }
+    </ul>
+  </section>
+</div>
+}

@@ -46,7 +46,8 @@ Top bar: app name, notification bell with unread count, user menu (display name,
 | `/progress` | S | Own mastery and progress | E6-S4 |
 | `/students` | U, P | Assigned students or children as cards | E6-S4 |
 | `/students/:studentId` | U, P, T | One student's progress and sessions; tutors can assign practice | E6-S4 |
-| `/courses/:courseId/progress` | T, A | Class progress | E6-S4 |
+| `/class-progress` | T, A | Course picker and class progress | E6-S4 |
+| `/courses/:courseId/progress` | T, A | Class progress for a selected course | E6-S4 |
 | `/chat`, `/chat/:conversationId` | S | Tutor chat | E7-S4 |
 | `/notifications` | all | Inbox and preferences | E8-S3 |
 | `/admin/ai-usage` | A | AI usage table | E9-S2 |

@@ -47,6 +47,15 @@ export const appRoutes: Route[] = [
       ),
   },
   {
+    path: 'courses/:courseId/progress',
+    title: 'Class progress · AI Tutor',
+    canActivate: [roleGuard('TEACHER', 'ADMIN')],
+    loadComponent: () =>
+      import('./features/progress/class-progress-page').then(
+        (m) => m.ClassProgressPage,
+      ),
+  },
+  {
     path: 'courses/:courseId',
     title: 'Course · AI Tutor',
     canActivate: [roleGuard('ADMIN', 'TEACHER', 'STUDENT')],
@@ -97,6 +106,36 @@ export const appRoutes: Route[] = [
     loadChildren: () =>
       import('./features/practice/practice.routes').then(
         (m) => m.practiceRoutes,
+      ),
+  },
+  {
+    path: 'progress',
+    title: 'Progress · AI Tutor',
+    canActivate: [roleGuard('STUDENT')],
+    loadComponent: () =>
+      import('./features/progress/progress-page').then((m) => m.ProgressPage),
+  },
+  {
+    path: 'students',
+    title: 'Students · AI Tutor',
+    canActivate: [roleGuard('TUTOR', 'PARENT')],
+    loadComponent: () =>
+      import('./features/students/student-list').then((m) => m.StudentList),
+  },
+  {
+    path: 'students/:studentId',
+    title: 'Student progress · AI Tutor',
+    canActivate: [roleGuard('TUTOR', 'PARENT', 'TEACHER')],
+    loadComponent: () =>
+      import('./features/students/student-page').then((m) => m.StudentPage),
+  },
+  {
+    path: 'class-progress',
+    title: 'Class progress · AI Tutor',
+    canActivate: [roleGuard('TEACHER', 'ADMIN')],
+    loadComponent: () =>
+      import('./features/progress/class-progress-page').then(
+        (m) => m.ClassProgressPage,
       ),
   },
   { path: '**', redirectTo: '' },

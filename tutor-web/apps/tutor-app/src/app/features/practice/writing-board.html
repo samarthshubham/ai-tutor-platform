@@ -42,6 +42,9 @@
     <h2 id="question-heading" #questionHeading tabindex="-1">
       Question {{ item.position }}
     </h2>
+    @if (item.question.aiGenerated) {
+    <mat-chip>AI generated, not yet reviewed</mat-chip>
+    }
     <tp-markdown [source]="item.question.stem" />
     @switch (item.attempt.status) { @case ('DRAFT') { @if
     (item.question.options; as options) {
