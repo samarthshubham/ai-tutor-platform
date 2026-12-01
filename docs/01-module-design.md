@@ -58,7 +58,7 @@ Request and response types are Java records with Bean Validation annotations. En
 
 `ai` knows nothing about courses, lessons or students. When the model needs student data (tutor chat tools), `ai.api` declares a provider interface (`StudentContextProvider`) and `mastery` implements it. This keeps the dependency pointing into `ai.api`.
 
-For adaptive practice, `practice.api.AdaptivePlanner` defines the planning interface that `mastery` implements. The planner reads approved question counts through `practice.api.AdaptiveAvailability`.
+For adaptive practice, `practice.api.AdaptivePlanner` defines the planning interface that `mastery` implements. The planner reads approved question counts through `practice.api.AdaptiveAvailability`. Progress summaries read effective-grade projections through `practice.api.GradeQuery`.
 
 `ModuleBoundaryTest` (ArchUnit) enforces this table and the rule that `org.springframework.ai..` is imported only under `tutor.ai..`.
 
