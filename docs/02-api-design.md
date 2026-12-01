@@ -283,7 +283,9 @@ A comment line `: keep-alive` is sent every 20 seconds. The stream ends after `s
   "studentSummaries": [ { "studentId": "…", "displayName": "…", "averageMastery": 0.61, "attemptsGraded": 19, "lastActiveAt": "…" } ] }
 ```
 
-`scoreByDay` covers the last 14 days. `weakTopics` holds up to 3 topics with the lowest mastery among topics the student has attempted.
+`scoreByDay` covers today and the previous 13 UTC dates. Each attempt stays on its first grading date when a later override changes its score. Recent attempts use the same grading time and omit unreviewed adaptive questions. `weakTopics` holds up to 3 attempted topics below 0.75 mastery, weakest first.
+
+Course mastery averages and the count below Developing use assessed topics for currently enrolled students. Summaries include students without grades, with zero mastery and attempts and `lastActiveAt: null`. For graded students, `lastActiveAt` is the first grading time of their latest graded attempt in the course.
 
 ## 9. Tutor chat
 
