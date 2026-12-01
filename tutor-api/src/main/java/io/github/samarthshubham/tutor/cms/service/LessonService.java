@@ -24,6 +24,7 @@ import io.github.samarthshubham.tutor.course.api.TopicUsage;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.Role;
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -197,6 +198,11 @@ public class LessonService implements LessonQuery, TopicUsage {
   @Override
   public Optional<LessonRef> findLesson(UUID id) {
     return lessons.findById(id).map(LessonService::ref);
+  }
+
+  @Override
+  public List<LessonRef> publishedSources(UUID courseId) {
+    return versions.publishedSources(courseId);
   }
 
   LessonRef managedRef(CurrentUser user, UUID id) {

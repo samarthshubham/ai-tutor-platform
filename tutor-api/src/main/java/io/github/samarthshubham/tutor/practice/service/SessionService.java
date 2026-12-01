@@ -87,6 +87,10 @@ public class SessionService implements PracticeQuery {
     if (mode != PracticeMode.SELF) {
       throw new ValidationException("Request is not valid", Map.of("mode", "must be SELF"));
     }
+    if (topicId == null) {
+      throw new ValidationException(
+          "Request is not valid", Map.of("topicId", "is required for SELF"));
+    }
     access.requireCourseAccess(student, courseId);
     var topic =
         courses
@@ -212,6 +216,19 @@ public class SessionService implements PracticeQuery {
   @Transactional(readOnly = true)
   public List<String> openQuestionStems(UUID studentId, UUID courseId) {
     return sessions.openQuestionStems(studentId, courseId);
+  }
+
+  SessionView createAdaptive(UUID studentId, UUID courseId, List<UUID> questionIds) {
+    var session =
+        new PracticeSession(
+            studentId,
+            courseId,
+            PracticeMode.ADAPTIVE,
+            "Adaptive practice",
+            null,
+            null,
+            clock.instant());
+    return create(session, questionIds, Viewer.STUDENT);
   }
 
   private SessionView create(PracticeSession session, List<UUID> questionIds, Viewer viewer) {

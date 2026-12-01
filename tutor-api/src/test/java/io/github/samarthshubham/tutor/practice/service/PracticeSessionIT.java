@@ -110,12 +110,12 @@ class PracticeSessionIT extends IntegrationTest {
   }
 
   @Test
-  void rejectsEmptyTopicsUnenrolledStudentsAndAdaptiveMode() throws Exception {
+  void rejectsEmptyTopicsUnenrolledStudentsAndExplicitAdaptiveTopic() throws Exception {
     request(student, post(SESSIONS), startBody(1, "SELF")).andExpect(status().isConflict());
     request(otherStudent, post(SESSIONS), startBody(1, "SELF")).andExpect(status().isNotFound());
     request(student, post(SESSIONS), startBody(1, "ADAPTIVE"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.fields.mode").exists());
+        .andExpect(jsonPath("$.fields.topicId").exists());
   }
 
   @Test

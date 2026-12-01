@@ -1,6 +1,7 @@
 package io.github.samarthshubham.tutor.practice.domain;
 
 import io.github.samarthshubham.tutor.ai.api.GeneratedQuestion;
+import io.github.samarthshubham.tutor.ai.api.GenerationRequest;
 import io.github.samarthshubham.tutor.ai.api.GenerationResult;
 import io.github.samarthshubham.tutor.ai.api.QuestionType;
 import io.github.samarthshubham.tutor.ai.api.RubricItem;
@@ -111,20 +112,59 @@ public class Question {
   public static Question generated(
       GenerationJob job, GeneratedQuestion content, GenerationResult result, Instant now) {
     var question =
-        new Question(
+        generatedDraft(
             job.getCourseId(),
             job.getTopicId(),
             job.getLessonId(),
             job.getRequestedBy(),
-            QuestionSource.AI,
-            QuestionStatus.DRAFT,
+            job.getDifficulty(),
+            content,
+            result,
             now);
     question.generationJobId = job.getId();
+    return question;
+  }
+
+  public static Question adaptiveDraft(
+      GenerationRequest request,
+      UUID topicId,
+      GeneratedQuestion content,
+      GenerationResult result,
+      Instant now) {
+    return generatedDraft(
+        request.courseId(),
+        topicId,
+        request.lessonId(),
+        request.userId(),
+        request.difficulty(),
+        content,
+        result,
+        now);
+  }
+
+  private static Question generatedDraft(
+      UUID courseId,
+      UUID topicId,
+      UUID lessonId,
+      UUID creatorId,
+      int difficulty,
+      GeneratedQuestion content,
+      GenerationResult result,
+      Instant now) {
+    var question =
+        new Question(
+            courseId, topicId, lessonId, creatorId, QuestionSource.AI, QuestionStatus.DRAFT, now);
     question.promptVersion = result.promptVersion();
     question.model = result.model();
     question.sourceChunkIds = content.sourceChunkIds();
-    question.setContent(content, job.getDifficulty(), content.stemEmbedding());
+    question.setContent(content, difficulty, content.stemEmbedding());
     return question;
+  }
+
+  public boolean isUnreviewedAdaptive() {
+    return source == QuestionSource.AI
+        && generationJobId == null
+        && (status == QuestionStatus.DRAFT || status == QuestionStatus.REJECTED);
   }
 
   public void edit(GeneratedQuestion content, int difficulty, float[] embedding, Instant now) {

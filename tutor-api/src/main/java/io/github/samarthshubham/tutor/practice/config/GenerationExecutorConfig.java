@@ -1,5 +1,7 @@
 package io.github.samarthshubham.tutor.practice.config;
 
+import java.security.SecureRandom;
+import java.util.random.RandomGenerator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -9,6 +11,11 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 @Configuration
 @EnableScheduling
 class GenerationExecutorConfig {
+
+  @Bean
+  RandomGenerator adaptiveRandom() {
+    return new SecureRandom();
+  }
 
   @Bean
   ThreadPoolTaskScheduler sessionEventScheduler() {
@@ -24,6 +31,16 @@ class GenerationExecutorConfig {
     executor.setMaxPoolSize(2);
     executor.setQueueCapacity(50);
     executor.setThreadNamePrefix("answer-grading-");
+    return executor;
+  }
+
+  @Bean
+  ThreadPoolTaskExecutor adaptiveGenerationExecutor() {
+    var executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(2);
+    executor.setMaxPoolSize(2);
+    executor.setQueueCapacity(0);
+    executor.setThreadNamePrefix("adaptive-generation-");
     return executor;
   }
 

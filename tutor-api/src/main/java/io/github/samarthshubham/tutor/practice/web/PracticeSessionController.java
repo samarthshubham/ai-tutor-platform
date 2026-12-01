@@ -4,6 +4,7 @@ import io.github.samarthshubham.tutor.common.api.PageResponse;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.practice.domain.PracticeMode;
 import io.github.samarthshubham.tutor.practice.domain.SessionStatus;
+import io.github.samarthshubham.tutor.practice.service.AdaptiveSessionService;
 import io.github.samarthshubham.tutor.practice.service.SessionEventPublisher;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SessionView;
@@ -35,17 +36,23 @@ public class PracticeSessionController {
   public record StartRequest(
       @NotNull UUID courseId,
       @NotNull PracticeMode mode,
-      @NotNull UUID topicId,
+      UUID topicId,
       @Min(1) @Max(10) int questionCount) {}
 
   private final SessionService service;
+
+  private final AdaptiveSessionService adaptive;
 
   private final SubmitService submissions;
 
   private final SessionEventPublisher events;
 
   public PracticeSessionController(
-      SessionService service, SubmitService submissions, SessionEventPublisher events) {
+      SessionService service,
+      AdaptiveSessionService adaptive,
+      SubmitService submissions,
+      SessionEventPublisher events) {
+    this.adaptive = adaptive;
     this.events = events;
     this.submissions = submissions;
     this.service = service;
@@ -64,6 +71,9 @@ public class PracticeSessionController {
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Start a practice session")
   public SessionView start(CurrentUser user, @Valid @RequestBody StartRequest request) {
+    if (request.mode() == PracticeMode.ADAPTIVE) {
+      return adaptive.start(user, request.courseId(), request.topicId(), request.questionCount());
+    }
     return service.start(
         user, request.courseId(), request.mode(), request.topicId(), request.questionCount());
   }
