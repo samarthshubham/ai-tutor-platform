@@ -76,7 +76,7 @@ public class AdaptiveSessionService {
       PracticeSessionRepository sessions,
       SessionService sessionService,
       QuestionGenerator generator,
-      @Qualifier("questionGenerationExecutor") AsyncTaskExecutor executor,
+      @Qualifier("adaptiveGenerationExecutor") AsyncTaskExecutor executor,
       PlatformTransactionManager transactionManager,
       Clock clock) {
     this.planner = planner;

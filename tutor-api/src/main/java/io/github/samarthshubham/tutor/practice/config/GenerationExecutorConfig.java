@@ -35,6 +35,16 @@ class GenerationExecutorConfig {
   }
 
   @Bean
+  ThreadPoolTaskExecutor adaptiveGenerationExecutor() {
+    var executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(2);
+    executor.setMaxPoolSize(2);
+    executor.setQueueCapacity(0);
+    executor.setThreadNamePrefix("adaptive-generation-");
+    return executor;
+  }
+
+  @Bean
   ThreadPoolTaskExecutor questionGenerationExecutor() {
     var executor = new ThreadPoolTaskExecutor();
     // Serialize jobs so the next duplicate check sees previously committed drafts.

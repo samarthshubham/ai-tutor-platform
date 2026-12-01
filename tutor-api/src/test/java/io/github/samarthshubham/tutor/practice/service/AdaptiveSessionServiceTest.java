@@ -43,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.springframework.core.task.AsyncTaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
@@ -138,6 +139,22 @@ class AdaptiveSessionServiceTest {
 
     verify(generator, times(2)).generate(any());
     verifyNoInteractions(writer);
+  }
+
+  @Test
+  void keepsBankQuestionsWhenGenerationExecutorRejectsWork() {
+    var bank = UUID.randomUUID();
+    when(questions.nearestUnattempted(eq(first), eq(studentId), eq(1), any()))
+        .thenReturn(List.of(bank));
+    when(questions.stillUnattempted(List.of(bank), studentId)).thenReturn(List.of(bank));
+    var view = mock(SessionView.class);
+    when(writer.createAdaptive(studentId, course, List.of(bank))).thenReturn(view);
+    when(executor.submit(ArgumentMatchers.<Callable<GenerationResult>>any()))
+        .thenThrow(new TaskRejectedException("Executor full"));
+
+    assertThat(service.start(student, course, null, 3)).isSameAs(view);
+
+    verifyNoInteractions(generator);
   }
 
   @Test

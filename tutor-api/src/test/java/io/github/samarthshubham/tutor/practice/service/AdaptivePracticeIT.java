@@ -13,9 +13,13 @@ import io.github.samarthshubham.tutor.support.IntegrationTest;
 import io.github.samarthshubham.tutor.support.TestJwt;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,6 +33,10 @@ class AdaptivePracticeIT extends IntegrationTest {
 
   @Autowired MockMvc mvc;
   @Autowired JdbcTemplate jdbc;
+
+  @Autowired
+  @Qualifier("questionGenerationExecutor")
+  AsyncTaskExecutor teacherGeneration;
 
   private final String teacher = token("teacher", "TEACHER");
   private final String student = token("student", "STUDENT");
@@ -90,7 +98,41 @@ class AdaptivePracticeIT extends IntegrationTest {
   }
 
   @Test
-  void generatedDraftIsAvailableToItsStudentAndTheTeachersReviewQueue() throws Exception {
+  void generatesAdaptiveDraftWhileTeacherExecutorIsBusy() throws Exception {
+    var started = new CountDownLatch(1);
+    var release = new CountDownLatch(1);
+    var teacherJob =
+        teacherGeneration.submit(() -> {
+          started.countDown();
+          return release.await(45, TimeUnit.SECONDS);
+        });
+    try {
+      assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+      verifyGeneratedDraftVisibility();
+    } finally {
+      release.countDown();
+      teacherJob.get(5, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test
+  void rejectsAnExplicitTopicInAdaptiveMode() throws Exception {
+    request(
+            student,
+            post(SESSIONS),
+            """
+            {"courseId":"%s","mode":"ADAPTIVE","topicId":"%s","questionCount":1}
+            """
+                .formatted(course, topic("Respiration")))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void conflictsWhenNoQuestionsCanBeSelected() throws Exception {
+    adaptive(student, 1).andExpect(status().isConflict());
+  }
+
+  private void verifyGeneratedDraftVisibility() throws Exception {
     var respiration = topic("Respiration");
     publishLesson(respiration);
     var started =
