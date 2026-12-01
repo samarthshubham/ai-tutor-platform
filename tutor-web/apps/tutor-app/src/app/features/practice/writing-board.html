@@ -42,7 +42,7 @@
     <h2 id="question-heading" #questionHeading tabindex="-1">
       Question {{ item.position }}
     </h2>
-    @if (item.question.aiGenerated) {
+    @if (item.question.awaitingReview) {
     <mat-chip>AI generated, not yet reviewed</mat-chip>
     }
     <tp-markdown [source]="item.question.stem" />

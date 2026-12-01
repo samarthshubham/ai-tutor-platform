@@ -139,6 +139,7 @@ class AdaptivePracticeIT extends IntegrationTest {
         adaptive(student, 1)
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.items[0].question.aiGenerated").value(true))
+            .andExpect(jsonPath("$.items[0].question.awaitingReview").value(true))
             .andExpect(jsonPath("$.items[0].question.difficulty").value(3))
             .andExpect(jsonPath("$.items[0].question.referenceAnswer").doesNotHaveJsonPath());
     String session = id(started);
@@ -157,6 +158,11 @@ class AdaptivePracticeIT extends IntegrationTest {
             jdbc.queryForObject(
                 "select model from question where id = ?", String.class, UUID.fromString(draftId)))
         .isEqualTo(FakeChatModel.MODEL);
+    request(teacher, post(QUESTIONS + "/" + draftId + "/approve"), null).andExpect(status().isOk());
+    request(student, get(SESSIONS + "/" + session), null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].question.aiGenerated").value(true))
+        .andExpect(jsonPath("$.items[0].question.awaitingReview").value(false));
   }
 
   private ResultActions adaptive(String actor, int count) throws Exception {

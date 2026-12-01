@@ -8,6 +8,7 @@ import io.github.samarthshubham.tutor.practice.domain.AttemptStatus;
 import io.github.samarthshubham.tutor.practice.domain.Grade;
 import io.github.samarthshubham.tutor.practice.domain.PracticeSession;
 import io.github.samarthshubham.tutor.practice.domain.QuestionSource;
+import io.github.samarthshubham.tutor.practice.domain.QuestionStatus;
 import io.github.samarthshubham.tutor.practice.domain.SessionEntry;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +80,7 @@ class SessionViewMapper {
             question.getOptions(),
             question.getTopicId(),
             question.getSource() == QuestionSource.AI,
+            question.isUnreviewedAdaptive() && question.getStatus() == QuestionStatus.DRAFT,
             staff ? question.getReferenceAnswer() : null,
             staff ? question.getRubric() : null,
             showCorrectOption ? question.getCorrectOption() : null),

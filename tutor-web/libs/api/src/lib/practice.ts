@@ -29,6 +29,7 @@ export interface PracticeQuestion {
   options: string[] | null;
   topicId: string;
   aiGenerated: boolean;
+  awaitingReview: boolean;
   referenceAnswer?: string;
   rubric?: RubricItem[];
   correctOption?: number;

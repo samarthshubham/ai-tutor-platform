@@ -3,6 +3,7 @@ import { apiRequestAs, createRunPrefix } from '@tutor-web/e2e-support';
 
 const science = 'Grade 8 Science';
 const waitForPage = 20_000;
+
 let adaptiveCourseId: string | undefined;
 let adaptiveLessonId: string | undefined;
 
@@ -219,18 +220,30 @@ Then('generated questions are labelled on the writing board', () => {
       expect(response?.statusCode).to.eq(201);
       const items = response?.body.items as {
         position: number;
-        question: { aiGenerated: boolean };
+        question: { id: string; aiGenerated: boolean; awaitingReview: boolean };
       }[];
-      const generated = items.find(({ question }) => question.aiGenerated);
+      const generated = items.find(({ question }) => question.awaitingReview);
       if (!generated) throw new Error('Expected an unreviewed question');
+      expect(generated.question.aiGenerated).to.eq(true);
       cy.contains(
         'nav[aria-label="Questions"] button',
         new RegExp(`^\\s*Question ${generated?.position}\\b`),
       ).click();
+      cy.contains('mat-chip', 'AI generated, not yet reviewed').should(
+        'be.visible',
+      );
+      apiRequestAs('teacher1', {
+        method: 'POST',
+        path: `/api/questions/${generated.question.id}/approve`,
+      })
+        .its('status')
+        .should('eq', 200);
+      cy.reload();
+      cy.get('nav[aria-label="Questions"]').should('be.visible');
+      cy.contains('mat-chip', 'AI generated, not yet reviewed').should(
+        'not.exist',
+      );
     },
-  );
-  cy.contains('mat-chip', 'AI generated, not yet reviewed').should(
-    'be.visible',
   );
 });
 
