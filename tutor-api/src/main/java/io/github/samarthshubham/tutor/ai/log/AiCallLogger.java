@@ -13,6 +13,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.springframework.ai.chat.metadata.Usage;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import reactor.core.publisher.Flux;
 
 @Component
 public class AiCallLogger {
@@ -58,6 +61,65 @@ public class AiCallLogger {
       Supplier<ChatResponse> modelCall,
       Function<ChatResponse, T> parseResponse) {
     return call(properties.chat(), feature, promptVersion, userId, modelCall, parseResponse);
+  }
+
+  public Flux<ChatResponse> recordStream(
+      AiFeature feature,
+      String promptVersion,
+      UUID userId,
+      Supplier<Flux<ChatResponse>> modelCall) {
+    return Flux.defer(() -> {
+      long start = clock.millis();
+      var usage = new AtomicReference<Usage>();
+      var recorded = new AtomicBoolean();
+      return Flux.defer(modelCall)
+          .doOnNext(response -> {
+            Usage current = response.getMetadata().getUsage();
+            if (current != null
+                && (positive(current.getPromptTokens())
+                    || positive(current.getCompletionTokens()))) {
+              usage.set(current);
+            }
+          })
+          .doOnComplete(() ->
+              writeStreamOnce(
+                  recorded, feature, promptVersion, userId, usage.get(), start, AiCallOutcome.OK))
+          .onErrorMap(error -> {
+            AiCallOutcome outcome = outcomeOf(error);
+            writeStreamOnce(recorded, feature, promptVersion, userId, usage.get(), start, outcome);
+            return new AiUnavailableException("The tutor is not available right now", error);
+          })
+          .doOnCancel(() ->
+              writeStreamOnce(
+                  recorded,
+                  feature,
+                  promptVersion,
+                  userId,
+                  usage.get(),
+                  start,
+                  AiCallOutcome.ERROR));
+    });
+  }
+
+  private void writeStreamOnce(
+      AtomicBoolean recorded,
+      AiFeature feature,
+      String promptVersion,
+      UUID userId,
+      Usage usage,
+      long start,
+      AiCallOutcome outcome) {
+    if (recorded.compareAndSet(false, true)) {
+      write(
+          properties.chat(),
+          feature,
+          promptVersion,
+          userId,
+          usage,
+          start,
+          outcome,
+          outcome == AiCallOutcome.OK ? null : outcome.name());
+    }
   }
 
   public <T> T recordEmbedding(AiFeature feature, UUID userId, Supplier<T> modelCall) {
@@ -147,15 +209,19 @@ public class AiCallLogger {
     countTokens(feature, "completion", completionTokens);
   }
 
+  private static boolean positive(Integer value) {
+    return value != null && value > 0;
+  }
+
   private void countTokens(AiFeature feature, String kind, Integer tokens) {
-    if (tokens != null && tokens > 0) {
+    if (positive(tokens)) {
       meterRegistry
           .counter("tutor.ai.tokens", "feature", feature.name(), "kind", kind)
           .increment(tokens);
     }
   }
 
-  private static AiCallOutcome outcomeOf(RuntimeException e) {
+  private static AiCallOutcome outcomeOf(Throwable e) {
     if (e instanceof InvalidModelOutputException) {
       return AiCallOutcome.INVALID_OUTPUT;
     }

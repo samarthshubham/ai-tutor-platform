@@ -92,9 +92,9 @@ class FakeChatModelTest {
 
   @Test
   void featureWithoutCannedReplyFails() {
-    assertThatThrownBy(() -> model.call(prompt("feature: CHAT")))
+    assertThatThrownBy(() -> model.call(prompt("feature: INDEXING")))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("CHAT");
+        .hasMessageContaining("INDEXING");
   }
 
   @Test

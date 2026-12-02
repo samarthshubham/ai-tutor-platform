@@ -13,6 +13,11 @@ spring:
       pageable:
         max-page-size: 100
   ai:
+    chat:
+      memory:
+        repository:
+          jdbc:
+            initialize-schema: never
     vectorstore:
       pgvector:
         dimensions: 768

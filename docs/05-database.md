@@ -255,7 +255,7 @@ Recomputing from one effective grade per attempt makes repeated events idempoten
 | | title | varchar(200) | first user message, cut to 60 characters |
 | | created_at, updated_at | timestamptz | |
 
-The message history lives in the table used by Spring AI's JDBC chat memory repository. V12 creates it from the schema script shipped in the Spring AI jar for PostgreSQL (copy it; `initialize-schema` stays `never`).
+The message history lives in the table used by Spring AI's JDBC chat memory repository. V12 creates it from the schema script shipped in the Spring AI jar for PostgreSQL (copy it; `initialize-schema` stays `never`). A generated UUID foreign key connects the memory rows to `chat_conversation` and cascades when that conversation is deleted.
 
 ### notification (V13), notification_preference (V14)
 
