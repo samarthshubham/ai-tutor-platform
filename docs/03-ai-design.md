@@ -67,8 +67,9 @@ public interface TextEmbedder {
 
 public interface TutorChat {
   Flux<ChatChunk> reply(ChatTurn turn);
+  List<ChatMessage> history(UUID conversationId);
 }
-public record ChatTurn(UUID conversationId, UUID studentId, UUID courseId, String text, List<String> openQuestionStems) {}
+public record ChatTurn(UUID conversationId, UUID studentId, UUID courseId, String text, List<String> openQuestionStems, String courseTitle) {}
 public sealed interface ChatChunk {
   record Token(String text) implements ChatChunk {}
   record Done(List<ChatSource> sources) implements ChatChunk {}
@@ -163,7 +164,7 @@ Rules every prompt follows:
 
 ### Tutor chat (E7)
 
-- `ChatClient` with: system prompt `tutor-chat.v1`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools.
+- `ChatClient` with: system prompt `tutor-chat.v1`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
 - Tools (`ai.chat.TutorTools`, bound to the turn's `studentId` and `courseId`; the model cannot pass another student's id):
   - `searchCourseContent(query)` calls `ContentSearch` limited to the course
   - `getMyWeakTopics()` and `getMyRecentAttempts()` call `StudentContextProvider`

@@ -150,6 +150,7 @@ public class GlobalExceptionHandler {
   private ResponseEntity<ErrorResponse> validationFailed(
       String message, Map<String, String> fields) {
     return ResponseEntity.badRequest()
+        .contentType(MediaType.APPLICATION_JSON)
         .body(new ErrorResponse(400, "VALIDATION_FAILED", message, fields));
   }
 

@@ -316,7 +316,9 @@ event: error
 data: {"code":"AI_UNAVAILABLE","message":"The tutor is not available right now"}
 ```
 
-`text` is 1 to 2,000 characters. Errors known before streaming starts (validation, rate limit, not found) are normal JSON error responses.
+`text` is 1 to 2,000 characters. Errors known before streaming starts (validation, rate limit, not found) are normal JSON error responses. A model failure before the first token returns JSON `503 AI_UNAVAILABLE`.
+
+The history endpoint returns up to the latest 20 messages in chronological order. Conversations are sorted by most recent activity. Sending another message or deleting the same conversation while a reply is in progress returns `409 CONFLICT`.
 
 ## 10. Notifications
 

@@ -7,6 +7,7 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Supplier;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
@@ -14,6 +15,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import reactor.core.publisher.Flux;
 
 public class FakeChatModel implements ChatModel {
 
@@ -22,6 +24,33 @@ public class FakeChatModel implements ChatModel {
   private static final String FEATURE_MARKER = "feature: ";
 
   private final Queue<Supplier<String>> nextReplies = new ConcurrentLinkedQueue<>();
+
+  private final Queue<Flux<String>> nextStreams = new ConcurrentLinkedQueue<>();
+  private volatile List<Message> lastStreamMessages = List.of();
+
+  public void enqueueStream(Flux<String> stream) {
+    nextStreams.add(stream);
+  }
+
+  public List<Message> lastStreamMessages() {
+    return lastStreamMessages;
+  }
+
+  @Override
+  public Flux<ChatResponse> stream(Prompt prompt) {
+    return Flux.defer(() -> {
+      lastStreamMessages = List.copyOf(prompt.getInstructions());
+      Flux<String> queued = nextStreams.poll();
+      if (queued != null) {
+        return queued.map(text -> response(prompt, text));
+      }
+      ChatResponse canned = call(prompt);
+      return Flux.fromArray(canned.getResult().getOutput().getText().split("(?<= )"))
+          .map(text ->
+              new ChatResponse(
+                  List.of(new Generation(new AssistantMessage(text))), canned.getMetadata()));
+    });
+  }
 
   public void enqueue(String reply) {
     nextReplies.add(() -> reply);
@@ -37,6 +66,10 @@ public class FakeChatModel implements ChatModel {
   public ChatResponse call(Prompt prompt) {
     Supplier<String> queued = nextReplies.poll();
     String reply = queued != null ? queued.get() : cannedReply(featureOf(prompt), prompt);
+    return response(prompt, reply);
+  }
+
+  private static ChatResponse response(Prompt prompt, String reply) {
     ChatResponseMetadata metadata =
         ChatResponseMetadata.builder()
             .model(MODEL)
@@ -54,6 +87,9 @@ public class FakeChatModel implements ChatModel {
     }
     if (feature == AiFeature.GRADING) {
       return FakeGradingReply.render(prompt.getSystemMessages().getFirst().getText());
+    }
+    if (feature == AiFeature.CHAT) {
+      return "What does your lesson say about this? Look for a clue in the examples.";
     }
     throw new IllegalStateException("FakeChatModel has no canned reply for feature " + feature);
   }
