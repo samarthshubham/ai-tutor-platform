@@ -126,6 +126,7 @@ Prompt files live in `tutor-api/src/main/resources/prompts/` and are named `<nam
 | `question-repair.v1.st` | `errors, previous, format` | E4-S2 |
 | `grading.v1.st` | `context, question, referenceAnswer, rubric, answer, format` | E5-S2 |
 | `tutor-chat.v1.st` | `courseTitle, openQuestions` | E7-S1 |
+| `tutor-chat.v2.st` | `courseTitle, openQuestions` | E7-S2 |
 
 Rules every prompt follows:
 
@@ -164,7 +165,7 @@ Rules every prompt follows:
 
 ### Tutor chat (E7)
 
-- `ChatClient` with: system prompt `tutor-chat.v1`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
+- `ChatClient` with: system prompt `tutor-chat.v2`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
 - Tools (`ai.chat.TutorTools`, bound to the turn's `studentId` and `courseId`; the model cannot pass another student's id):
   - `searchCourseContent(query)` calls `ContentSearch` limited to the course
   - `getMyWeakTopics()` and `getMyRecentAttempts()` call `StudentContextProvider`

@@ -79,10 +79,14 @@ class TutorChatToolsIT extends IntegrationTest {
                     .doesNotContain("Which tissue transports water?"));
     assertThat(
             jdbc.queryForList(
-                "select outcome from ai_call_log where feature = 'CHAT' and user_id = ?",
-                String.class,
+                "select outcome, prompt_version from ai_call_log where feature = 'CHAT' and user_id = ?",
                 studentId))
-        .containsExactly("OK");
+        .singleElement()
+        .satisfies(row -> {
+          assertThat(row)
+              .containsEntry("outcome", "OK")
+              .containsEntry("prompt_version", "tutor-chat.v2");
+        });
 
     call(other, CONVERSATIONS + "/" + chat + "/messages").andExpect(status().isNotFound());
     var otherChat = create(other, CONVERSATIONS, "{\"courseId\":\"%s\"}".formatted(course));
