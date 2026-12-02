@@ -14,7 +14,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.ChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
@@ -37,7 +41,6 @@ public class SpringAiTutorChat implements TutorChat {
   private final TutorChatPrompt prompt;
   private final String version;
   private final AiCallLogger calls;
-  private final Duration firstTokenTimeout;
 
   public SpringAiTutorChat(
       ChatModel model,
@@ -52,64 +55,46 @@ public class SpringAiTutorChat implements TutorChat {
             .build();
     this.client =
         ChatClient.builder(model)
-            .defaultAdvisors(MessageChatMemoryAdvisor.builder(new PriorMessages(memory)).build())
+            .defaultAdvisors(
+                MessageChatMemoryAdvisor.builder(new PriorMessages(memory)).build(),
+                new RequireReplyText(properties.timeout().chatFirstToken()))
             .build();
     var source = catalog.get("tutor-chat");
     this.prompt = new TutorChatPrompt(source);
     this.version = source.version();
     this.calls = calls;
-    this.firstTokenTimeout = properties.timeout().chatFirstToken();
   }
 
   @Override
   public Flux<ChatChunk> reply(ChatTurn turn) {
-    return Flux.defer(() -> {
-      var receivedText = new boolean[1];
-      long firstTokenDeadline = System.nanoTime() + firstTokenTimeout.toNanos();
-      return calls
-          .recordStream(
-              AiFeature.CHAT,
-              version,
-              turn.studentId(),
-              () ->
-                  client
-                      .prompt()
-                      .system(spec -> spec.text(prompt.render(turn)))
-                      .user(spec -> spec.text(turn.text()))
-                      .advisors(spec ->
-                          spec.param(ChatMemory.CONVERSATION_ID, turn.conversationId().toString()))
-                      .stream()
-                      .chatResponse()
-                      .timeout(
-                          Mono.delay(firstTokenTimeout),
-                          response -> {
-                            receivedText[0] |= StringUtils.hasText(textOf(response));
-                            return receivedText[0]
-                                ? Mono.never()
-                                : Mono.delay(
-                                    Duration.ofNanos(
-                                        Math.max(0, firstTokenDeadline - System.nanoTime())));
-                          })
-                      .publishOn(Schedulers.boundedElastic())
-                      .concatWith(
-                          Flux.defer(() ->
-                              receivedText[0]
-                                  ? Flux.empty()
-                                  : Flux.error(
-                                      new AiUnavailableException(
-                                          "The tutor is not available right now")))))
-          .<ChatChunk>handle((response, sink) -> {
-            String text = textOf(response);
-            if (text != null && !text.isEmpty()) {
-              sink.next(new ChatChunk.Token(text));
-            }
-          })
-          .concatWithValues(new ChatChunk.Done(List.of()));
-    });
+    return calls
+        .recordStream(
+            AiFeature.CHAT,
+            version,
+            turn.studentId(),
+            () ->
+                client
+                    .prompt()
+                    .system(spec -> spec.text(prompt.render(turn)))
+                    .user(spec -> spec.text(turn.text()))
+                    .advisors(spec ->
+                        spec.param(ChatMemory.CONVERSATION_ID, turn.conversationId().toString()))
+                    .stream()
+                    .chatResponse())
+        .skipUntil(response -> StringUtils.hasText(textOf(response)))
+        .<ChatChunk>handle((response, sink) -> {
+          String text = textOf(response);
+          if (text != null && !text.isEmpty()) {
+            sink.next(new ChatChunk.Token(text));
+          }
+        })
+        .concatWithValues(new ChatChunk.Done(List.of()));
   }
 
   private static String textOf(ChatResponse response) {
-    return response.getResult() == null ? null : response.getResult().getOutput().getText();
+    return response == null || response.getResult() == null
+        ? null
+        : response.getResult().getOutput().getText();
   }
 
   @Override
@@ -121,6 +106,45 @@ public class SpringAiTutorChat implements TutorChat {
                 message.getText(),
                 (Instant) message.getMetadata().get(JdbcChatMemoryRepository.CONVERSATION_TS)))
         .toList();
+  }
+
+  private record RequireReplyText(Duration timeout) implements StreamAdvisor {
+    @Override
+    public String getName() {
+      return getClass().getSimpleName();
+    }
+
+    @Override
+    public int getOrder() {
+      // Reject unusable replies before the memory advisor commits an assistant message.
+      return DEFAULT_CHAT_MEMORY_PRECEDENCE_ORDER + 1;
+    }
+
+    @Override
+    public Flux<ChatClientResponse> adviseStream(
+        ChatClientRequest request, StreamAdvisorChain chain) {
+      return Flux.defer(() -> {
+        var receivedText = new boolean[1];
+        long deadline = System.nanoTime() + timeout.toNanos();
+        return chain
+            .nextStream(request)
+            .timeout(
+                Mono.delay(timeout),
+                response -> {
+                  receivedText[0] |= StringUtils.hasText(textOf(response.chatResponse()));
+                  return receivedText[0]
+                      ? Mono.never()
+                      : Mono.delay(Duration.ofNanos(Math.max(0, deadline - System.nanoTime())));
+                })
+            .publishOn(Schedulers.boundedElastic())
+            .concatWith(
+                Flux.defer(() ->
+                    receivedText[0]
+                        ? Flux.empty()
+                        : Flux.error(
+                            new AiUnavailableException("The tutor is not available right now"))));
+      });
+    }
   }
 
   private record PriorMessages(ChatMemory delegate) implements ChatMemory {

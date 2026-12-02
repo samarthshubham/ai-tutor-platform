@@ -1,11 +1,14 @@
 package io.github.samarthshubham.tutor.mastery.chat;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.samarthshubham.tutor.ai.api.ChatChunk;
@@ -15,13 +18,17 @@ import io.github.samarthshubham.tutor.identity.api.Role;
 import io.github.samarthshubham.tutor.support.AuthorizationMatrix;
 import io.github.samarthshubham.tutor.support.TestJwt;
 import io.github.samarthshubham.tutor.support.WebSliceTest;
+import jakarta.servlet.AsyncEvent;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockAsyncContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -69,6 +76,35 @@ class ChatControllerTest {
           .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
           .andExpect(jsonPath("$.fields.text").exists());
     }
+  }
+
+  @Test
+  void returnsJsonAndCancelsWhenTheRequestTimesOutBeforeStreaming() throws Exception {
+    var subscribed = new CountDownLatch(1);
+    var cancelled = new CountDownLatch(1);
+    when(chat.reply(any(), any(), any()))
+        .thenReturn(
+            Flux.<ChatChunk>never()
+                .doOnSubscribe(subscription -> subscribed.countDown())
+                .doOnCancel(cancelled::countDown));
+    var pending =
+        mvc.perform(
+                post(messages)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.TEXT_EVENT_STREAM)
+                    .content("{\"text\":\"Hello\"}")
+                    .with(TestJwt.as(Role.STUDENT)))
+            .andExpect(request().asyncStarted())
+            .andReturn();
+    assertThat(subscribed.await(5, TimeUnit.SECONDS)).isTrue();
+    var context = (MockAsyncContext) pending.getRequest().getAsyncContext();
+    for (var listener : context.getListeners()) {
+      listener.onTimeout(new AsyncEvent(context));
+    }
+    mvc.perform(asyncDispatch(pending))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+    assertThat(cancelled.await(5, TimeUnit.SECONDS)).isTrue();
   }
 
   private void matrix(Supplier<MockHttpServletRequestBuilder> request, int studentStatus) {

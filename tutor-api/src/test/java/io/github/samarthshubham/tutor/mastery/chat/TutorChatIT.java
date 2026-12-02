@@ -26,9 +26,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
 
 class TutorChatIT extends IntegrationTest {
   private static final String CHAT = "/api/chat/conversations";
@@ -134,6 +136,39 @@ class TutorChatIT extends IntegrationTest {
   }
 
   @Test
+  void emptyReplyDoesNotSaveAnAssistantMessage() throws Exception {
+    String id = beginConversation();
+    model.enqueueStream(Flux.empty());
+    reply(student, id, FIRST)
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+    call(student, get(messages(id)))
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].role").value("USER"))
+        .andExpect(jsonPath("$[0].text").value(FIRST));
+    assertThat(outcomes()).containsExactly("ERROR");
+  }
+
+  @Test
+  void rejectsSendAndDeleteUntilTheActiveReplyCompletes() throws Exception {
+    String id = beginConversation();
+    var finish = Sinks.<String>empty();
+    model.enqueueStream(Flux.just("Start here.").concatWith(finish.asMono()));
+    var pending = startReply(student, id, FIRST);
+    try {
+      pending.getAsyncResult(5000);
+      reply(student, id, "Can you explain further?").andExpect(status().isConflict());
+      call(student, delete(CHAT + "/" + id)).andExpect(status().isConflict());
+    } finally {
+      finish.tryEmitEmpty();
+    }
+    finishReply(pending).andExpect(status().isOk());
+    reply(student, id, "Can you explain further?").andExpect(status().isOk());
+    call(student, delete(CHAT + "/" + id)).andExpect(status().isNoContent());
+  }
+
+  @Test
   void keepsTheModelInputWindowBoundedAndTruncatesTheTitle() throws Exception {
     String conversation = beginConversation();
     String first = "🌿".repeat(65);
@@ -176,13 +211,19 @@ class TutorChatIT extends IntegrationTest {
   }
 
   private ResultActions reply(String token, String id, String text) throws Exception {
-    var pending =
-        call(
-                token,
-                post(messages(id)).accept(MediaType.TEXT_EVENT_STREAM),
-                "{\"text\":\"" + text + "\"}")
-            .andExpect(request().asyncStarted())
-            .andReturn();
+    return finishReply(startReply(token, id, text));
+  }
+
+  private MvcResult startReply(String token, String id, String text) throws Exception {
+    return call(
+            token,
+            post(messages(id)).accept(MediaType.TEXT_EVENT_STREAM),
+            "{\"text\":\"" + text + "\"}")
+        .andExpect(request().asyncStarted())
+        .andReturn();
+  }
+
+  private ResultActions finishReply(MvcResult pending) throws Exception {
     pending.getAsyncResult(5000);
     var response = mvc.perform(asyncDispatch(pending));
     var stream = response.andReturn();
