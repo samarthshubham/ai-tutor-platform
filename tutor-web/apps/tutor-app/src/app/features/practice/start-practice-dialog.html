@@ -24,6 +24,19 @@
         </mat-select>
       </mat-form-field>
       <mat-form-field>
+        <mat-label>Practice type</mat-label>
+        <mat-select
+          formControlName="mode"
+          (selectionChange)="setMode($event.value)"
+        >
+          <mat-option value="SELF">Choose a topic</mat-option>
+          <mat-option value="ADAPTIVE"
+            >Let the tutor choose (adaptive)</mat-option
+          >
+        </mat-select>
+      </mat-form-field>
+      @if (mode() === 'SELF') {
+      <mat-form-field>
         <mat-label>Topic</mat-label>
         <mat-select formControlName="topicId">
           @for (topic of topics(); track topic.id) {
@@ -33,6 +46,7 @@
           }
         </mat-select>
       </mat-form-field>
+      }
       <mat-form-field>
         <mat-label>Number of questions</mat-label>
         <input

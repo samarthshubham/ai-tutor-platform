@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Page } from './page';
 import {
+  AssignPractice,
   DraftAnswer,
   PracticeAttempt,
   PracticeEvent,
@@ -31,6 +32,13 @@ export class PracticeApi {
 
   start(request: StartPractice) {
     return this.http.post<PracticeSession>(sessions, request);
+  }
+
+  assign(request: AssignPractice) {
+    return this.http.post<PracticeSession>(
+      '/api/practice-assignments',
+      request,
+    );
   }
 
   session(id: string) {

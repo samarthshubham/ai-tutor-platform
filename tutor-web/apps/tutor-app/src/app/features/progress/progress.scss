@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.stack,
+.card-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+
+.panel {
+  padding: 16px;
+  background: var(--mat-sys-surface-container-low);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.panel h2 {
+  margin-top: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+ul {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 20px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  text-align: start;
+  font: var(--mat-sys-title-small);
+}
+
+td,
+th {
+  text-align: start;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  padding: 8px;
+}
+
+.scroll {
+  overflow-x: auto;
+}

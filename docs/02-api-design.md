@@ -192,7 +192,7 @@ To create a question, send `courseId`, `topicId`, optional `lessonId`, `type`, `
 
 The optional `generationJobId` filter follows the same course visibility rules as the bank and returns only questions created by that job. It includes questions even after their review status changes.
 
-Students never call `/questions`. They get questions through practice sessions in the **student view**: `id, type, difficulty, stem, options, topicId, aiGenerated`.
+Students never call `/questions`. They get questions through practice sessions in the **student view**: `id, type, difficulty, stem, options, topicId, aiGenerated, awaitingReview`. `aiGenerated` describes the source. `awaitingReview` is true only for an adaptive question still in the teacher’s draft review queue.
 
 ## 7. Practice
 
@@ -221,7 +221,7 @@ Students never call `/questions`. They get questions through practice sessions i
   "status": "IN_PROGRESS", "assignedBy": null, "dueAt": null, "createdAt": "…", "completedAt": null,
   "averageScore": null,
   "items": [ { "position": 1,
-      "question": { "id": "…", "type": "WRITING", "difficulty": 3, "stem": "…", "options": null, "topicId": "…", "aiGenerated": true },
+      "question": { "id": "…", "type": "WRITING", "difficulty": 3, "stem": "…", "options": null, "topicId": "…", "aiGenerated": true, "awaitingReview": false },
       "attempt": { "id": "…", "status": "DRAFT", "draftText": "", "answerText": null, "selectedOption": null,
                    "draftSavedAt": null, "submittedAt": null, "grade": null } } ] }
 // session status: IN_PROGRESS | SUBMITTED | GRADED

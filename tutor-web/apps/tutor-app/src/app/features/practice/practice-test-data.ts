@@ -45,6 +45,7 @@ export const item: PracticeItem = {
     difficulty: 2,
     topicId: 'topic',
     aiGenerated: false,
+    awaitingReview: false,
   },
 };
 

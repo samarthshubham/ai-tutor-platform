@@ -229,6 +229,13 @@
       } }
     </div>
   </mat-tab>
+  <mat-tab label="Progress">
+    <ng-template matTabContent>
+      <div class="section">
+        <tp-class-progress [courseId]="current.id" />
+      </div>
+    </ng-template>
+  </mat-tab>
   }
 </mat-tab-group>
 @if (staff()) {

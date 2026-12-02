@@ -13,10 +13,10 @@ Feature: Sign in and the role-based shell
     Examples:
       | username | name         | role    | route        | items |
       | admin1   | Ada Admin    | Admin   | /admin/users | Users, Lesson review, Courses |
-      | teacher1 | Tara Teacher | Teacher | /courses     | Courses, Question bank |
-      | tutor1   | Uma Tutor    | Tutor   | /questions   | Question bank |
-      | student1 | Sam Student  | Student | /courses     | My courses, Practice |
-      | parent1  | Pat Parent   | Parent  | /home        | Home  |
+      | teacher1 | Tara Teacher | Teacher | /courses     | Courses, Question bank, Class progress |
+      | tutor1   | Uma Tutor    | Tutor   | /students    | My students, Question bank |
+      | student1 | Sam Student  | Student | /courses     | My courses, Practice, Progress |
+      | parent1  | Pat Parent   | Parent  | /students    | My children |
 
   Scenario: A deep link opened signed out returns to that link after sign-in
     Given I open "/admin/users" signed out

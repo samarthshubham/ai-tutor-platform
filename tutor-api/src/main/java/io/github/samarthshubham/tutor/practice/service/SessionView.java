@@ -38,6 +38,7 @@ public record SessionView(
       List<String> options,
       UUID topicId,
       boolean aiGenerated,
+      boolean awaitingReview,
       @JsonInclude(JsonInclude.Include.NON_NULL) String referenceAnswer,
       @JsonInclude(JsonInclude.Include.NON_NULL) List<RubricItem> rubric,
       @JsonInclude(JsonInclude.Include.NON_NULL) Integer correctOption) {}
