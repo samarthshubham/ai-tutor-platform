@@ -4,11 +4,14 @@ import io.github.samarthshubham.tutor.ai.api.AiFeature;
 import io.github.samarthshubham.tutor.ai.api.ChatChunk;
 import io.github.samarthshubham.tutor.ai.api.ChatMessage;
 import io.github.samarthshubham.tutor.ai.api.ChatTurn;
+import io.github.samarthshubham.tutor.ai.api.ContentSearch;
+import io.github.samarthshubham.tutor.ai.api.StudentContextProvider;
 import io.github.samarthshubham.tutor.ai.api.TutorChat;
 import io.github.samarthshubham.tutor.ai.config.AiProperties;
 import io.github.samarthshubham.tutor.ai.log.AiCallLogger;
 import io.github.samarthshubham.tutor.ai.prompt.PromptCatalog;
 import io.github.samarthshubham.tutor.common.api.AiUnavailableException;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -17,6 +20,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -27,6 +31,7 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import reactor.core.publisher.Flux;
@@ -41,13 +46,19 @@ public class SpringAiTutorChat implements TutorChat {
   private final TutorChatPrompt prompt;
   private final String version;
   private final AiCallLogger calls;
+  private final ContentSearch search;
+  private final StudentContextProvider progress;
+  private final MeterRegistry metrics;
 
   public SpringAiTutorChat(
       ChatModel model,
       ChatMemoryRepository repository,
       PromptCatalog catalog,
       AiCallLogger calls,
-      AiProperties properties) {
+      AiProperties properties,
+      ContentSearch search,
+      StudentContextProvider progress,
+      MeterRegistry metrics) {
     this.memory =
         MessageWindowChatMemory.builder()
             .chatMemoryRepository(repository)
@@ -57,38 +68,52 @@ public class SpringAiTutorChat implements TutorChat {
         ChatClient.builder(model)
             .defaultAdvisors(
                 MessageChatMemoryAdvisor.builder(new PriorMessages(memory)).build(),
-                new RequireReplyText(properties.timeout().chatFirstToken()))
+                new RequireReplyText(properties.timeout().chatFirstToken()),
+                ToolCallingAdvisor.builder()
+                    .toolCallingManager(
+                        ToolCallingManager.builder()
+                            .toolExecutionExceptionProcessor(
+                                error -> "Tool unavailable. Continue without its result.")
+                            .build())
+                    .build())
             .build();
     var source = catalog.get("tutor-chat");
     this.prompt = new TutorChatPrompt(source);
     this.version = source.version();
     this.calls = calls;
+    this.search = search;
+    this.progress = progress;
+    this.metrics = metrics;
   }
 
   @Override
   public Flux<ChatChunk> reply(ChatTurn turn) {
-    return calls
-        .recordStream(
-            AiFeature.CHAT,
-            version,
-            turn.studentId(),
-            () ->
-                client
-                    .prompt()
-                    .system(spec -> spec.text(prompt.render(turn)))
-                    .user(spec -> spec.text(turn.text()))
-                    .advisors(spec ->
-                        spec.param(ChatMemory.CONVERSATION_ID, turn.conversationId().toString()))
-                    .stream()
-                    .chatResponse())
-        .skipUntil(response -> StringUtils.hasText(textOf(response)))
-        .<ChatChunk>handle((response, sink) -> {
-          String text = textOf(response);
-          if (text != null && !text.isEmpty()) {
-            sink.next(new ChatChunk.Token(text));
-          }
-        })
-        .concatWithValues(new ChatChunk.Done(List.of()));
+    return Flux.defer(() -> {
+      var tools = new TutorTools(turn.studentId(), turn.courseId(), search, progress, metrics);
+      return calls
+          .recordStream(
+              AiFeature.CHAT,
+              version,
+              turn.studentId(),
+              () ->
+                  client
+                      .prompt()
+                      .system(spec -> spec.text(prompt.render(turn)))
+                      .user(spec -> spec.text(turn.text()))
+                      .tools(tools)
+                      .advisors(spec ->
+                          spec.param(ChatMemory.CONVERSATION_ID, turn.conversationId().toString()))
+                      .stream()
+                      .chatResponse())
+          .skipUntil(response -> StringUtils.hasText(textOf(response)))
+          .<ChatChunk>handle((response, sink) -> {
+            String text = textOf(response);
+            if (text != null && !text.isEmpty()) {
+              sink.next(new ChatChunk.Token(text));
+            }
+          })
+          .concatWith(Mono.fromSupplier(() -> new ChatChunk.Done(tools.sources())));
+    });
   }
 
   private static String textOf(ChatResponse response) {

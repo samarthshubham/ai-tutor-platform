@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
@@ -15,6 +17,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import reactor.core.publisher.Flux;
 
 public class FakeChatModel implements ChatModel {
@@ -25,11 +28,22 @@ public class FakeChatModel implements ChatModel {
 
   private final Queue<Supplier<String>> nextReplies = new ConcurrentLinkedQueue<>();
 
-  private final Queue<Flux<String>> nextStreams = new ConcurrentLinkedQueue<>();
+  private final Queue<Function<Prompt, Flux<ChatResponse>>> nextStreams =
+      new ConcurrentLinkedQueue<>();
   private volatile List<Message> lastStreamMessages = List.of();
 
   public void enqueueStream(Flux<String> stream) {
-    nextStreams.add(stream);
+    nextStreams.add(prompt -> stream.map(text -> response(prompt, text)));
+  }
+
+  public void enqueueToolCalls(ToolCall... calls) {
+    var message = AssistantMessage.builder().toolCalls(List.of(calls)).build();
+    nextStreams.add(prompt -> Flux.just(new ChatResponse(List.of(new Generation(message)))));
+  }
+
+  @Override
+  public ToolCallingChatOptions getOptions() {
+    return ToolCallingChatOptions.builder().build();
   }
 
   public List<Message> lastStreamMessages() {
@@ -40,9 +54,9 @@ public class FakeChatModel implements ChatModel {
   public Flux<ChatResponse> stream(Prompt prompt) {
     return Flux.defer(() -> {
       lastStreamMessages = List.copyOf(prompt.getInstructions());
-      Flux<String> queued = nextStreams.poll();
+      var queued = nextStreams.poll();
       if (queued != null) {
-        return queued.map(text -> response(prompt, text));
+        return queued.apply(prompt);
       }
       ChatResponse canned = call(prompt);
       return Flux.fromArray(canned.getResult().getOutput().getText().split("(?<= )"))

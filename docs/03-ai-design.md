@@ -172,7 +172,9 @@ Rules every prompt follows:
   - The system prompt lists the stems of the student's open (unsubmitted) questions and tells the model to give hints, not answers, for them.
   - Input guard: a message over 2,000 characters is rejected before the model is called.
   - Output guard: when a reply's embedding is at or above 0.9 similar to the reference answer of an open question, the stream is replaced by a hint message.
-- Sources in the `Done` chunk are the lessons returned by `searchCourseContent` during the turn.
+- Answering a content question starts with a search when the model requests it; replies without tools are still streamed. Search returns up to four passages wrapped in `<lesson_content>` tags. Weak topics use mastery percentages and recent attempts include the last five graded stems, topics and scores.
+- Sources in the `Done` chunk are distinct lessons in the order first returned by `searchCourseContent` during the turn. A failed tool returns a generic message to the model so it can continue without that result.
+- The chat turn produces one `CHAT` call-log row across its tool rounds. The `tutor.ai.tool.calls` counter increments on tool invocation, tagged by `tool`.
 
 ## 7. Logging and metrics
 
