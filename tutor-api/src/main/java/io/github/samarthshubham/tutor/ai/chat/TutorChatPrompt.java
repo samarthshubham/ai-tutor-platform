@@ -23,7 +23,7 @@ final class TutorChatPrompt {
     return template.render(Map.of("course", escape(turn.courseTitle()), "stems", stems));
   }
 
-  private static String escape(String text) {
+  static String escape(String text) {
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 }

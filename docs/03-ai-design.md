@@ -126,6 +126,7 @@ Prompt files live in `tutor-api/src/main/resources/prompts/` and are named `<nam
 | `question-repair.v1.st` | `errors, previous, format` | E4-S2 |
 | `grading.v1.st` | `context, question, referenceAnswer, rubric, answer, format` | E5-S2 |
 | `tutor-chat.v1.st` | `courseTitle, openQuestions` | E7-S1 |
+| `tutor-chat.v2.st` | `courseTitle, openQuestions` | E7-S2 |
 
 Rules every prompt follows:
 
@@ -164,7 +165,7 @@ Rules every prompt follows:
 
 ### Tutor chat (E7)
 
-- `ChatClient` with: system prompt `tutor-chat.v1`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
+- `ChatClient` with: system prompt `tutor-chat.v2`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
 - Tools (`ai.chat.TutorTools`, bound to the turn's `studentId` and `courseId`; the model cannot pass another student's id):
   - `searchCourseContent(query)` calls `ContentSearch` limited to the course
   - `getMyWeakTopics()` and `getMyRecentAttempts()` call `StudentContextProvider`
@@ -172,7 +173,9 @@ Rules every prompt follows:
   - The system prompt lists the stems of the student's open (unsubmitted) questions and tells the model to give hints, not answers, for them.
   - Input guard: a message over 2,000 characters is rejected before the model is called.
   - Output guard: when a reply's embedding is at or above 0.9 similar to the reference answer of an open question, the stream is replaced by a hint message.
-- Sources in the `Done` chunk are the lessons returned by `searchCourseContent` during the turn.
+- Answering a content question starts with a search when the model requests it; replies without tools are still streamed. Search returns up to four passages wrapped in `<lesson_content>` tags. Weak topics use mastery percentages and recent attempts include the last five graded stems, topics and scores.
+- Sources in the `Done` chunk are distinct lessons in the order first returned by `searchCourseContent` during the turn. A failed tool returns a generic message to the model so it can continue without that result.
+- The chat turn produces one `CHAT` call-log row across its tool rounds. The `tutor.ai.tool.calls` counter increments on tool invocation, tagged by `tool`.
 
 ## 7. Logging and metrics
 

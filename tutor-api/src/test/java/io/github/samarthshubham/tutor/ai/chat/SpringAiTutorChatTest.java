@@ -8,6 +8,8 @@ import static org.mockito.Mockito.verify;
 import io.github.samarthshubham.tutor.ai.api.AiFeature;
 import io.github.samarthshubham.tutor.ai.api.ChatChunk;
 import io.github.samarthshubham.tutor.ai.api.ChatTurn;
+import io.github.samarthshubham.tutor.ai.api.ContentSearch;
+import io.github.samarthshubham.tutor.ai.api.StudentContextProvider;
 import io.github.samarthshubham.tutor.ai.config.AiProperties;
 import io.github.samarthshubham.tutor.ai.config.AiProperties.ModelRef;
 import io.github.samarthshubham.tutor.ai.fake.FakeChatModel;
@@ -62,7 +64,10 @@ class SpringAiTutorChatTest {
             new PromptCatalog(
                 new PathMatchingResourcePatternResolver(), PromptCatalog.DEFAULT_LOCATION),
             logger,
-            properties);
+            properties,
+            mock(ContentSearch.class),
+            mock(StudentContextProvider.class),
+            new SimpleMeterRegistry());
   }
 
   @Test
