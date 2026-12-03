@@ -102,6 +102,7 @@ docker compose -f infra/docker-compose.yml down        # keep data; add -v to wi
 cd tutor-api
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,fake-ai   # or dev,ollama / dev,cloud
 ./mvnw verify            # all tests, 90% line gate, Spotless check
+./mvnw verify -Peval -Dspring.profiles.active=test,ollama   # manual evaluation, writes docs/study/eval-results.md
 ./mvnw spotless:apply
 
 # tutor-web (E0-S4)

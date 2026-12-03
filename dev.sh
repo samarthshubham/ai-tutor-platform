@@ -311,6 +311,7 @@ usage() {
   echo "  status           show each service"
   echo "  seed             prepare the demo school on the running stack"
   echo "  logs <service>   last 200 lines, followed in a terminal; services: ${APP_SERVICES[*]} ${COMPOSE_SERVICES[*]}"
+  echo "Evaluation from tutor-api/: ./mvnw verify -Peval -Dspring.profiles.active=test,ollama"
 }
 
 case "${1:-start}" in

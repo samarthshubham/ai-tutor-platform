@@ -254,4 +254,53 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<profile>
+			<id>eval</id>
+			<properties>
+				<eval.repeats>1</eval.repeats>
+			</properties>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<promoteUserPropertiesToSystemProperties>false</promoteUserPropertiesToSystemProperties>
+						</configuration>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-failsafe-plugin</artifactId>
+						<configuration>
+							<promoteUserPropertiesToSystemProperties>false</promoteUserPropertiesToSystemProperties>
+						</configuration>
+						<executions>
+							<execution>
+								<id>evaluate</id>
+								<goals>
+									<goal>integration-test</goal>
+									<goal>verify</goal>
+								</goals>
+								<configuration>
+									<includes>
+										<include>**/*Eval.java</include>
+									</includes>
+									<reportsDirectory>${project.build.directory}/eval-reports</reportsDirectory>
+									<summaryFile>${project.build.directory}/eval-reports/failsafe-summary.xml</summaryFile>
+									<systemPropertyVariables>
+										<eval.enabled>true</eval.enabled>
+										<eval.repeats>${eval.repeats}</eval.repeats>
+										<spring.profiles.active>${spring.profiles.active}</spring.profiles.active>
+										<eval.report>${project.basedir}/../docs/study/eval-results.md</eval.report>
+									</systemPropertyVariables>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>

@@ -68,6 +68,8 @@ Then open http://localhost:4310. tutor-api uses the `ollama` profile when Ollama
 
 Run `./dev.sh seed` in a second terminal once the stack is ready. It creates the two Grade 8 courses, five topics, five lessons and their demo relationships through the API. Running it again leaves the demo records in place and prints the same counts. Sign in as `student1` to see both courses, or as `student3` to see only Grade 8 Science. You can also run `npx nx run seed-demo-data:seed` from `tutor-web/`.
 
+The model-quality evaluation runs from `tutor-api/` through the [opt-in Maven profile](tutor-api/README.md#evaluating-model-output).
+
 If your local Keycloak realm already exists, [update the web client settings](infra/README.md#realm-tutor) before signing in on the new port.
 
 With the stack on `fake-ai`, `cd tutor-web && npx nx e2e tutor-app-e2e` runs the end-to-end scenarios; the `e2e` workflow runs the `@smoke` ones on every pull request that touches the code. See [infra/README.md](infra/README.md) for the containers and [CLAUDE.md](CLAUDE.md#commands) for every command.

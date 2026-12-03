@@ -1,0 +1,50 @@
+[
+  {
+    "id": "photosynthesis-basics",
+    "topic": "Photosynthesis",
+    "lesson": "Photosynthesis uses light energy to convert carbon dioxide and water into glucose and oxygen. Chlorophyll absorbs light. A bean seedling on a shaded windowsill receives less light than one in direct sunlight, so it may produce less glucose. The stomata let carbon dioxide enter the leaves.",
+    "type": "MCQ",
+    "difficulty": 1,
+    "count": 2
+  },
+  {
+    "id": "water-cycle-stages",
+    "topic": "The water cycle",
+    "lesson": "When liquid water evaporates, it turns into water vapour. As the vapour cools, condensation forms liquid droplets that make up clouds. Precipitation returns water to the ground as rain, snow or hail.",
+    "type": "SHORT",
+    "difficulty": 2,
+    "count": 2
+  },
+  {
+    "id": "equivalent-fractions",
+    "topic": "Equivalent fractions",
+    "lesson": "Equivalent fractions describe the same amount. Multiplying the numerator and denominator by the same nonzero number makes an equivalent fraction. Two quarters and one half describe the same part of a whole.",
+    "type": "WRITING",
+    "difficulty": 3,
+    "count": 1
+  },
+  {
+    "id": "pond-habitat",
+    "topic": "Pond habitats",
+    "lesson": "A habitat provides food, water, shelter and space. In a pond, reeds shelter insects and small fish. A drop in pond water levels can reduce shelter and expose the insects and fish to predators.",
+    "type": "MCQ",
+    "difficulty": 2,
+    "count": 3
+  },
+  {
+    "id": "particle-motion",
+    "topic": "States of matter",
+    "lesson": "Solids hold their shape because their particles vibrate in fixed positions. Liquids take the shape of their container because their particles slide past one another. Gases spread out because their particles move freely.",
+    "type": "SHORT",
+    "difficulty": 3,
+    "count": 2
+  },
+  {
+    "id": "friction-on-surfaces",
+    "topic": "Friction",
+    "lesson": "Friction opposes motion between surfaces in contact. A rough surface usually produces more friction than a smooth one. A book sliding across a rough mat slows down and stops sooner than a book on a smooth table.",
+    "type": "WRITING",
+    "difficulty": 4,
+    "count": 1
+  }
+]
