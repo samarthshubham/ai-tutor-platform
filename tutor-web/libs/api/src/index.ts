@@ -24,3 +24,6 @@ export * from './lib/chat';
 export * from './lib/chat-api';
 export * from './lib/ai-ops';
 export * from './lib/ai-ops-api';
+
+export * from './lib/notification';
+export * from './lib/notification-api';

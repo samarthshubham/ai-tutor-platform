@@ -1,0 +1,47 @@
+@let current = state(); @if (actionError(); as error) {
+<tp-error-banner [error]="error" (retry)="retryAction()" />
+} @switch (current.status) { @case ('loading') {
+<tp-loading label="Loading notifications…" />
+} @case ('error') {
+<tp-error-banner [error]="current.error" (retry)="load()" />
+} @case ('ready') { @if (current.data.content.length) {
+<div class="actions">
+  <button matButton type="button" [disabled]="busy()" (click)="markAllRead()">
+    Mark all read
+  </button>
+</div>
+<ul class="notifications" aria-label="Inbox">
+  @for (notification of current.data.content; track notification.id) {
+  <li [class.unread]="notification.readAt === null">
+    <button
+      matButton
+      type="button"
+      [disabled]="busy()"
+      (click)="open(notification)"
+    >
+      {{ notification.title }} @if (notification.readAt === null) {
+      <span class="cdk-visually-hidden">, unread</span>
+      }
+    </button>
+    <p>{{ notification.body }}</p>
+    <time [attr.datetime]="notification.createdAt"
+      >{{ notification.createdAt | date: 'medium' }}</time
+    >
+  </li>
+  }
+</ul>
+<mat-paginator
+  aria-label="Notification pages"
+  [length]="current.data.totalElements"
+  [pageIndex]="current.data.page"
+  [pageSize]="pageSize"
+  [hidePageSize]="true"
+  [disabled]="busy()"
+  (page)="load($event.pageIndex)"
+/>
+} @else {
+<tp-empty-state
+  title="No notifications"
+  message="New messages will appear here."
+/>
+} } }
