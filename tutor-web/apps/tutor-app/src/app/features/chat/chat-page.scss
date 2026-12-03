@@ -1,0 +1,59 @@
+.chat {
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) minmax(0, 3fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.conversations,
+.thread {
+  min-width: 0;
+}
+
+.conversations {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+nav,
+.new-conversation,
+mat-form-field {
+  width: 100%;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+li a {
+  justify-content: start;
+  min-height: 2.5rem;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+
+.selected {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+@media (max-width: 44rem) {
+  .chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  nav {
+    max-height: 10rem;
+    overflow: auto;
+  }
+}

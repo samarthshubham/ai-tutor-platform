@@ -14,6 +14,7 @@ import io.github.samarthshubham.tutor.common.api.AiUnavailableException;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.ai.chat.client.ChatClient;
@@ -70,7 +71,6 @@ public class SpringAiTutorChat implements TutorChat {
     this.client =
         ChatClient.builder(model)
             .defaultAdvisors(
-                MessageChatMemoryAdvisor.builder(new PriorMessages(memory)).build(),
                 new RequireReplyText(properties.timeout().chatFirstToken()),
                 ToolCallingAdvisor.builder()
                     .toolCallingManager(
@@ -105,7 +105,10 @@ public class SpringAiTutorChat implements TutorChat {
                       .system(spec -> spec.text(prompt.render(turn)))
                       .user(spec -> spec.text(turn.text()))
                       .tools(tools)
-                      .advisors(new GuardReply(turn, guard))
+                      .advisors(
+                          MessageChatMemoryAdvisor.builder(new TurnMemory(memory, turn.text()))
+                              .build(),
+                          new GuardReply(turn, guard))
                       .advisors(spec ->
                           spec.param(ChatMemory.CONVERSATION_ID, turn.conversationId().toString()))
                       .stream()
@@ -152,7 +155,7 @@ public class SpringAiTutorChat implements TutorChat {
     @Override
     public Flux<ChatClientResponse> adviseStream(
         ChatClientRequest request, StreamAdvisorChain chain) {
-      // Frame user messages after the memory advisor stores the original text.
+      // Frame user messages for the model. The memory advisor keeps the original text.
       List<Message> messages =
           request.prompt().getInstructions().stream()
               .map(message ->
@@ -210,7 +213,7 @@ public class SpringAiTutorChat implements TutorChat {
     }
   }
 
-  private record PriorMessages(ChatMemory delegate) implements ChatMemory {
+  private record TurnMemory(ChatMemory delegate, String userText) implements ChatMemory {
     @Override
     public List<Message> get(String id) {
       var history = delegate.get(id);
@@ -224,7 +227,15 @@ public class SpringAiTutorChat implements TutorChat {
 
     @Override
     public void add(String id, List<Message> messages) {
-      delegate.add(id, messages);
+      // The advisor adds the input before streaming and the aggregated reply on completion.
+      // Save both together so a failed stream can be retried without duplicating the input.
+      if (messages.isEmpty() || messages.getFirst().getMessageType() != MessageType.ASSISTANT) {
+        return;
+      }
+      List<Message> turn = new ArrayList<>(messages.size() + 1);
+      turn.add(new UserMessage(userText));
+      turn.addAll(messages);
+      delegate.add(id, turn);
     }
 
     @Override

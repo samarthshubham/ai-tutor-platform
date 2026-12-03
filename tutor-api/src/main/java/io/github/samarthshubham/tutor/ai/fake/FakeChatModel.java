@@ -2,6 +2,7 @@ package io.github.samarthshubham.tutor.ai.fake;
 
 import io.github.samarthshubham.tutor.ai.api.AiFeature;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -11,6 +12,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.model.ChatModel;
@@ -19,12 +21,16 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import reactor.core.publisher.Flux;
+import tools.jackson.databind.json.JsonMapper;
 
 public class FakeChatModel implements ChatModel {
 
   public static final String MODEL = "fake";
 
   private static final String FEATURE_MARKER = "feature: ";
+  private static final String SEARCH_REQUEST = "<student_message>Search my lessons for: ";
+  private static final String STUDENT_MESSAGE_END = "</student_message>";
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final Queue<Supplier<String>> nextReplies = new ConcurrentLinkedQueue<>();
 
@@ -58,12 +64,43 @@ public class FakeChatModel implements ChatModel {
       if (queued != null) {
         return queued.apply(prompt);
       }
+      if (nextReplies.isEmpty()) {
+        var search = searchRequest(prompt);
+        if (search.isPresent()) {
+          return Flux.just(search.get());
+        }
+      }
       ChatResponse canned = call(prompt);
       return Flux.fromArray(canned.getResult().getOutput().getText().split("(?<= )"))
           .map(text ->
               new ChatResponse(
                   List.of(new Generation(new AssistantMessage(text))), canned.getMetadata()));
     });
+  }
+
+  private static Optional<ChatResponse> searchRequest(Prompt prompt) {
+    if (!(prompt.getInstructions().getLast() instanceof UserMessage user)
+        || !user.getText().startsWith(SEARCH_REQUEST)
+        || !user.getText().endsWith(STUDENT_MESSAGE_END)
+        || featureOf(prompt) != AiFeature.CHAT) {
+      return Optional.empty();
+    }
+    String query =
+        user.getText()
+            .substring(
+                SEARCH_REQUEST.length(), user.getText().length() - STUDENT_MESSAGE_END.length())
+            .strip();
+    if (query.isEmpty()) {
+      return Optional.empty();
+    }
+    var tool =
+        new ToolCall(
+            "lesson-search",
+            "function",
+            "searchCourseContent",
+            JSON.writeValueAsString(Map.of("query", query)));
+    var message = AssistantMessage.builder().toolCalls(List.of(tool)).build();
+    return Optional.of(new ChatResponse(List.of(new Generation(message))));
   }
 
   public void enqueue(String reply) {

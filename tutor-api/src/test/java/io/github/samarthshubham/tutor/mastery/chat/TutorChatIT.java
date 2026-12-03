@@ -122,34 +122,44 @@ class TutorChatIT extends IntegrationTest {
         .andExpect(status().isServiceUnavailable())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+    call(student, get(messages(id))).andExpect(jsonPath("$.length()").value(0));
     model.enqueueStream(
         Flux.just("Start here.")
             .concatWith(Flux.error(new IllegalStateException("private provider detail"))));
-    reply(student, id, "Can you try again?")
+    reply(student, id, FIRST)
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("event:token")))
         .andExpect(
             content().string(containsString("event:error\ndata:{\"code\":\"AI_UNAVAILABLE\"")))
         .andExpect(content().string(not(containsString("event:done"))));
-    assertThat(outcomes()).containsExactly("ERROR", "ERROR");
+    call(student, get(messages(id))).andExpect(jsonPath("$.length()").value(0));
+    model.enqueueStream(Flux.just("Look at the diagram."));
+    reply(student, id, FIRST)
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("event:done")));
+    call(student, get(messages(id)))
+        .andExpect(jsonPath("$.length()").value(2))
+        .andExpect(jsonPath("$[0].role").value("USER"))
+        .andExpect(jsonPath("$[0].text").value(FIRST))
+        .andExpect(jsonPath("$[1].text").value("Look at the diagram."));
+    assertThat(outcomes()).containsExactly("ERROR", "ERROR", "OK");
     assertThat(
             jdbc.queryForList(
-                "select error from ai_call_log where user_id = ?", String.class, studentId))
+                "select error from ai_call_log where user_id = ? and outcome = 'ERROR'",
+                String.class,
+                studentId))
         .containsOnly("ERROR");
   }
 
   @Test
-  void emptyReplyDoesNotSaveAnAssistantMessage() throws Exception {
+  void emptyReplyDoesNotSaveAnIncompleteTurn() throws Exception {
     String id = beginConversation();
     model.enqueueStream(Flux.empty());
     reply(student, id, FIRST)
         .andExpect(status().isServiceUnavailable())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
-    call(student, get(messages(id)))
-        .andExpect(jsonPath("$.length()").value(1))
-        .andExpect(jsonPath("$[0].role").value("USER"))
-        .andExpect(jsonPath("$[0].text").value(FIRST));
+    call(student, get(messages(id))).andExpect(jsonPath("$.length()").value(0));
     assertThat(outcomes()).containsExactly("ERROR");
   }
 

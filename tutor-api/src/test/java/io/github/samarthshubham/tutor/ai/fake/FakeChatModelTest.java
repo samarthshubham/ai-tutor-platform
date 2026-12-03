@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.messages.ToolResponseMessage.ToolResponse;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -60,6 +62,77 @@ class FakeChatModelTest {
           assertThat(question.path("type").asString()).isEqualTo(type.name());
           assertThat(question.path("sourceChunkIds").get(0).asString()).isEqualTo(source);
         });
+  }
+
+  @Test
+  void streamsOneLessonSearchThenRepliesAfterTheToolResult() {
+    var system = new SystemMessage("feature: CHAT");
+    var query = "Water cycle: \"runoff\"";
+    var user =
+        new UserMessage("<student_message>Search my lessons for: " + query + "</student_message>");
+    var output =
+        model.stream(new Prompt(List.of(system, user))).single().block().getResult().getOutput();
+
+    assertThat(output.getToolCalls())
+        .singleElement()
+        .satisfies(tool -> {
+          assertThat(tool.name()).isEqualTo("searchCourseContent");
+          assertThat(
+                  JsonMapper.builder().build().readTree(tool.arguments()).path("query").asString())
+              .isEqualTo(query);
+        });
+
+    var tool = output.getToolCalls().getFirst();
+    var result =
+        ToolResponseMessage.builder()
+            .responses(List.of(new ToolResponse(tool.id(), tool.name(), "See the lesson.")))
+            .build();
+    assertThat(streamedText(new Prompt(List.of(system, user, output, result))))
+        .startsWith("What does your lesson say");
+  }
+
+  @Test
+  void usesCannedRepliesOutsideAnExplicitChatSearch() {
+    var chat = new SystemMessage("feature: CHAT");
+    var prompt = new UserMessage("<student_message>Search my lessons for: water</student_message>");
+    assertThat(streamedText(new Prompt(List.of(new SystemMessage("feature: PING"), prompt))))
+        .isEqualTo("pong");
+    assertThat(
+            streamedText(
+                new Prompt(
+                    List.of(
+                        chat,
+                        new UserMessage(
+                            "<student_message>Search my lessons for:   </student_message>")))))
+        .startsWith("What does your lesson say");
+    assertThat(
+            streamedText(
+                new Prompt(
+                    List.of(
+                        chat, new UserMessage("<student_message>Search my lessons for: water")))))
+        .startsWith("What does your lesson say");
+    assertThat(
+            streamedText(
+                new Prompt(
+                    List.of(
+                        chat,
+                        new UserMessage(
+                            "<student_message>How do clouds form?</student_message>")))))
+        .startsWith("What does your lesson say");
+    model.enqueue("Scripted reply");
+    assertThat(streamedText(new Prompt(List.of(chat, prompt)))).isEqualTo("Scripted reply");
+  }
+
+  private String streamedText(Prompt request) {
+    return model.stream(request)
+        .map(chunk -> {
+          var output = chunk.getResult().getOutput();
+          assertThat(output.getToolCalls()).isEmpty();
+          return output.getText();
+        })
+        .collectList()
+        .map(parts -> String.join("", parts))
+        .block();
   }
 
   @Test

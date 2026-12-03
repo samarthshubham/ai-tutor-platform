@@ -138,5 +138,13 @@ export const appRoutes: Route[] = [
         (m) => m.ClassProgressPage,
       ),
   },
+  {
+    path: 'chat',
+    title: 'Tutor chat · AI Tutor',
+    canActivate: [roleGuard('STUDENT')],
+    loadComponent: () =>
+      import('./features/chat/chat-page').then((m) => m.ChatPage),
+    children: [{ path: ':conversationId', children: [] }],
+  },
   { path: '**', redirectTo: '' },
 ];

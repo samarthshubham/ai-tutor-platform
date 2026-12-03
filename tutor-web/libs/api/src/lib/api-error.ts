@@ -2,6 +2,7 @@ export interface ApiError {
   status: number;
   code: string;
   message: string;
+  retryAfterSeconds?: number;
   fields?: Record<string, string>;
 }
 

@@ -183,6 +183,19 @@ describe('SseClient', () => {
     });
   });
 
+  it('retains the retry seconds from a 429 response', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { code: 'RATE_LIMITED', message: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': '18' } },
+      ),
+    );
+    await expect(collect(client.stream('/api/chat'))).rejects.toMatchObject({
+      status: 429,
+      retryAfterSeconds: 18,
+    });
+  });
+
   it('should give a generic ApiError when the error body is not JSON', async () => {
     fetchMock.mockResolvedValue(new Response('Bad Gateway', { status: 502 }));
 

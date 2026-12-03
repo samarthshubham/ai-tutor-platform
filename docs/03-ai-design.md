@@ -111,7 +111,7 @@ All methods throw `common.api.AiUnavailableException` when the model times out o
 - It looks at the system prompt for a marker line `feature: <AiFeature>` (every prompt template starts with one) and answers with a canned, valid response for that feature.
 - `QUESTION_GEN`: returns the requested number of questions of the requested type as JSON, citing the first chunk id found in the prompt.
 - `GRADING`: scores by answer length (0 words 0, under 20 words 50, otherwise 80) and returns one comment per rubric criterion.
-- `CHAT`: streams "This is a practice reply about: <first 8 words of the question>" in three tokens.
+- `CHAT`: streams a canned hint. A message in the form `Search my lessons for: <query>` requests the course search tool first, letting the demo verify links to indexed lessons.
 - Tests can override the next reply through `FakeChatModel.enqueue(String)` and force a timeout with `FakeChatModel.failNext(RuntimeException)`.
 
 `FakeEmbeddingModel` returns a 768-dimension unit vector derived from a hash of the lower-cased words, so the same text always gets the same vector and texts sharing words are closer.
@@ -174,7 +174,7 @@ Rules every prompt follows:
 - Guardrails (E7-S3):
   - The system prompt lists the stems of the student's open (unsubmitted) questions and tells the model to give hints, not answers, for them.
   - Input guard: a message over 2,000 characters is rejected before the model is called.
-  - User messages and retrieved lesson text are escaped inside `<student_message>` and `<lesson_content>` tags. Prompt rules remain outside these blocks. Chat memory keeps the original user text and the guarded tutor reply.
+  - User messages and retrieved lesson text are escaped inside `<student_message>` and `<lesson_content>` tags. Prompt rules remain outside these blocks. The chat memory advisor stores the original user text and guarded tutor reply together when the stream completes successfully.
   - The output guard buffers one sentence at a time. At `tutor.ai.chat.leak-threshold` cosine similarity or higher (default 0.90), it drops the matching sentence and the rest of the reply, emits a generic hint, and increments `tutor.ai.guard.triggered` with `guard=answer_leak`. It also catches the exact correct option paired with a direct answer phrase.
   - The guard is best effort. It skips similarity checks on sentences under six words and when there are no open questions. Reference answers go only to the local embedding provider. If a guard embedding fails, the unchecked sentence is withheld and the turn reports an error.
 - Answering a content question starts with a search when the model requests it; replies without tools are still streamed. Search returns up to four passages wrapped in `<lesson_content>` tags. Weak topics use mastery percentages and recent attempts include the last five graded stems, topics and scores.
