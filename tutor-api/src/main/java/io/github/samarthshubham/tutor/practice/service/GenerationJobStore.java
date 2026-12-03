@@ -105,7 +105,8 @@ class GenerationJobStore {
           questions.saveAllAndFlush(drafts);
           job.complete(drafts.size(), result.skippedDuplicates(), now);
           events.publishEvent(
-              new QuestionsGenerated(job.getId(), job.getRequestedBy(), drafts.size(), false));
+              new QuestionsGenerated(
+                  job.getId(), job.getRequestedBy(), drafts.size(), false, job.getTopicId()));
         });
   }
 
@@ -134,6 +135,7 @@ class GenerationJobStore {
 
   private void fail(GenerationJob job, String message) {
     job.fail(message, clock.instant());
-    events.publishEvent(new QuestionsGenerated(job.getId(), job.getRequestedBy(), 0, true));
+    events.publishEvent(
+        new QuestionsGenerated(job.getId(), job.getRequestedBy(), 0, true, job.getTopicId()));
   }
 }

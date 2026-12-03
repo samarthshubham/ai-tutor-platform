@@ -340,6 +340,11 @@ The history endpoint returns up to the latest 20 messages in chronological order
 { "emailEnabled": true, "mutedTypes": ["LESSON_PUBLISHED"] }
 ```
 
+Omit `unread` for all notifications, use `unread=true` for unread notifications, and use
+`unread=false` for read notifications. Both mark operations return `204`. Marking a notification
+read again preserves its original `readAt`. A missing notification or one belonging to another
+account returns `404`.
+
 ## 11. AI operations
 
 | Method | Path | Roles | Story | Purpose |

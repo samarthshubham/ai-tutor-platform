@@ -141,7 +141,8 @@ class PracticeSessionIT extends IntegrationTest {
             new PracticeAssigned(
                 UUID.fromString(read(assigned, "$.id")),
                 UUID.fromString(studentId),
-                UUID.fromString(tutorId)));
+                UUID.fromString(tutorId),
+                UUID.fromString(course)));
     assign(tutor, otherStudentId, List.of(first)).andExpect(status().isNotFound());
     assign(tutor, studentId, List.of(retired)).andExpect(status().isBadRequest());
     assign(tutor, studentId, List.of(foreign)).andExpect(status().isBadRequest());

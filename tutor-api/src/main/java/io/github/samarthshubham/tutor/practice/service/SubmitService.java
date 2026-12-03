@@ -8,6 +8,7 @@ import io.github.samarthshubham.tutor.common.api.NotFoundException;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.practice.api.AttemptGraded;
 import io.github.samarthshubham.tutor.practice.api.AttemptSubmitted;
+import io.github.samarthshubham.tutor.practice.api.SessionGraded;
 import io.github.samarthshubham.tutor.practice.domain.Attempt;
 import io.github.samarthshubham.tutor.practice.domain.AttemptRepository;
 import io.github.samarthshubham.tutor.practice.domain.AttemptStatus;
@@ -15,9 +16,11 @@ import io.github.samarthshubham.tutor.practice.domain.Grade;
 import io.github.samarthshubham.tutor.practice.domain.PracticeSession;
 import io.github.samarthshubham.tutor.practice.domain.PracticeSessionRepository;
 import io.github.samarthshubham.tutor.practice.domain.SessionEntry;
+import io.github.samarthshubham.tutor.practice.domain.SessionStatus;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -63,7 +66,7 @@ public class SubmitService {
     var entries = lockedEntries(sessionId);
     var entry = entry(entries, attemptId);
     submit(entry, text, option);
-    session.updateStatus(entries, clock.instant());
+    updateStatus(session, entries, clock.instant());
     return mapper.attempt(entry.attempt(), false);
   }
 
@@ -77,7 +80,7 @@ public class SubmitService {
     if (drafts.isEmpty()) throw new ConflictException("Session has already been submitted");
     for (var entry : drafts)
       submit(entry, entry.attempt().getDraftText(), entry.attempt().getSelectedOption());
-    session.updateStatus(entries, clock.instant());
+    updateStatus(session, entries, clock.instant());
     return visibility.get(user, sessionId);
   }
 
@@ -131,7 +134,20 @@ public class SubmitService {
     var entry = entry(entries, submitted.attemptId());
     if (entry.attempt().getStatus() != AttemptStatus.GRADING) return;
     record(entry, Grade.fromResult(entry.attempt(), result, clock.instant()));
-    session.updateStatus(entries, clock.instant());
+    updateStatus(session, entries, clock.instant());
+  }
+
+  void updateStatus(PracticeSession session, List<SessionEntry> entries, Instant now) {
+    var before = session.getStatus();
+    session.updateStatus(entries, now);
+    if (before != SessionStatus.GRADED && session.getStatus() == SessionStatus.GRADED) {
+      events.publishEvent(
+          new SessionGraded(
+              session.getId(),
+              session.getStudentId(),
+              session.getCourseId(),
+              session.getAverageScore()));
+    }
   }
 
   void enqueue(Attempt attempt) {
