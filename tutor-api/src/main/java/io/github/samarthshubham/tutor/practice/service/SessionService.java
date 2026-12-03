@@ -8,6 +8,7 @@ import io.github.samarthshubham.tutor.course.api.CourseAccess;
 import io.github.samarthshubham.tutor.course.api.CourseQuery;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.RelationshipQuery;
+import io.github.samarthshubham.tutor.practice.api.OpenQuestion;
 import io.github.samarthshubham.tutor.practice.api.PracticeAssigned;
 import io.github.samarthshubham.tutor.practice.api.PracticeQuery;
 import io.github.samarthshubham.tutor.practice.api.TopicGrade;
@@ -214,8 +215,16 @@ public class SessionService implements PracticeQuery {
 
   @Override
   @Transactional(readOnly = true)
-  public List<String> openQuestionStems(UUID studentId, UUID courseId) {
-    return sessions.openQuestionStems(studentId, courseId);
+  public List<OpenQuestion> openQuestions(UUID studentId, UUID courseId) {
+    return sessions.openQuestions(studentId, courseId).stream()
+        .map(question ->
+            new OpenQuestion(
+                question.getStem(),
+                question.getCorrectOption() == null
+                    ? question.getReferenceAnswer()
+                    : question.getOptions().get(question.getCorrectOption()),
+                question.getType()))
+        .toList();
   }
 
   SessionView createAdaptive(UUID studentId, UUID courseId, List<UUID> questionIds) {

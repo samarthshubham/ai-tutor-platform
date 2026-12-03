@@ -5,6 +5,7 @@ import io.github.samarthshubham.tutor.ai.api.ExistingQuestions;
 import io.github.samarthshubham.tutor.ai.api.GeneratedQuestion;
 import io.github.samarthshubham.tutor.ai.api.GenerationRequest;
 import io.github.samarthshubham.tutor.ai.api.InvalidModelOutputException;
+import io.github.samarthshubham.tutor.ai.embedding.CosineSimilarity;
 import io.github.samarthshubham.tutor.ai.log.AiCallLogger;
 import java.util.ArrayList;
 import java.util.List;

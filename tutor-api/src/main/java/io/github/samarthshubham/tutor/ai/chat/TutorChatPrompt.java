@@ -15,10 +15,11 @@ final class TutorChatPrompt {
 
   String render(ChatTurn turn) {
     String stems =
-        turn.openQuestionStems().isEmpty()
+        turn.openQuestions().isEmpty()
             ? "None"
-            : turn.openQuestionStems().stream()
-                .map(stem -> "- " + escape(stem))
+            : turn.openQuestions().stream()
+                .map(question -> "- " + escape(question.stem()))
+                .distinct()
                 .collect(Collectors.joining("\n"));
     return template.render(Map.of("course", escape(turn.courseTitle()), "stems", stems));
   }

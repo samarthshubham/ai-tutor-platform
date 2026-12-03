@@ -6,5 +6,6 @@ public enum AiFeature {
   SEARCH,
   QUESTION_GEN,
   GRADING,
-  CHAT
+  CHAT,
+  CHAT_GUARD
 }

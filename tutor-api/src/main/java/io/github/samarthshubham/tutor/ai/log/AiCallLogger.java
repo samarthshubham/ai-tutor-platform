@@ -149,6 +149,7 @@ public class AiCallLogger {
                   || feature == AiFeature.SEARCH
                   || feature == AiFeature.QUESTION_GEN
                   || feature == AiFeature.GRADING
+                  || feature == AiFeature.CHAT_GUARD
               ? outcome.name()
               : describe(e);
       write(model, feature, promptVersion, userId, usage, start, outcome, error);

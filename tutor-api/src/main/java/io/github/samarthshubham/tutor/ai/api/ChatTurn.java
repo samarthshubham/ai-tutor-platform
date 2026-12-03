@@ -8,5 +8,8 @@ public record ChatTurn(
     UUID studentId,
     UUID courseId,
     String text,
-    List<String> openQuestionStems,
-    String courseTitle) {}
+    List<ProtectedQuestion> openQuestions,
+    String courseTitle) {
+
+  public record ProtectedQuestion(String stem, String referenceAnswer, QuestionType type) {}
+}
