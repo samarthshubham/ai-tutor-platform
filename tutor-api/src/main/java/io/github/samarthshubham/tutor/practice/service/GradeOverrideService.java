@@ -50,7 +50,7 @@ public class GradeOverrideService {
     if (!now.isAfter(latest)) now = latest.plus(1, ChronoUnit.MICROS);
     var grade = Grade.human(attempt, score, feedback, user.id(), now);
     submissions.record(entry, grade);
-    session.updateStatus(entries, now);
+    submissions.updateStatus(session, entries, now);
     return mapper.grade(grade);
   }
 

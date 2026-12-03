@@ -134,7 +134,7 @@ public class SessionService implements PracticeQuery {
             studentId, courseId, PracticeMode.ASSIGNED, title, staff.id(), dueAt, clock.instant());
     sessions.lockStudentCreation(studentId);
     var view = create(session, questionIds, Viewer.STAFF);
-    events.publishEvent(new PracticeAssigned(session.getId(), studentId, staff.id()));
+    events.publishEvent(new PracticeAssigned(session.getId(), studentId, staff.id(), courseId));
     return view;
   }
 

@@ -66,16 +66,17 @@ For adaptive practice, `practice.api.AdaptivePlanner` defines the planning inter
 
 ## Events
 
-Modules tell each other that something happened with Spring application events. Events are records in the publishing module's `api` package. Listeners that do slow or failure-prone work use `@TransactionalEventListener(phase = AFTER_COMMIT)` together with `@Async`.
+Modules tell each other that something happened with Spring application events. Events are records in the publishing module's `api` package. Listeners that do slow or failure-prone work use `@TransactionalEventListener(phase = AFTER_COMMIT)` and dispatch to a background executor.
 
 | Event (record) | Published by | Fields | Listeners |
 |---|---|---|---|
 | `cms.api.LessonPublished` | `cms` on publish | `lessonId, version, courseId, topicId` | `cms` indexing listener (calls `ai.api.ContentIndexer`), `notify` |
 | `cms.api.LessonArchived` | `cms` on archive | `lessonId` | `cms` indexing listener (removes chunks) |
-| `practice.api.QuestionsGenerated` | `practice` when a generation job ends | `jobId, requestedBy, createdCount, failed` | `notify` |
-| `practice.api.PracticeAssigned` | `practice` when a tutor or teacher assigns a session | `sessionId, studentId, assignedBy` | `notify` |
+| `practice.api.QuestionsGenerated` | `practice` when a generation job ends | `jobId, requestedBy, createdCount, failed, topicId` | `notify` |
+| `practice.api.PracticeAssigned` | `practice` when a tutor or teacher assigns a session | `sessionId, studentId, assignedBy, courseId` | `notify` |
 | `practice.api.AttemptSubmitted` | `practice` on submit | `attemptId, sessionId, studentId` | `practice` grading listener |
 | `practice.api.AttemptGraded` | `practice` when a grade is stored | `attemptId, sessionId, studentId, topicId, score, source` | `mastery`, `notify`, `practice` SSE publisher |
+| `practice.api.SessionGraded` | `practice` when a session becomes `GRADED` | `sessionId, studentId, courseId, averageScore` | `notify` |
 
 ## Cross-cutting rules
 

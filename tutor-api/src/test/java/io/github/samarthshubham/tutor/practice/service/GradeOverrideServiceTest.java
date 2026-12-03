@@ -48,6 +48,8 @@ class GradeOverrideServiceTest {
     var automatic = Grade.automatic(attempt, true, now);
     attempt.recordGrade(automatic);
     var entry = new SessionEntry(id, 1, mock(Question.class), attempt);
+    session.updateStatus(List.of(entry), now);
+    doCallRealMethod().when(submissions).updateStatus(eq(session), eq(List.of(entry)), any());
     when(attempts.sessionOf(attempt.getId())).thenReturn(Optional.of(id));
     when(submissions.lock(id)).thenReturn(session);
     when(submissions.lockedEntries(id)).thenReturn(List.of(entry));
