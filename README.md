@@ -1,5 +1,11 @@
 # AI Tutor Platform
 
+[![CI](https://github.com/samarthshubham/ai-tutor-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/samarthshubham/ai-tutor-platform/actions/workflows/ci.yml)
+
+> **License notice:** This repository is provided for **viewing and evaluation purposes only.**
+> No permission is granted to copy, modify, distribute, sublicense, or use the code in any form
+> without explicit written permission from the author. See [LICENSE](./LICENSE) for full terms.
+
 Teachers publish lessons and review generated questions. Students practise on a writing board, get rubric-based feedback and ask a tutor chat for help grounded in their course. Tutors can override grades and assign follow-up practice. Parents can see progress for their linked children.
 
 ![Writing board with a written answer and its feedback](docs/images/writing-board.png)
