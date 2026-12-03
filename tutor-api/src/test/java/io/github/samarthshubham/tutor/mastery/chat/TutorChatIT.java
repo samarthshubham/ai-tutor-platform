@@ -104,6 +104,49 @@ class TutorChatIT extends IntegrationTest {
   }
 
   @Test
+  void leavesLegacyRowsIntactWhileHidingBadRepliesFromHistoryAndTheModel() throws Exception {
+    String id = beginConversation();
+    String oldReply = "<student_message>old text</student_message>";
+    jdbc.update(
+        """
+        insert into spring_ai_chat_memory (conversation_id, content, type, "timestamp", sequence_id)
+        values (?, 'Prior question', 'USER', timestamp '2026-01-01 00:00:00', 0),
+               (?, ?, 'ASSISTANT', timestamp '2026-01-01 00:00:01', 1)
+        """,
+        id,
+        id,
+        oldReply);
+    String row = legacyRow(id);
+
+    model.enqueueStream(Flux.just("<lesson_", "content>Copied lesson"));
+    model.enqueueStream(Flux.just("Look at how fern fronds grow."));
+    reply(student, id, FIRST)
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString("lesson_content"))))
+        .andExpect(content().string(containsString("event:done")));
+    assertThat(
+            model.lastStreamMessages().stream()
+                .filter(m -> m.getMessageType() != MessageType.SYSTEM)
+                .map(Message::getText))
+        .containsExactly("<student_message>" + FIRST + "</student_message>");
+
+    call(student, get(messages(id)))
+        .andExpect(jsonPath("$.length()").value(3))
+        .andExpect(jsonPath("$[0].text").value("Prior question"))
+        .andExpect(jsonPath("$[1].text").value(FIRST))
+        .andExpect(jsonPath("$[2].text").value("Look at how fern fronds grow."));
+    assertThat(legacyRow(id)).isEqualTo(row);
+    assertThat(outcomes()).containsExactly("OK");
+  }
+
+  private String legacyRow(String id) {
+    return jdbc.queryForObject(
+        "select ctid::text || ':' || content from spring_ai_chat_memory where conversation_id = ? and sequence_id = 1",
+        String.class,
+        id);
+  }
+
+  @Test
   void keepsConversationsAndMessagesPrivate() throws Exception {
     String id = beginConversation();
     call(otherStudent, post(CHAT), courseBody()).andExpect(status().isNotFound());
@@ -155,12 +198,13 @@ class TutorChatIT extends IntegrationTest {
   void emptyReplyDoesNotSaveAnIncompleteTurn() throws Exception {
     String id = beginConversation();
     model.enqueueStream(Flux.empty());
+    model.enqueueStream(Flux.empty());
     reply(student, id, FIRST)
         .andExpect(status().isServiceUnavailable())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
     call(student, get(messages(id))).andExpect(jsonPath("$.length()").value(0));
-    assertThat(outcomes()).containsExactly("ERROR");
+    assertThat(outcomes()).containsExactly("INVALID_OUTPUT");
   }
 
   @Test

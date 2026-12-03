@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 
 import io.github.samarthshubham.tutor.ai.api.AiFeature;
 import io.github.samarthshubham.tutor.ai.api.ChatChunk;
+import io.github.samarthshubham.tutor.ai.api.ChatMessage;
 import io.github.samarthshubham.tutor.ai.api.ChatTurn;
 import io.github.samarthshubham.tutor.ai.api.ContentSearch;
 import io.github.samarthshubham.tutor.ai.api.StudentContextProvider;
@@ -22,6 +23,7 @@ import io.github.samarthshubham.tutor.common.api.AiUnavailableException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -29,11 +31,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.transaction.PlatformTransactionManager;
 import reactor.core.publisher.Flux;
 
 class SpringAiTutorChatTest {
+  private final InMemoryChatMemoryRepository memory = new InMemoryChatMemoryRepository();
   private final FakeChatModel model = new FakeChatModel();
   private final UUID user = UUID.randomUUID();
   private final ChatTurn turn =
@@ -60,7 +67,7 @@ class SpringAiTutorChatTest {
     this.chat =
         new SpringAiTutorChat(
             model,
-            new InMemoryChatMemoryRepository(),
+            MessageWindowChatMemory.builder().chatMemoryRepository(memory).build(),
             new PromptCatalog(
                 new PathMatchingResourcePatternResolver(), PromptCatalog.DEFAULT_LOCATION),
             logger,
@@ -91,8 +98,79 @@ class SpringAiTutorChatTest {
   @ParameterizedTest
   @ValueSource(strings = {"", "   "})
   void rejectsAStreamThatCompletesWithoutText(String text) {
-    model.enqueueStream(text.isEmpty() ? Flux.empty() : Flux.just(text));
-    assertUnavailable(AiCallOutcome.ERROR);
+    var blank = text.isEmpty() ? Flux.<String>empty() : Flux.just(text);
+    model.enqueueStream(blank);
+    model.enqueueStream(blank);
+    assertUnavailable(AiCallOutcome.INVALID_OUTPUT);
+  }
+
+  @Test
+  void retriesSplitInternalTagAndSavesOneCleanExchange() {
+    model.enqueueStream(Flux.just("<student_", "message>hi</student_message>", "Student: more?"));
+    model.enqueueStream(Flux.just("I can help with this course."));
+
+    assertThat(chat.reply(turn).collectList().block(Duration.ofSeconds(5)))
+        .containsExactly(
+            new ChatChunk.Token("I can help with this course."), new ChatChunk.Done(List.of()));
+    assertThat(chat.history(turn.conversationId()))
+        .extracting(ChatMessage::text)
+        .containsExactly(turn.text(), "I can help with this course.");
+    var row = ArgumentCaptor.forClass(AiCallLog.class);
+    verify(repository).save(row.capture());
+    assertThat(row.getValue().getOutcome()).isEqualTo(AiCallOutcome.OK);
+  }
+
+  @Test
+  void rejectsTheSecondBadAttemptAndTheNextSendDoesNotDuplicateTheMessage() {
+    model.enqueueStream(Flux.just("<lesson_", "content>Old material"));
+    model.enqueueStream(Flux.just("{\"name\":\"searchCourse", "Content\",\"query\":\"roots\"}"));
+
+    assertUnavailable(AiCallOutcome.INVALID_OUTPUT);
+    assertThat(chat.history(turn.conversationId())).isEmpty();
+
+    model.enqueueStream(Flux.just("Look at where the roots divide."));
+    chat.reply(turn).collectList().block(Duration.ofSeconds(5));
+    assertThat(chat.history(turn.conversationId()))
+        .extracting(ChatMessage::text)
+        .containsExactly(turn.text(), "Look at where the roots divide.");
+  }
+
+  @Test
+  void neverEmitsSplitToolJsonAfterStartingAndDoesNotSaveTheIncompleteTurn() {
+    model.enqueueStream(Flux.just("Roots branch. ", "{\"name\": \"getMyWeak", "Topics\"}"));
+    var received = new ArrayList<ChatChunk>();
+
+    assertThatThrownBy(
+            () -> chat.reply(turn).doOnNext(received::add).blockLast(Duration.ofSeconds(5)))
+        .isInstanceOf(AiUnavailableException.class);
+    assertThat(received).containsExactly(new ChatChunk.Token("Roots branch. "));
+    assertThat(chat.history(turn.conversationId())).isEmpty();
+  }
+
+  @Test
+  void hidesOldBadAssistantRepliesAndOmitsTheirTurnsFromTheNextPrompt() {
+    String id = turn.conversationId().toString();
+    var old =
+        List.<Message>of(
+            new UserMessage("The earlier request"),
+            new AssistantMessage("<course>Botany</course>"),
+            new UserMessage("Explain seedlings"),
+            new AssistantMessage("Seedlings grow from seeds."));
+    memory.saveAll(id, old);
+
+    assertThat(chat.history(turn.conversationId()))
+        .extracting(ChatMessage::text)
+        .containsExactly("The earlier request", "Explain seedlings", "Seedlings grow from seeds.");
+    assertThat(memory.findByConversationId(id)).containsExactlyElementsOf(old);
+    model.enqueueStream(Flux.just("Compare the seedling with a mature plant."));
+    chat.reply(turn).collectList().block(Duration.ofSeconds(5));
+
+    assertThat(model.lastStreamMessages().stream().skip(1).map(Message::getText))
+        .containsExactly(
+            "<student_message>Explain seedlings</student_message>",
+            "Seedlings grow from seeds.",
+            "<student_message>" + turn.text() + "</student_message>");
+    assertThat(memory.findByConversationId(id)).startsWith(old.toArray(Message[]::new));
   }
 
   private void assertUnavailable(AiCallOutcome outcome) {

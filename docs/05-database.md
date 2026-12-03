@@ -257,7 +257,7 @@ Recomputing from one effective grade per attempt makes repeated events idempoten
 
 #### spring_ai_chat_memory
 
-V12 creates `spring_ai_chat_memory` for the Spring AI JDBC chat memory repository. Runtime schema initialization stays `never`. **Changed during build.** The additional generated UUID column links the library’s string identifier to the app’s conversation and cascades when that conversation is deleted.
+V12 creates `spring_ai_chat_memory` for the Spring AI JDBC chat memory repository. Runtime schema initialization stays `never`. **Changed during build.** The additional generated UUID column links the library’s string identifier to the app’s conversation and cascades when that conversation is deleted. Completed exchanges append to this table. The history and model reads use a bounded window.
 
 | Column | Type | Notes |
 |---|---|---|

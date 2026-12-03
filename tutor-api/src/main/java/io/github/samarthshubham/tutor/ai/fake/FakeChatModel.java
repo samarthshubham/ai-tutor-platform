@@ -65,6 +65,10 @@ public class FakeChatModel implements ChatModel {
         return queued.apply(prompt);
       }
       if (nextReplies.isEmpty()) {
+        if (isInvalidTutorReplyScenario(prompt)) {
+          return Flux.just("<student_", "message>echoed text</student_message>")
+              .map(text -> response(prompt, text));
+        }
         var search = searchRequest(prompt);
         if (search.isPresent()) {
           return Flux.just(search.get());
@@ -76,6 +80,13 @@ public class FakeChatModel implements ChatModel {
               new ChatResponse(
                   List.of(new Generation(new AssistantMessage(text))), canned.getMetadata()));
     });
+  }
+
+  private static boolean isInvalidTutorReplyScenario(Prompt prompt) {
+    return prompt.getInstructions().getLast() instanceof UserMessage user
+        && user.getText()
+            .equals("<student_message>Simulate an invalid tutor reply</student_message>")
+        && featureOf(prompt) == AiFeature.CHAT;
   }
 
   private static Optional<ChatResponse> searchRequest(Prompt prompt) {

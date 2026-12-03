@@ -12,11 +12,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 class TutorChatPromptTest {
-  private final TutorChatPrompt prompt =
-      new TutorChatPrompt(
-          new PromptCatalog(
-                  new PathMatchingResourcePatternResolver(), PromptCatalog.DEFAULT_LOCATION)
-              .get("tutor-chat"));
+  private final PromptCatalog.VersionedPrompt source =
+      new PromptCatalog(new PathMatchingResourcePatternResolver(), PromptCatalog.DEFAULT_LOCATION)
+          .get("tutor-chat");
+  private final TutorChatPrompt prompt = new TutorChatPrompt(source);
+
+  @Test
+  void usesVersionFourForTheLatestMessageAndKeepsInternalSyntaxOutOfReplies() {
+    assertThat(source.version()).isEqualTo("tutor-chat.v4");
+    assertThat(source.template())
+        .contains(
+            "Answer only the latest student message",
+            "Never print",
+            "tool-call JSON",
+            "offer help with this course");
+  }
 
   @Test
   void rendersCourseAndOpenQuestionsAsData() {

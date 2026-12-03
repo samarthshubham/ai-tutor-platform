@@ -129,6 +129,7 @@ Prompt files live in `tutor-api/src/main/resources/prompts/` and are named `<nam
 | `tutor-chat.v1.st` | `course, stems` | E7-S1 |
 | `tutor-chat.v2.st` | `course, stems` | E7-S2 |
 | `tutor-chat.v3.st` | `course, stems` | E7-S3 |
+| `tutor-chat.v4.st` | `course, stems` | Tutor chat reply validation |
 
 Rules every prompt follows:
 
@@ -167,19 +168,21 @@ Rules every prompt follows:
 
 ### Tutor chat (E7)
 
-- `ChatClient` with: system prompt `tutor-chat.v3`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
+- `ChatClient` with: system prompt `tutor-chat.v4`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
 - Tools (`ai.chat.TutorTools`, bound to the turn's `studentId` and `courseId`; the model cannot pass another student's id):
   - `searchCourseContent(query)` calls `ContentSearch` limited to the course
   - `getMyWeakTopics()` and `getMyRecentAttempts()` call `StudentContextProvider`
 - Guardrails (E7-S3):
   - The system prompt lists the stems of the student's open (unsubmitted) questions and tells the model to give hints, not answers, for them.
   - Input guard: a message over 2,000 characters is rejected before the model is called.
-  - User messages and retrieved lesson text are escaped inside `<student_message>` and `<lesson_content>` tags. Prompt rules remain outside these blocks. The chat memory advisor stores the original user text and guarded tutor reply together when the stream completes successfully.
+  - User messages and retrieved lesson text are escaped inside `<student_message>` and `<lesson_content>` tags. Prompt rules remain outside these blocks. The chat memory advisor appends the original user text and guarded tutor reply together when the stream completes successfully. The history endpoint reads the latest 20 messages and skips old assistant replies containing internal syntax. The model window also skips those replies and their associated student turns. Appending and filtering history preserve existing rows. Deleting a conversation removes its history.
+  - Reply validation withholds prefixes of the application’s prompt markers and tool requests across stream chunks. It rejects those markers before reply text reaches the answer guard, the stream, or memory. Ordinary HTML, JSON, Markdown and code pass through.
   - The output guard buffers one sentence at a time. At `tutor.ai.chat.leak-threshold` cosine similarity or higher (default 0.90), it drops the matching sentence and the rest of the reply, emits a generic hint, and increments `tutor.ai.guard.triggered` with `guard=answer_leak`. It also catches the exact correct option paired with a direct answer phrase.
   - The guard is best effort. It skips similarity checks on sentences under six words and when there are no open questions. Reference answers go only to the local embedding provider. If a guard embedding fails, the unchecked sentence is withheld and the turn reports an error.
 - Answering a content question starts with a search when the model requests it; replies without tools are still streamed. Search returns up to four passages wrapped in `<lesson_content>` tags. Weak topics use mastery percentages and recent attempts include the last five graded stems, topics and scores.
 - Sources in the `Done` chunk are distinct lessons in the order first returned by `searchCourseContent` during the turn. A failed tool returns a generic message to the model so it can continue without that result.
-- The chat turn produces one `CHAT` call-log row across its tool rounds. The `tutor.ai.tool.calls` counter increments on tool invocation, tagged by `tool`. Guard embedding calls use `CHAT_GUARD` and a successful hint substitution leaves the turn outcome `OK`.
+- A blank reply or internal syntax before any reply text reaches the student triggers one new attempt with filtered history and fresh sources. A second unusable reply or internal syntax after visible text uses the existing unavailable error and leaves the turn unsaved. The counter `tutor.ai.chat.retries` counts validation retries.
+- The chat turn produces one `CHAT` call-log row across its tool rounds and any validation retry. It records the final outcome and total latency. The `tutor.ai.tool.calls` counter increments on tool invocation, tagged by `tool`. Guard embedding calls use `CHAT_GUARD` and a successful hint substitution leaves the turn outcome `OK`.
 
 ## 7. Logging and metrics
 
