@@ -110,7 +110,8 @@ cd tutor-web
 npm ci
 npx nx serve tutor-app                                 # :4310, proxies /api and /actuator to :9190
 npx nx run-many -t lint test build
-npx nx e2e tutor-app-e2e                               # needs the stack running on fake-ai (E0-S5); CYPRESS_tags=@smoke for one tag
+npx nx e2e tutor-app-e2e                               # needs the stack running on fake-ai
+CYPRESS_tags=@journey npx nx e2e tutor-app-e2e         # cross-role journeys with isolated courses
 npx nx run seed-demo-data:seed                         # prepare the demo school on the running stack
 
 # Whole stack (E0-S5)
@@ -122,6 +123,7 @@ AI_PROFILE=fake-ai ./dev.sh   # force a profile (ollama|cloud|fake-ai); default:
 ./dev.sh seed       # prepare the demo school on the running stack
 
 # Workflow scripts
+bash .github/scripts/test-e2e-suites.sh
 python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 REPO=samarthshubham/ai-tutor-platform python3 -I .github/scripts/create-issues.py --dry-run
 ```

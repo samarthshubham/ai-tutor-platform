@@ -4,6 +4,7 @@ import io.github.samarthshubham.tutor.ai.api.CriterionScore;
 import io.github.samarthshubham.tutor.ai.api.RubricItem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,6 +32,10 @@ final class FakeGradingReply {
               "Develop the explanation with evidence."));
       assigned = total;
     }
+    var misconceptions =
+        answer.toLowerCase(Locale.ROOT).contains("oxygen is an input for photosynthesis")
+            ? List.of("Oxygen is released by photosynthesis.")
+            : List.of();
     return JSON.writeValueAsString(
         Map.of(
             "score",
@@ -40,7 +45,7 @@ final class FakeGradingReply {
             "feedback",
             "You have begun to explain your reasoning. Add evidence to support each step.",
             "misconceptions",
-            List.of()));
+            misconceptions));
   }
 
   private static String contents(String system, String element) {

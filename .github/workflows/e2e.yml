@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       stack: ${{ steps.stack.outputs.stack }}
+      tags: ${{ steps.stack.outputs.tags }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,14 +25,8 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            echo stack=true >>"$GITHUB_OUTPUT"
-          elif git diff --name-only "origin/$BASE_REF...HEAD" |
-            grep -qE '^(tutor-api/|tutor-web/|infra/|dev\.sh$|\.github/workflows/e2e\.yml$)'; then
-            echo stack=true >>"$GITHUB_OUTPUT"
-          else
-            echo stack=false >>"$GITHUB_OUTPUT"
-          fi
+          bash .github/scripts/test-e2e-suites.sh
+          bash .github/scripts/e2e-suites.sh
 
   e2e:
     needs: changes
@@ -110,10 +105,10 @@ jobs:
           cat "$LOGS/tutor-app.log"
           exit 1
 
-      - name: Run the @smoke scenarios (API checks and the @ui sign-in)
+      - name: Run the selected browser and API scenarios
         working-directory: tutor-web
         env:
-          CYPRESS_tags: '@smoke'
+          CYPRESS_tags: ${{ needs.changes.outputs.tags }}
           NX_DAEMON: 'false'
           NX_NO_CLOUD: 'true'
         run: npx nx e2e tutor-app-e2e

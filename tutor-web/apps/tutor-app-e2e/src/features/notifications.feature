@@ -1,4 +1,4 @@
-@ui @smoke
+@ui @smoke @area-notifications
 Feature: Notifications
 
   Scenario: A student opens a new assignment from the notification menu
