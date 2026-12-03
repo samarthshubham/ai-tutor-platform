@@ -155,5 +155,14 @@ export const appRoutes: Route[] = [
       import('./features/chat/chat-page').then((m) => m.ChatPage),
     children: [{ path: ':conversationId', children: [] }],
   },
+  {
+    path: 'notifications',
+    title: 'Notifications · AI Tutor',
+    canActivate: [roleGuard(...ROLES)],
+    loadComponent: () =>
+      import('./features/notifications/notifications-page').then(
+        (m) => m.NotificationsPage,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];

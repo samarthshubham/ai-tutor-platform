@@ -1,0 +1,29 @@
+@if (error(); as failure) {
+<tp-error-banner [error]="failure" (retry)="ready() ? save() : load()" />
+} @if (ready()) {
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-slide-toggle formControlName="emailEnabled"
+    >Email notifications</mat-slide-toggle
+  >
+  @if (options.length) {
+  <fieldset formGroupName="muted">
+    <legend>Mute notification types</legend>
+    @for (option of options; track option.type) {
+    <mat-checkbox [formControlName]="option.type"
+      >{{ option.label }}</mat-checkbox
+    >
+    }
+  </fieldset>
+  }
+  <div class="actions">
+    <button matButton="filled" type="submit" [disabled]="pending()">
+      Save preferences
+    </button>
+    @if (saved()) {
+    <span role="status">Preferences saved.</span>
+    }
+  </div>
+</form>
+} @else if (!error()) {
+<tp-loading label="Loading preferences…" />
+}

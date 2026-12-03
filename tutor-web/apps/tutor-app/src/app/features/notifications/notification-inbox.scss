@@ -1,0 +1,43 @@
+:host {
+  display: block;
+  padding-block: 16px;
+}
+
+.actions {
+  display: flex;
+  justify-content: end;
+}
+
+.notifications {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-medium);
+    padding: 8px 16px 12px;
+
+    &.unread {
+      background: var(--mat-sys-surface-container-high);
+    }
+
+    button {
+      height: auto;
+      min-height: 40px;
+      white-space: normal;
+      text-align: start;
+    }
+
+    p {
+      margin: 0 0 8px;
+    }
+
+    time {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
+  }
+}

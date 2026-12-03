@@ -1,0 +1,52 @@
+<button
+  matIconButton
+  type="button"
+  [attr.aria-label]="label()"
+  [matMenuTriggerFor]="notificationsMenu"
+  (menuOpened)="loadMenu()"
+>
+  <mat-icon
+    aria-hidden="true"
+    [matBadge]="badge()"
+    [matBadgeHidden]="hideBadge()"
+    matBadgeSize="small"
+    >notifications</mat-icon
+  >
+</button>
+
+<mat-menu #notificationsMenu="matMenu">
+  @let state = menu(); @switch (state.status) { @case ('loading') {
+  <tp-loading class="menu-state" label="Loading notifications…" />
+  } @case ('error') {
+  <p class="menu-state" role="alert">{{ state.error.message }}</p>
+  <button
+    mat-menu-item
+    type="button"
+    (click)="$event.stopPropagation(); loadMenu()"
+  >
+    Retry
+  </button>
+  } @case ('ready') { @for (notification of state.items; track notification.id)
+  {
+  <button
+    mat-menu-item
+    type="button"
+    [disabled]="opening()"
+    (click)="open(notification)"
+  >
+    <span [class.unread]="notification.readAt === null"
+      >{{ notification.title }}</span
+    >
+    @if (notification.readAt === null) {
+    <span class="cdk-visually-hidden">, unread</span>
+    }
+  </button>
+  } @empty {
+  <tp-empty-state
+    class="menu-state"
+    title="No notifications"
+    message="New messages will appear here."
+  />
+  } } }
+  <a mat-menu-item routerLink="/notifications">See all</a>
+</mat-menu>

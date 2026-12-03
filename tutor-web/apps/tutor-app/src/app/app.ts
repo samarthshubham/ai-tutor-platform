@@ -24,6 +24,7 @@ import {
 import { roleLabel } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
 import { ErrorBanner, Loading } from '@tutor-web/ui';
+import { NotificationBell } from './features/notifications/notification-bell';
 import { navigationFor } from './navigation';
 
 @Component({
@@ -43,6 +44,7 @@ import { navigationFor } from './navigation';
     MatSidenavContainer,
     MatSidenavContent,
     MatToolbar,
+    NotificationBell,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
