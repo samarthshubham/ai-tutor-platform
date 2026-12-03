@@ -33,6 +33,8 @@ spring:
           issuer-uri: ${tutor.security.issuer-uri}
 
 tutor:
+  web:
+    base-url: ${TUTOR_WEB_BASE_URL:http://localhost:4310}
   security:
     issuer-uri: http://localhost:8180/realms/tutor
     allowed-origins:
@@ -53,6 +55,9 @@ tutor:
       chat-first-token: 30s
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:

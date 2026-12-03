@@ -177,6 +177,12 @@ public class RelationshipService implements RelationshipQuery {
 
   @Override
   @Transactional(readOnly = true)
+  public Optional<String> findEmail(UUID id) {
+    return users.findById(id).map(AppUser::getEmail);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public Optional<UserSummary> findUser(UUID id) {
     return users.findById(id).map(RelationshipService::toSummary);
   }

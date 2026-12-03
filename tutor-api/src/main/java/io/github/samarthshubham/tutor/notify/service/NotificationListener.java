@@ -33,16 +33,19 @@ class NotificationListener {
   private final RecipientResolver recipients;
   private final NotificationTemplates templates;
   private final NotificationDelivery delivery;
+  private final EmailNotifier email;
 
   NotificationListener(
       @Qualifier("notificationExecutor") TaskExecutor executor,
       RecipientResolver recipients,
       NotificationTemplates templates,
-      NotificationDelivery delivery) {
+      NotificationDelivery delivery,
+      EmailNotifier email) {
     this.executor = executor;
     this.recipients = recipients;
     this.templates = templates;
     this.delivery = delivery;
+    this.email = email;
   }
 
   @TransactionalEventListener
@@ -110,7 +113,7 @@ class NotificationListener {
     try {
       executor.execute(() -> {
         try {
-          delivery.send(type, subjectId, content.get());
+          delivery.send(type, subjectId, content.get()).forEach(email::send);
         } catch (RuntimeException ex) {
           logFailure(type, subjectId, ex);
         }
