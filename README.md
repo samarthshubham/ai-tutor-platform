@@ -79,3 +79,4 @@ Stop the stack before restarting with another profile. Use `AI_PROFILE=fake-ai .
 - [Sequence diagrams](docs/07-key-flows.md)
 - [Frontend design and routes](docs/08-design-system.md)
 - [Roadmap and demo data](docs/roadmap/ai-tutor.md)
+- [Interview study guide](docs/study/00-overview.md)
