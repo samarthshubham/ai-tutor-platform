@@ -85,7 +85,7 @@ class TutorChatToolsIT extends IntegrationTest {
         .satisfies(row -> {
           assertThat(row)
               .containsEntry("outcome", "OK")
-              .containsEntry("prompt_version", "tutor-chat.v3");
+              .containsEntry("prompt_version", "tutor-chat.v4");
         });
 
     call(other, CONVERSATIONS + "/" + chat + "/messages").andExpect(status().isNotFound());

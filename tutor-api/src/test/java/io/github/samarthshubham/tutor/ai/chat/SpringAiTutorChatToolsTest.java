@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -62,7 +63,9 @@ class SpringAiTutorChatToolsTest {
     chat =
         new SpringAiTutorChat(
             model,
-            new InMemoryChatMemoryRepository(),
+            MessageWindowChatMemory.builder()
+                .chatMemoryRepository(new InMemoryChatMemoryRepository())
+                .build(),
             new PromptCatalog(
                 new PathMatchingResourcePatternResolver(), PromptCatalog.DEFAULT_LOCATION),
             new AiCallLogger(

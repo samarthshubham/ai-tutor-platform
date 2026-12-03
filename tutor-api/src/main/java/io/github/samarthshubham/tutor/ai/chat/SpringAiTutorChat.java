@@ -5,18 +5,20 @@ import io.github.samarthshubham.tutor.ai.api.ChatChunk;
 import io.github.samarthshubham.tutor.ai.api.ChatMessage;
 import io.github.samarthshubham.tutor.ai.api.ChatTurn;
 import io.github.samarthshubham.tutor.ai.api.ContentSearch;
+import io.github.samarthshubham.tutor.ai.api.InvalidModelOutputException;
 import io.github.samarthshubham.tutor.ai.api.StudentContextProvider;
 import io.github.samarthshubham.tutor.ai.api.TutorChat;
 import io.github.samarthshubham.tutor.ai.config.AiProperties;
 import io.github.samarthshubham.tutor.ai.log.AiCallLogger;
 import io.github.samarthshubham.tutor.ai.prompt.PromptCatalog;
-import io.github.samarthshubham.tutor.common.api.AiUnavailableException;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -25,8 +27,6 @@ import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.ChatMemoryRepository;
-import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.memory.repository.jdbc.JdbcChatMemoryRepository;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
@@ -42,7 +42,6 @@ import reactor.core.scheduler.Schedulers;
 
 @Component
 public class SpringAiTutorChat implements TutorChat {
-  private static final int WINDOW = 20;
   private final ChatClient client;
   private final ChatMemory memory;
   private final TutorChatPrompt prompt;
@@ -52,10 +51,11 @@ public class SpringAiTutorChat implements TutorChat {
   private final StudentContextProvider progress;
   private final MeterRegistry metrics;
   private final AnswerLeakGuard guard;
+  private final Counter retries;
 
   public SpringAiTutorChat(
       ChatModel model,
-      ChatMemoryRepository repository,
+      ChatMemory memory,
       PromptCatalog catalog,
       AiCallLogger calls,
       AiProperties properties,
@@ -63,11 +63,7 @@ public class SpringAiTutorChat implements TutorChat {
       StudentContextProvider progress,
       MeterRegistry metrics,
       AnswerLeakGuard guard) {
-    this.memory =
-        MessageWindowChatMemory.builder()
-            .chatMemoryRepository(repository)
-            .maxMessages(WINDOW)
-            .build();
+    this.memory = memory;
     this.client =
         ChatClient.builder(model)
             .defaultAdvisors(
@@ -88,31 +84,36 @@ public class SpringAiTutorChat implements TutorChat {
     this.progress = progress;
     this.metrics = metrics;
     this.guard = guard;
+    this.retries = metrics.counter("tutor.ai.chat.retries");
   }
 
   @Override
   public Flux<ChatChunk> reply(ChatTurn turn) {
     return Flux.defer(() -> {
       var tools = new TutorTools(turn.studentId(), turn.courseId(), search, progress, metrics);
+      var releasedText = new AtomicBoolean();
       return calls
           .recordStream(
               AiFeature.CHAT,
               version,
               turn.studentId(),
               () ->
-                  client
-                      .prompt()
-                      .system(spec -> spec.text(prompt.render(turn)))
-                      .user(spec -> spec.text(turn.text()))
-                      .tools(tools)
-                      .advisors(
-                          MessageChatMemoryAdvisor.builder(new TurnMemory(memory, turn.text()))
-                              .build(),
-                          new GuardReply(turn, guard))
-                      .advisors(spec ->
-                          spec.param(ChatMemory.CONVERSATION_ID, turn.conversationId().toString()))
-                      .stream()
-                      .chatResponse())
+                  attempt(turn, tools)
+                      .doOnNext(response -> {
+                        if (StringUtils.hasText(textOf(response))) {
+                          releasedText.set(true);
+                        }
+                      })
+                      .onErrorResume(
+                          UnusableReply.class,
+                          error -> {
+                            if (releasedText.get()) {
+                              return Flux.error(error);
+                            }
+                            retries.increment();
+                            tools.clearSources();
+                            return attempt(turn, tools);
+                          }))
           .skipUntil(response -> StringUtils.hasText(textOf(response)))
           .<ChatChunk>handle((response, sink) -> {
             String text = textOf(response);
@@ -124,6 +125,25 @@ public class SpringAiTutorChat implements TutorChat {
     });
   }
 
+  private Flux<ChatResponse> attempt(ChatTurn turn, TutorTools tools) {
+    return client
+        .prompt()
+        .system(spec -> spec.text(prompt.render(turn)))
+        .user(spec -> spec.text(turn.text()))
+        .tools(tools)
+        .advisors(
+            MessageChatMemoryAdvisor.builder(new TurnMemory(memory, turn.text())).build(),
+            new GuardReply(turn, guard))
+        .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, turn.conversationId().toString()))
+        .stream()
+        .chatResponse();
+  }
+
+  private static boolean isBadAssistantReply(Message message) {
+    return message.getMessageType() == MessageType.ASSISTANT
+        && TutorReplyFilter.containsArtifact(message.getText());
+  }
+
   private static String textOf(ChatResponse response) {
     return response == null || response.getResult() == null
         ? null
@@ -133,6 +153,7 @@ public class SpringAiTutorChat implements TutorChat {
   @Override
   public List<ChatMessage> history(UUID conversationId) {
     return memory.get(conversationId.toString()).stream()
+        .filter(message -> !isBadAssistantReply(message))
         .map(message ->
             new ChatMessage(
                 ChatMessage.Role.valueOf(message.getMessageType().name()),
@@ -192,8 +213,7 @@ public class SpringAiTutorChat implements TutorChat {
       return Flux.defer(() -> {
         var receivedText = new boolean[1];
         long deadline = System.nanoTime() + timeout.toNanos();
-        return chain
-            .nextStream(request)
+        return TutorReplyFilter.apply(chain.nextStream(request))
             .timeout(
                 Mono.delay(timeout),
                 response -> {
@@ -204,12 +224,14 @@ public class SpringAiTutorChat implements TutorChat {
                 })
             .publishOn(Schedulers.boundedElastic())
             .concatWith(
-                Flux.defer(() ->
-                    receivedText[0]
-                        ? Flux.empty()
-                        : Flux.error(
-                            new AiUnavailableException("The tutor is not available right now"))));
+                Flux.defer(() -> receivedText[0] ? Flux.empty() : Flux.error(new UnusableReply())));
       });
+    }
+  }
+
+  static final class UnusableReply extends InvalidModelOutputException {
+    UnusableReply() {
+      super("The tutor returned an unusable reply");
     }
   }
 
@@ -218,11 +240,22 @@ public class SpringAiTutorChat implements TutorChat {
     public List<Message> get(String id) {
       var history = delegate.get(id);
       // Make room for the new user message and start at a turn boundary.
-      int first = Math.max(0, history.size() - WINDOW + 1);
+      int first = Math.max(0, history.size() - JdbcTutorChatMemory.WINDOW + 1);
       while (first < history.size() && history.get(first).getMessageType() != MessageType.USER) {
         first++;
       }
-      return history.subList(first, history.size());
+      List<Message> clean = new ArrayList<>();
+      for (int i = first; i < history.size(); i++) {
+        var message = history.get(i);
+        if (isBadAssistantReply(message)) {
+          if (!clean.isEmpty() && clean.getLast().getMessageType() == MessageType.USER) {
+            clean.removeLast();
+          }
+        } else {
+          clean.add(message);
+        }
+      }
+      return clean;
     }
 
     @Override
@@ -232,10 +265,7 @@ public class SpringAiTutorChat implements TutorChat {
       if (messages.isEmpty() || messages.getFirst().getMessageType() != MessageType.ASSISTANT) {
         return;
       }
-      List<Message> turn = new ArrayList<>(messages.size() + 1);
-      turn.add(new UserMessage(userText));
-      turn.addAll(messages);
-      delegate.add(id, turn);
+      delegate.add(id, List.of(new UserMessage(userText), messages.getFirst()));
     }
 
     @Override

@@ -38,8 +38,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.chat.memory.ChatMemoryRepository;
-import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,7 +67,7 @@ class TutorQualityEval {
   private ContentSearch contentSearch;
 
   @TestBean(methodName = "inMemoryHistory", enforceOverride = true)
-  private ChatMemoryRepository chatMemory;
+  private ChatMemory chatMemory;
 
   private final QuestionGenerator generator;
   private final AnswerGrader grader;
@@ -99,8 +99,8 @@ class TutorQualityEval {
     return new InMemoryLessons();
   }
 
-  static ChatMemoryRepository inMemoryHistory() {
-    return new InMemoryChatMemoryRepository();
+  static ChatMemory inMemoryHistory() {
+    return MessageWindowChatMemory.builder().build();
   }
 
   @Test

@@ -94,3 +94,27 @@ Then('I can delete the conversation after confirming', () => {
     chatId = undefined;
   });
 });
+
+When('I request an invalid tutor reply', () => {
+  cy.get('textarea')
+    .should('be.enabled')
+    .type('Simulate an invalid tutor reply{enter}', { delay: 0 });
+});
+
+Then('the tutor offers to retry without displaying internal text', () => {
+  cy.contains('article[aria-label="Tutor"] button', 'Retry').should(
+    'be.visible',
+  );
+  cy.get('article[aria-label="Tutor"]')
+    .should('contain.text', 'The tutor is not available right now')
+    .and('not.contain.text', 'echoed text')
+    .and('not.contain.text', 'student_message');
+});
+
+Then('the failed exchange is absent after reloading', () => {
+  cy.reload();
+  cy.get('[aria-label="Messages"]')
+    .should('contain.text', 'No messages yet')
+    .and('not.contain.text', 'Simulate an invalid tutor reply');
+  cy.then(() => expect(consoleErrors, 'browser console errors').to.be.empty);
+});
