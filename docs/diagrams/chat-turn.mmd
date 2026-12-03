@@ -1,0 +1,18 @@
+sequenceDiagram
+    actor Student
+    participant API as Chat API
+    participant Chat as Tutor chat
+    participant Model as Chat model
+    participant Tool as Course search tool
+    participant Store as Course index and chat memory
+    Student->>API: Send message to own conversation
+    API->>Chat: Authorized course and open questions
+    Chat->>Store: Load recent conversation history
+    Chat->>Model: Prompt, message and course-scoped tools
+    Model->>Tool: searchCourseContent(query)
+    Tool->>Store: Retrieve indexed passages for this course
+    Tool-->>Model: Tagged lesson passages
+    Model-->>Chat: Stream reply
+    Chat-->>Student: Guarded token events through SSE
+    Chat->>Store: Store user text and guarded reply
+    Chat-->>Student: done event with lesson sources

@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor Teacher
+    participant API as Generation jobs API
+    participant Worker as Generation worker
+    participant Search as Course content search
+    participant Model as Chat model
+    participant Store as Question store
+    Teacher->>API: Start generation job
+    API-->>Teacher: 202 and job ID
+    API-)Worker: Dispatch after commit
+    Worker->>Search: Retrieve chunks from selected lesson
+    Worker->>Model: Generate structured questions
+    Model-->>Worker: Candidate batch
+    opt Invalid or incomplete batch
+        Worker->>Model: Repair once with validation problems
+        Model-->>Worker: Replacement candidates
+    end
+    alt Valid candidates
+        Worker->>Store: Save deduplicated questions as DRAFT and finish job
+    else No valid output
+        Worker->>Store: Record failed job
+    end
+    Teacher->>API: Poll job and open question bank
+    Teacher->>Store: Approve, edit or reject draft questions through API

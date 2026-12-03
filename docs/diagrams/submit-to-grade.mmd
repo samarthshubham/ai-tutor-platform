@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor Student
+    participant API as Practice API
+    participant Worker as Grading worker
+    participant Model as Chat model
+    participant Grades as Grade store
+    participant SSE as Session event stream
+    Student->>SSE: Subscribe with bearer JWT
+    Student->>API: Submit answer
+    alt Multiple choice
+        API->>Grades: Store AUTO grade
+        API-->>Student: 202, already GRADED
+    else Written answer
+        API-->>Student: 202, GRADING
+        API-)Worker: Dispatch after commit
+        Worker->>Model: Grade against rubric
+        Model-->>Worker: Per-criterion results
+        Worker->>Grades: Validate, compute score and store grade
+    end
+    Grades-)SSE: Publish grading outcome after commit
+    SSE-->>Student: attempt-graded
+    opt All attempts graded
+        SSE-->>Student: session-graded
+    end

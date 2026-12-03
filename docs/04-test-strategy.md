@@ -1,12 +1,12 @@
 # Test strategy
 
-No test ever calls a real model. Tests and CI run with the `fake-ai` profile (see the AI design, §4). Real models are used only by the opt-in `eval` profile and by manual demos.
+Automated verification and CI use the `fake-ai` profile (see [AI design](03-ai-design.md#4-fake-models)). The opt-in `eval` Maven profile and manual demos use the configured real provider.
 
 ## 1. Levels
 
 | Level | What it proves | How | Naming |
 |---|---|---|---|
-| **unit** | One class's logic | JUnit 5 + Mockito, no Spring context | `<Class>Test` |
+| **unit** | One class's logic | JUnit Jupiter + Mockito, no Spring context | `<Class>Test` |
 | **web slice** | Request mapping, validation, error bodies, role checks | `@WebMvcTest` with the security config and mocked services | `<Controller>Test` |
 | **authorization matrix** | Every endpoint against all five roles and anonymous | Web slice with `AuthorizationMatrix`: supply a fresh request per caller, declare the expected status for each role and anonymous, and verify all rows together | `<Controller>AuthorizationTest` |
 | **integration** | Repositories, Flyway, transactions, events, pgvector | `@SpringBootTest` + Testcontainers `pgvector/pgvector:pg16`, profiles `test,fake-ai` | `<Feature>IT` |
@@ -24,9 +24,10 @@ Integration tests share one container through a base class `IntegrationTest` in 
 | `@api` | Calls the API directly with a token |
 | `@ui` | Drives the browser |
 | `@journey` | Crosses roles end to end (roadmap §3) |
-| `@smoke` | Minimal check that the stack and login work; runs on every pull request that touches code |
+| `@smoke` | Main-path checks for the stack and app |
+| `@area-*` | Selects browser scenarios for a feature area |
 
-e2e scenarios create their own data through the API with a unique run prefix and remove it afterwards. They never depend on the demo seed.
+The CI workflow verifies that demo data can be seeded twice with no writes on the second pass. The cross-role journeys create their own courses with a unique prefix, and the cleanup helper archives the courses and lessons. **Changed during build.** Pull requests that change only recognized feature folders select smoke checks and the affected browser scenarios. Shared stack or test code changes and pushes to `main` run the full suite, including both journeys. Docs-only changes skip the browser stack.
 
 ## 3. Gates
 
@@ -50,7 +51,7 @@ Gates are never lowered and tests are never disabled to make a change pass.
 ## 5. Running
 
 ```bash
-cd tutor-api && ./mvnw verify                     # unit, slice, integration, architecture, coverage gate
-cd tutor-web && npx nx run-many -t lint test build
-cd tutor-web && npx nx e2e tutor-app-e2e          # needs ./dev.sh running on fake-ai (AI_PROFILE=fake-ai when Ollama is up)
+(cd tutor-api && ./mvnw verify)                   # unit, slice, integration, architecture, coverage gate
+(cd tutor-web && npx nx run-many -t lint test build)
+(cd tutor-web && npx nx e2e tutor-app-e2e)        # needs ./dev.sh running on fake-ai (AI_PROFILE=fake-ai when Ollama is up)
 ```

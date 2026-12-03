@@ -1,0 +1,23 @@
+flowchart LR
+    People["Teacher · administrator<br/>Student · tutor · parent"]
+    subgraph Local["Local development stack"]
+        Browser["Angular web app<br/>localhost:4310"]
+        Keycloak["Keycloak<br/>localhost:8180"]
+        API["Spring Boot tutor-api<br/>localhost:9190"]
+        Data[("PostgreSQL + pgvector<br/>localhost:5442")]
+        Mail["Mailpit<br/>SMTP :1125 · UI :8125"]
+        Prom["Prometheus<br/>localhost:9191"]
+        Graf["Grafana<br/>localhost:3100"]
+    end
+    Ollama["Local Ollama<br/>localhost:11434"]
+    Hosted["Anthropic<br/>cloud profile"]
+    People --> Browser
+    Browser -->|OIDC code + PKCE| Keycloak
+    Browser -->|JSON and SSE with bearer JWT| API
+    Keycloak -->|keycloak database| Data
+    API -->|tutor database| Data
+    API -->|SMTP| Mail
+    API -->|Embeddings and local chat| Ollama
+    API -->|Hosted chat| Hosted
+    Prom -->|Scrapes metrics| API
+    Graf -->|Queries metrics| Prom

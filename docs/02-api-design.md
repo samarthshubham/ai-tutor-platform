@@ -1,6 +1,6 @@
 # API design
 
-Base URL `http://localhost:9190`. All paths below start with `/api`. Requests and responses are JSON unless marked SSE. Every endpoint needs a Keycloak access token (`Authorization: Bearer <jwt>`) except `/actuator/health`, `/actuator/prometheus`, `/v3/api-docs/**` and `/swagger-ui/**`.
+Base URL `http://localhost:9190`. All paths below start with `/api`. Requests and responses are JSON unless marked SSE. Every endpoint needs a Keycloak access token (`Authorization: Bearer <jwt>`) except the operational endpoints listed in §12.
 
 The **Story** column names the roadmap story that builds the endpoint.
 
@@ -69,13 +69,13 @@ Linking a user with the wrong role (for example a teacher as `parentId`) is `400
 | GET | `/courses/{id}` | all, own | E2-S1 | Course with its topics |
 | PUT | `/courses/{id}` | A, T own | E2-S1 | Update |
 | POST | `/courses/{id}/archive` | A, T own | E2-S1 | Archive |
-| POST | `/courses/{id}/topics` | A, T own | E2-S1 | Add a topic |
+| POST | `/courses/{courseId}/topics` | A, T own | E2-S1 | Add a topic |
 | PUT | `/topics/{id}` | A, T own | E2-S1 | Rename or reorder |
 | DELETE | `/topics/{id}` | A, T own | E2-S1 | Delete; `409` when lessons or questions use it |
-| GET | `/courses/{id}/students` | A, T own | E2-S1 | Enrolled students |
-| GET | `/courses/{id}/student-search?q=` | A, T own | E2-S3 | Find up to 20 students in the same school for enrollment by display name or username |
-| POST | `/courses/{id}/enrollments` | A, T own | E2-S1 | Enroll a student |
-| DELETE | `/courses/{id}/enrollments/{studentId}` | A, T own | E2-S1 | Remove |
+| GET | `/courses/{courseId}/students` | A, T own | E2-S1 | Enrolled students |
+| GET | `/courses/{courseId}/student-search?q=` | A, T own | E2-S3 | Find up to 20 students in the same school for enrollment by display name or username |
+| POST | `/courses/{courseId}/enrollments` | A, T own | E2-S1 | Enroll a student |
+| DELETE | `/courses/{courseId}/enrollments/{studentId}` | A, T own | E2-S1 | Remove |
 
 ```json
 // POST /courses
@@ -84,10 +84,10 @@ Linking a user with the wrong role (for example a teacher as `parentId`) is `400
 { "id": "…", "title": "Grade 8 Science", "subject": "Science", "gradeLevel": 8, "description": "…",
   "teacherId": "…", "teacherName": "Tara Teacher", "status": "ACTIVE",
   "topics": [ { "id": "…", "name": "Photosynthesis", "position": 1 } ] }
-// POST /courses/{id}/topics   { "name": "Photosynthesis", "position": 1 }
-// POST /courses/{id}/topics   { "name": "Photosynthesis", "position": 1 } -> 201 { "id": "…", "name": "Photosynthesis", "position": 1 }
-// POST /courses/{id}/enrollments   { "studentId": "…" } -> 201 { "courseId": "…", "studentId": "…" }
-// GET /courses/{id}/students -> [ { "id": "…", "displayName": "Sam Student", "role": "STUDENT" } ]
+// POST /courses/{courseId}/topics   { "name": "Photosynthesis", "position": 1 }
+// POST /courses/{courseId}/topics   { "name": "Photosynthesis", "position": 1 } -> 201 { "id": "…", "name": "Photosynthesis", "position": 1 }
+// POST /courses/{courseId}/enrollments   { "studentId": "…" } -> 201 { "courseId": "…", "studentId": "…" }
+// GET /courses/{courseId}/students -> [ { "id": "…", "displayName": "Sam Student", "role": "STUDENT" } ]
 ```
 
 `position` is optional when adding a topic (the topic goes last). Enrolling a user who is not a student in the school, or creating a course for a `teacherId` who is not a teacher, is `400` naming the field. Course writes, topic writes and enrollment changes on an archived course are `409`.
@@ -204,7 +204,7 @@ Students never call `/questions`. They get questions through practice sessions i
 | GET | `/practice-sessions/{id}` | same | E5-S1 | Session with items and attempts |
 | PUT | `/attempts/{id}/draft` | S own | E5-S1 | Autosave the writing board |
 | POST | `/attempts/{id}/submit` | S own | E5-S2 | Submit one answer; `202` |
-| POST | `/practice-sessions/{id}/submit` | S own | E5-S2 | Submit every unsubmitted attempt |
+| POST | `/practice-sessions/{id}/submit` | S own | E5-S2 | Submit remaining drafts; `202` |
 | GET | `/practice-sessions/{id}/events` | S own | E5-S3 | SSE stream of grading results |
 | GET | `/attempts/{id}` | S own, U own, T own, P own, A | E5-S2 | Attempt with grades |
 | POST | `/attempts/{id}/grade-override` | U own, T own | E5-S3 | Add a human grade |
@@ -258,7 +258,7 @@ event: session-graded
 data: {"sessionId":"…","averageScore":76}
 ```
 
-A comment line `: keep-alive` is sent every 20 seconds. The stream ends after `session-graded`.
+A new subscription replays the current committed grades. A comment line `: keep-alive` is sent every 20 seconds. The stream ends after `session-graded` or times out after ten minutes.
 
 ## 8. Mastery and progress
 
@@ -373,4 +373,4 @@ The calls endpoint uses the standard pagination envelope and sorts newest first.
 
 ## 12. OpenAPI
 
-springdoc serves `/v3/api-docs` and `/swagger-ui/index.html`. Every controller method has an `@Operation` summary and its error responses declared. `docs/openapi.yaml` is exported from the running app in E9-S4.
+springdoc serves `/v3/api-docs` and `/swagger-ui/index.html`. The [OpenAPI document](openapi.yaml) is exported from the running app. To refresh it, start the API, fetch `http://localhost:9190/v3/api-docs` and serialize the returned JSON as YAML. Keep the required `info` title and set its version to the version in `tutor-api/pom.xml`. The live response omits that metadata. The app also exposes `/actuator/health/**`, `/actuator/prometheus`, `/v3/api-docs/**` and `/swagger-ui/**` without a token. `/actuator/info` requires a token and reports the active chat provider. The operation tables above cover the product API under `/api`. Health, metrics, and the documentation UI are operational endpoints.

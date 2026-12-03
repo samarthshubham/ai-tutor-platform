@@ -8,7 +8,7 @@ The development machine has a 4 GB GPU, which fits a 3B-parameter model. Small m
 
 ## Decision
 
-Three Spring profiles: `ollama` (local chat and embedding models), `cloud` (hosted chat model, local embedding model) and `fake-ai` (deterministic fakes). Embeddings always use the same 768-dimension model so stored vectors stay valid across profiles.
+Three Spring profiles: `ollama` (local chat and embedding models), `cloud` (hosted chat model, local embedding model) and `fake-ai` (deterministic fakes). Both real profiles use the same 768-dimensional Ollama embedding model, so changing the chat provider preserves their stored vectors. **Changed during build.** The fake profile uses deterministic vectors of the same size for test fixtures. Use separate local data or reindex when moving between fake and real embeddings.
 
 ## Consequences
 

@@ -1,14 +1,14 @@
 # Database
 
-PostgreSQL 16 with the `vector` extension (image `pgvector/pgvector:pg16`), database `tutor`, user `tutor`. Keycloak uses a second database, `keycloak`, in the same server. Hibernate runs with `ddl-auto: validate`; **Flyway owns the schema**.
+PostgreSQL 16 with the `vector` extension (image `pgvector/pgvector:0.8.7-pg16`), database `tutor`, user `tutor`. Keycloak uses a second database, `keycloak`, in the same server. Hibernate runs with `ddl-auto: validate`; **Flyway owns the schema**.
 
 ## Rules
 
 - One migration file per story, numbered in the table below. The number is fixed here so stories built in parallel never collide. Never edit a merged migration; add a new one.
 - `spring.flyway.out-of-order` is `true` only in the `dev` profile, so a local database survives stories merging out of number order.
-- All ids are `uuid`. All timestamps are `timestamptz not null` unless marked nullable. Enum columns are `varchar(32)` with a `check` constraint listing the values.
-- Every foreign key has an index. Every table has `created_at`.
-- `jsonb` is used only for value lists that are always read and written whole (options, rubric, misconceptions).
+- The application uses UUID domain identifiers and timezone-aware audit timestamps. The JDBC chat memory repository uses its own string identifier and timestamp.
+- Indexes follow the queries and constraints in each migration. `session_item`, `vector_store` and `spring_ai_chat_memory` use their own ordering or metadata fields.
+- `jsonb` stores values read and written as a whole, such as rubric criteria and muted notification types. `vector_store.metadata` uses `json`.
 
 ## Migration ownership
 
@@ -38,7 +38,7 @@ PostgreSQL 16 with the `vector` extension (image `pgvector/pgvector:pg16`), data
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
-| feature | varchar(32) | `PING, INDEXING, SEARCH, QUESTION_GEN, GRADING, CHAT` |
+| feature | varchar(32) | `PING, INDEXING, SEARCH, QUESTION_GEN, GRADING, CHAT, CHAT_GUARD` |
 | prompt_version | varchar(64) null | for example `grading.v1` |
 | provider | varchar(32) | `ollama, anthropic, fake` |
 | model | varchar(64) | |
@@ -47,7 +47,7 @@ PostgreSQL 16 with the `vector` extension (image `pgvector/pgvector:pg16`), data
 | completion_tokens | int null | |
 | latency_ms | int | |
 | outcome | varchar(32) | `OK, INVALID_OUTPUT, TIMEOUT, ERROR` |
-| error | varchar(500) null | exception class and short message, no prompt text |
+| error | varchar(500) null | fixed outcome or exception class |
 | created_at | timestamptz | index on `(feature, created_at)` |
 
 ### school, app_user (V3)
@@ -61,7 +61,7 @@ PostgreSQL 16 with the `vector` extension (image `pgvector/pgvector:pg16`), data
 | | keycloak_id | varchar(64) UQ | the token's `sub` |
 | | username | varchar(100) UQ | `preferred_username` |
 | | display_name | varchar(200) | token `name` |
-| | email | varchar(320) | |
+| | email | varchar(320) null | |
 | | role | varchar(32) | `ADMIN, TEACHER, TUTOR, STUDENT, PARENT` |
 | | school_id | uuid FK school | |
 | | created_at, last_seen_at | timestamptz | |
@@ -252,10 +252,23 @@ Recomputing from one effective grade per attempt makes repeated events idempoten
 | chat_conversation | id | uuid PK | also the Spring AI conversation id |
 | | student_id | uuid FK app_user | index |
 | | course_id | uuid FK course | |
-| | title | varchar(200) | first user message, cut to 60 characters |
+| | title | varchar(200) null | first user message, cut to 60 characters |
 | | created_at, updated_at | timestamptz | |
 
-The message history lives in the table used by Spring AI's JDBC chat memory repository. V12 creates it from the schema script shipped in the Spring AI jar for PostgreSQL (copy it; `initialize-schema` stays `never`). A generated UUID foreign key connects the memory rows to `chat_conversation` and cascades when that conversation is deleted.
+#### spring_ai_chat_memory
+
+V12 creates `spring_ai_chat_memory` for the Spring AI JDBC chat memory repository. Runtime schema initialization stays `never`. **Changed during build.** The additional generated UUID column links the library’s string identifier to the app’s conversation and cascades when that conversation is deleted.
+
+| Column | Type | Notes |
+|---|---|---|
+| conversation_id | varchar(36) | Spring AI conversation ID |
+| content | text | Stored message |
+| type | varchar(10) | `USER, ASSISTANT, SYSTEM, TOOL` |
+| timestamp | timestamp without time zone | Library timestamp |
+| sequence_id | bigint | Message order |
+| conversation_uuid | uuid FK chat_conversation null | Generated from `conversation_id`; delete cascades |
+
+Flyway's own `flyway_schema_history` table records applied migrations and is managed by Flyway.
 
 ### notification (V13), notification_preference (V14)
 
