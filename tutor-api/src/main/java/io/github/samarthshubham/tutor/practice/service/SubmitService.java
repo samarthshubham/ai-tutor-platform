@@ -86,6 +86,9 @@ public class SubmitService {
     var drafts =
         entries.stream().filter(e -> e.attempt().getStatus() == AttemptStatus.DRAFT).toList();
     if (drafts.isEmpty()) throw new ConflictException("Session has already been submitted");
+    if (drafts.stream().anyMatch(entry -> entry.question().getType() != QuestionType.MCQ)) {
+      rateLimiter.check(user.id());
+    }
     for (var entry : drafts)
       submit(entry, entry.attempt().getDraftText(), entry.attempt().getSelectedOption());
     updateStatus(session, entries, clock.instant());
