@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor Admin
+    participant CMS as Lesson service
+    participant DB as PostgreSQL
+    participant Index as Index worker
+    participant Model as Embedding model
+    Admin->>CMS: Publish lesson in review
+    CMS->>DB: Store published snapshot and commit
+    CMS-->>Admin: Published lesson
+    Note over CMS,Index: LessonPublished is handled after commit
+    CMS-)Index: Enqueue lesson version
+    Index->>DB: Load matching snapshot and record INDEXING
+    Index->>Model: Embed Markdown chunks
+    alt Embedding succeeds
+        Model-->>Index: Vectors
+        Index->>DB: Replace lesson vectors and record INDEXED
+    else Failure
+        Index->>DB: Record FAILED with retry available
+    end

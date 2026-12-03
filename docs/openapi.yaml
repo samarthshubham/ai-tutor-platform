@@ -1,0 +1,3205 @@
+openapi: 3.1.0
+info:
+  title: AI Tutor Platform API
+  version: 0.0.1-SNAPSHOT
+servers:
+- url: http://localhost:9190
+  description: Generated server url
+security:
+- bearer: []
+paths:
+  /api/topics/{id}:
+    put:
+      tags:
+      - topic-controller
+      summary: Rename or reorder a topic
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTopicRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/TopicResponse'
+    delete:
+      tags:
+      - topic-controller
+      summary: Delete a topic; 409 when something uses it
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
+  /api/questions/{id}:
+    get:
+      tags:
+      - question-controller
+      summary: Read a question with its answer and rubric
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/QuestionView'
+    put:
+      tags:
+      - question-controller
+      summary: Edit a draft or approved question
+      operationId: edit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionContent'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/QuestionView'
+  /api/notification-preferences:
+    get:
+      tags:
+      - notification-preference-controller
+      summary: Get the caller's notification preferences
+      operationId: get_1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Preferences'
+    put:
+      tags:
+      - notification-preference-controller
+      summary: Update the caller's notification preferences
+      operationId: update_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Update'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Preferences'
+  /api/lessons/{id}:
+    get:
+      tags:
+      - lesson-controller
+      summary: Read a lesson using the caller's lesson view
+      operationId: get_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/Published'
+                - $ref: '#/components/schemas/Staff'
+    put:
+      tags:
+      - lesson-controller
+      summary: Edit the working draft
+      operationId: edit_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Staff'
+  /api/courses/{id}:
+    get:
+      tags:
+      - course-controller
+      summary: A course with its topics
+      operationId: get_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+    put:
+      tags:
+      - course-controller
+      summary: Update a course
+      operationId: update_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCourseRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+  /api/attempts/{id}/draft:
+    put:
+      tags:
+      - attempt-controller
+      summary: Save work in progress on an attempt
+      operationId: saveDraft
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DraftSaved'
+  /api/tutor-assignments:
+    get:
+      tags:
+      - tutor-assignment-controller
+      summary: Page of tutor assignments, filtered by tutor or student
+      operationId: list
+      parameters:
+      - name: tutorId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: studentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseTutorAssignmentResponse'
+    post:
+      tags:
+      - tutor-assignment-controller
+      summary: Assign a tutor to a student
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTutorAssignmentRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/TutorAssignmentResponse'
+  /api/questions:
+    get:
+      tags:
+      - question-controller
+      summary: List questions visible to the caller
+      operationId: list_1
+      parameters:
+      - name: courseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: topicId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - APPROVED
+          - REJECTED
+          - RETIRED
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - MCQ
+          - SHORT
+          - WRITING
+      - name: source
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - AI
+          - MANUAL
+      - name: generationJobId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseQuestionView'
+    post:
+      tags:
+      - question-controller
+      summary: Create an approved manual question
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionContent'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/QuestionView'
+  /api/questions/{id}/retire:
+    post:
+      tags:
+      - question-controller
+      summary: Retire an approved question
+      operationId: retire
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/QuestionView'
+  /api/questions/{id}/reject:
+    post:
+      tags:
+      - question-controller
+      summary: Reject a draft question with a reason
+      operationId: reject
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/QuestionView'
+  /api/questions/{id}/approve:
+    post:
+      tags:
+      - question-controller
+      summary: Approve a draft question
+      operationId: approve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/QuestionView'
+  /api/question-generation-jobs:
+    get:
+      tags:
+      - generation-job-controller
+      summary: List recent question generation jobs
+      operationId: recent
+      parameters:
+      - name: courseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GenerationJobView'
+    post:
+      tags:
+      - generation-job-controller
+      summary: Start a question generation job
+      operationId: start
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRequest'
+        required: true
+      responses:
+        '202':
+          description: Accepted
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/GenerationJobView'
+  /api/practice-sessions:
+    get:
+      tags:
+      - practice-session-controller
+      summary: List practice sessions visible to the caller
+      operationId: list_2
+      parameters:
+      - name: studentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - IN_PROGRESS
+          - SUBMITTED
+          - GRADED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseSessionView'
+    post:
+      tags:
+      - practice-session-controller
+      summary: Start a practice session
+      operationId: start_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SessionView'
+  /api/practice-sessions/{id}/submit:
+    post:
+      tags:
+      - practice-session-controller
+      summary: Submit every remaining draft in a practice session
+      operationId: submit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Accepted
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SessionView'
+  /api/practice-assignments:
+    post:
+      tags:
+      - practice-assignment-controller
+      summary: Assign a practice session to a student
+      operationId: assign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SessionView'
+  /api/notifications/{id}/read:
+    post:
+      tags:
+      - notification-controller
+      summary: Mark one of the caller's notifications read
+      operationId: markRead
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
+  /api/notifications/read-all:
+    post:
+      tags:
+      - notification-controller
+      summary: Mark all the caller's notifications read
+      operationId: markAllRead
+      responses:
+        '204':
+          description: No Content
+  /api/lessons/{id}/submit:
+    post:
+      tags:
+      - lesson-controller
+      summary: Submit a draft lesson for review
+      operationId: submit_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Staff'
+  /api/lessons/{id}/revise:
+    post:
+      tags:
+      - lesson-controller
+      summary: Reopen a published lesson for editing
+      operationId: revise
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Staff'
+  /api/lessons/{id}/request-changes:
+    post:
+      tags:
+      - lesson-controller
+      summary: Return a lesson to draft with a review comment
+      operationId: requestChanges
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestChangesRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Staff'
+  /api/lessons/{id}/reindex:
+    post:
+      tags:
+      - lesson-index-controller
+      summary: Rebuild the index of the published lesson version
+      operationId: reindex
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Accepted
+  /api/lessons/{id}/publish:
+    post:
+      tags:
+      - lesson-controller
+      summary: Publish a version of the reviewed lesson
+      operationId: publish
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Staff'
+  /api/lessons/{id}/archive:
+    post:
+      tags:
+      - lesson-controller
+      summary: Archive a lesson
+      operationId: archive
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Staff'
+  /api/guardian-links:
+    get:
+      tags:
+      - guardian-link-controller
+      summary: Page of guardian links, filtered by student or parent
+      operationId: list_3
+      parameters:
+      - name: studentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: parentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseGuardianLinkResponse'
+    post:
+      tags:
+      - guardian-link-controller
+      summary: Link a parent to a student
+      operationId: create_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGuardianLinkRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/GuardianLinkResponse'
+  /api/courses:
+    get:
+      tags:
+      - course-controller
+      summary: Page of the courses the caller may see
+      operationId: list_4
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseCourseResponse'
+    post:
+      tags:
+      - course-controller
+      summary: Create a course; a teacher becomes its teacher, an admin names one
+      operationId: create_3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCourseRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+  /api/courses/{id}/archive:
+    post:
+      tags:
+      - course-controller
+      summary: Archive a course
+      operationId: archive_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+  /api/courses/{courseId}/topics:
+    post:
+      tags:
+      - topic-controller
+      summary: Add a topic; without a position it goes last
+      operationId: add
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddTopicRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/TopicResponse'
+  /api/courses/{courseId}/lessons:
+    get:
+      tags:
+      - lesson-controller
+      summary: List course lessons using the caller's lesson view
+      operationId: list_5
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - PUBLISHED
+          - ARCHIVED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseLessonView'
+    post:
+      tags:
+      - lesson-controller
+      summary: Create a draft lesson
+      operationId: create_4
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Staff'
+  /api/courses/{courseId}/enrollments:
+    post:
+      tags:
+      - enrollment-controller
+      summary: Enroll a student
+      operationId: enroll
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/EnrollmentResponse'
+  /api/content-search:
+    post:
+      tags:
+      - content-search-controller
+      summary: Search published lesson passages in a course
+      operationId: search
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentSearchRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContentChunk'
+  /api/chat/conversations:
+    get:
+      tags:
+      - chat-controller
+      operationId: list_6
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationView'
+    post:
+      tags:
+      - chat-controller
+      operationId: create_5
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversation'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ConversationView'
+  /api/chat/conversations/{id}/messages:
+    get:
+      tags:
+      - chat-controller
+      operationId: history
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatMessage'
+    post:
+      tags:
+      - chat-controller
+      operationId: reply
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessage'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SseEmitter'
+  /api/attempts/{id}/submit:
+    post:
+      tags:
+      - attempt-controller
+      summary: Submit an answer for grading
+      operationId: submit_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRequest'
+        required: true
+      responses:
+        '202':
+          description: Accepted
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AttemptView'
+  /api/attempts/{id}/regrade:
+    post:
+      tags:
+      - attempt-controller
+      summary: Retry grading a failed attempt
+      operationId: regrade
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Accepted
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AttemptView'
+  /api/attempts/{id}/grade-override:
+    post:
+      tags:
+      - attempt-controller
+      summary: Add a human grade
+      operationId: override
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OverrideRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/GradeView'
+  /api/ai/embedding:
+    post:
+      tags:
+      - ai-ops-controller
+      summary: Embed a text to prove the embedding model works
+      operationId: embedding
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmbeddingCheckRequest'
+        required: true
+      responses:
+        '200':
+          description: The text was embedded
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/EmbeddingCheckResponse'
+        '400':
+          description: The text is blank or too long
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is not an admin
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: The model timed out or could not be reached
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/users:
+    get:
+      tags:
+      - user-controller
+      summary: Page of the school's users, filtered by role and username or name
+      operationId: list_7
+      parameters:
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ADMIN
+          - TEACHER
+          - TUTOR
+          - STUDENT
+          - PARENT
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseUserResponse'
+  /api/users/{id}:
+    get:
+      tags:
+      - user-controller
+      summary: One user of the school
+      operationId: get_4
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+  /api/students/{studentId}/progress:
+    get:
+      tags:
+      - progress-controller
+      summary: Read a student's practice progress in a course
+      operationId: student
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: courseId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentProgress'
+  /api/students/{studentId}/mastery:
+    get:
+      tags:
+      - mastery-controller
+      summary: Read a student's mastery of attempted topics in a course
+      operationId: get_5
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: courseId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MasteryResponse'
+  /api/question-generation-jobs/{id}:
+    get:
+      tags:
+      - generation-job-controller
+      summary: Read the state of a question generation job
+      operationId: get_6
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/GenerationJobView'
+  /api/practice-sessions/{id}:
+    get:
+      tags:
+      - practice-session-controller
+      summary: Read a practice session with its items and attempts
+      operationId: get_7
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SessionView'
+  /api/practice-sessions/{id}/events:
+    get:
+      tags:
+      - practice-session-controller
+      summary: Stream grades for the student's practice session
+      operationId: events
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/SseEmitter'
+  /api/notifications:
+    get:
+      tags:
+      - notification-controller
+      summary: Page of the caller's notifications, newest first
+      operationId: list_8
+      parameters:
+      - name: unread
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseNotificationView'
+  /api/notifications/unread-count:
+    get:
+      tags:
+      - notification-controller
+      summary: Count the caller's unread notifications
+      operationId: unreadCount
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+  /api/me:
+    get:
+      tags:
+      - me-controller
+      summary: The signed-in user; creates the app_user row on the first call
+      operationId: me
+      responses:
+        '200':
+          description: The current user
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Missing, expired or invalid token
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The token does not carry exactly one of the five roles
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The token's username belongs to another account
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/me/students:
+    get:
+      tags:
+      - me-controller
+      summary: A tutor's assigned students or a parent's children
+      operationId: myStudents
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSummary'
+  /api/lessons:
+    get:
+      tags:
+      - lesson-controller
+      summary: List lessons awaiting review in the administrator's school
+      operationId: reviewQueue
+      parameters:
+      - name: status
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - PUBLISHED
+          - ARCHIVED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseStaff'
+  /api/lessons/{id}/versions:
+    get:
+      tags:
+      - lesson-controller
+      summary: List published versions, newest first
+      operationId: versions
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponsePublished'
+  /api/lessons/{id}/index-status:
+    get:
+      tags:
+      - lesson-index-controller
+      summary: Read the current lesson index state
+      operationId: status
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LessonIndexView'
+  /api/courses/{courseId}/students:
+    get:
+      tags:
+      - enrollment-controller
+      summary: The students enrolled in a course
+      operationId: students
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSummary'
+  /api/courses/{courseId}/student-search:
+    get:
+      tags:
+      - enrollment-controller
+      summary: Find students in the school by name or username for enrollment
+      operationId: searchStudents
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSummary'
+  /api/courses/{courseId}/progress:
+    get:
+      tags:
+      - progress-controller
+      summary: Read class progress for a course
+      operationId: course
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CourseProgress'
+  /api/attempts/{id}:
+    get:
+      tags:
+      - attempt-controller
+      summary: Read an attempt and its effective grade
+      operationId: get_8
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AttemptView'
+  /api/ai/usage:
+    get:
+      tags:
+      - ai-ops-controller
+      summary: Summarize model calls by feature for a date range
+      operationId: usage
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AiUsageResponse'
+  /api/ai/ping:
+    get:
+      tags:
+      - ai-ops-controller
+      summary: Make one tiny model call to prove the provider works
+      operationId: ping
+      responses:
+        '200':
+          description: The model replied
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PingResponse'
+        '403':
+          description: The caller is not an admin
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: The model timed out or could not be reached
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/ai/calls:
+    get:
+      tags:
+      - ai-ops-controller
+      summary: List recent model calls
+      operationId: calls
+      parameters:
+      - name: feature
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PING
+          - INDEXING
+          - SEARCH
+          - QUESTION_GEN
+          - GRADING
+          - CHAT
+          - CHAT_GUARD
+      - name: outcome
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OK
+          - INVALID_OUTPUT
+          - TIMEOUT
+          - ERROR
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageResponseAiCallResponse'
+  /api/tutor-assignments/{id}:
+    delete:
+      tags:
+      - tutor-assignment-controller
+      summary: Remove a tutor assignment
+      operationId: delete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
+  /api/guardian-links/{id}:
+    delete:
+      tags:
+      - guardian-link-controller
+      summary: Remove a guardian link
+      operationId: delete_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
+  /api/courses/{courseId}/enrollments/{studentId}:
+    delete:
+      tags:
+      - enrollment-controller
+      summary: Remove an enrollment
+      operationId: remove
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
+  /api/chat/conversations/{id}:
+    delete:
+      tags:
+      - chat-controller
+      operationId: delete_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
+components:
+  schemas:
+    UpdateTopicRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        position:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - name
+      - position
+    TopicResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+          format: int32
+    QuestionContent:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        topicId:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - MCQ
+          - SHORT
+          - WRITING
+        difficulty:
+          type: integer
+          format: int32
+          maximum: 5
+          minimum: 1
+        stem:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctOption:
+          type: integer
+          format: int32
+        referenceAnswer:
+          type: string
+        rubric:
+          type: array
+          items:
+            $ref: '#/components/schemas/RubricItem'
+    RubricItem:
+      type: object
+      properties:
+        criterion:
+          type: string
+        maxPoints:
+          type: integer
+          format: int32
+    QuestionView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        topicId:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - MCQ
+          - SHORT
+          - WRITING
+        difficulty:
+          type: integer
+          format: int32
+        stem:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctOption:
+          type: integer
+          format: int32
+        referenceAnswer:
+          type: string
+        rubric:
+          type: array
+          items:
+            $ref: '#/components/schemas/RubricItem'
+        source:
+          type: string
+          enum:
+          - AI
+          - MANUAL
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - APPROVED
+          - REJECTED
+          - RETIRED
+        promptVersion:
+          type: string
+        sourceChunkIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        rejectReason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    Update:
+      type: object
+      properties:
+        emailEnabled:
+          type: boolean
+        mutedTypes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - emailEnabled
+      - mutedTypes
+    Preferences:
+      type: object
+      properties:
+        emailEnabled:
+          type: boolean
+        mutedTypes:
+          type: array
+          items:
+            type: string
+            enum:
+            - LESSON_PUBLISHED
+            - PRACTICE_ASSIGNED
+            - ATTEMPT_GRADED
+            - SESSION_GRADED
+            - QUESTIONS_GENERATED
+    LessonRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        topicId:
+          type: string
+          format: uuid
+        bodyMarkdown:
+          type: string
+          maxLength: 50000
+          minLength: 1
+      required:
+      - bodyMarkdown
+      - title
+      - topicId
+    Staff:
+      allOf:
+      - $ref: '#/components/schemas/LessonView'
+      - type: object
+        properties:
+          id:
+            type: string
+            format: uuid
+          courseId:
+            type: string
+            format: uuid
+          topicId:
+            type: string
+            format: uuid
+          title:
+            type: string
+          status:
+            type: string
+            enum:
+            - DRAFT
+            - IN_REVIEW
+            - PUBLISHED
+            - ARCHIVED
+          bodyMarkdown:
+            type: string
+          publishedVersion:
+            type: integer
+            format: int32
+          reviewComment:
+            type: string
+          authorId:
+            type: string
+            format: uuid
+          updatedAt:
+            type: string
+            format: date-time
+          publishedAt:
+            type: string
+            format: date-time
+    UpdateCourseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        subject:
+          type: string
+          maxLength: 100
+          minLength: 0
+        gradeLevel:
+          type: integer
+          format: int32
+          maximum: 12
+          minimum: 1
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+      required:
+      - subject
+      - title
+    CourseResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        subject:
+          type: string
+        gradeLevel:
+          type: integer
+          format: int32
+        description:
+          type: string
+        teacherId:
+          type: string
+          format: uuid
+        teacherName:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - ARCHIVED
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopicResponse'
+    DraftRequest:
+      type: object
+      properties:
+        draftText:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        selectedOption:
+          type: integer
+          format: int32
+          maximum: 3
+          minimum: 0
+    DraftSaved:
+      type: object
+      properties:
+        draftSavedAt:
+          type: string
+          format: date-time
+    CreateTutorAssignmentRequest:
+      type: object
+      properties:
+        tutorId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+      required:
+      - studentId
+      - tutorId
+    TutorAssignmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tutorId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+    RejectRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - reason
+    StartRequest:
+      type: object
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        topicId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - MCQ
+          - SHORT
+          - WRITING
+        difficulty:
+          type: integer
+          format: int32
+          maximum: 5
+          minimum: 1
+        count:
+          type: integer
+          format: int32
+          maximum: 10
+          minimum: 1
+      required:
+      - lessonId
+      - topicId
+      - type
+    GenerationJobView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        topicId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - MCQ
+          - SHORT
+          - WRITING
+        difficulty:
+          type: integer
+          format: int32
+        count:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - PENDING
+          - RUNNING
+          - DONE
+          - FAILED
+        createdCount:
+          type: integer
+          format: int32
+        skippedDuplicates:
+          type: integer
+          format: int32
+        error:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+    AttemptView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - GRADING
+          - GRADED
+          - GRADING_FAILED
+        draftText:
+          type: string
+        answerText:
+          type: string
+        selectedOption:
+          type: integer
+          format: int32
+        draftSavedAt:
+          type: string
+          format: date-time
+        submittedAt:
+          type: string
+          format: date-time
+        grade:
+          $ref: '#/components/schemas/GradeView'
+        grades:
+          type: array
+          items:
+            $ref: '#/components/schemas/GradeView'
+    CriterionScore:
+      type: object
+      properties:
+        criterion:
+          type: string
+        points:
+          type: integer
+          format: int32
+        maxPoints:
+          type: integer
+          format: int32
+        comment:
+          type: string
+    GradeView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          enum:
+          - AUTO
+          - AI
+          - HUMAN
+        score:
+          type: number
+        feedback:
+          type: string
+        perCriterion:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriterionScore'
+        misconceptions:
+          type: array
+          items:
+            type: string
+        gradedAt:
+          type: string
+          format: date-time
+        graderName:
+          type: string
+    ItemView:
+      type: object
+      properties:
+        position:
+          type: integer
+          format: int32
+        question:
+          $ref: '#/components/schemas/QuestionView'
+        attempt:
+          $ref: '#/components/schemas/AttemptView'
+    SessionView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+          - SELF
+          - ADAPTIVE
+          - ASSIGNED
+        title:
+          type: string
+        status:
+          type: string
+          enum:
+          - IN_PROGRESS
+          - SUBMITTED
+          - GRADED
+        assignedBy:
+          type: string
+          format: uuid
+        dueAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        averageScore:
+          type: number
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemView'
+    AssignRequest:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        questionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+        dueAt:
+          type: string
+          format: date-time
+      required:
+      - courseId
+      - questionIds
+      - studentId
+      - title
+    RequestChangesRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+          minLength: 0
+      required:
+      - comment
+    CreateGuardianLinkRequest:
+      type: object
+      properties:
+        parentId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+      required:
+      - parentId
+      - studentId
+    GuardianLinkResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parentId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+    CreateCourseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        subject:
+          type: string
+          maxLength: 100
+          minLength: 0
+        gradeLevel:
+          type: integer
+          format: int32
+          maximum: 12
+          minimum: 1
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        teacherId:
+          type: string
+          format: uuid
+      required:
+      - subject
+      - title
+    AddTopicRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        position:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - name
+    EnrollRequest:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+      required:
+      - studentId
+    EnrollmentResponse:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+    ContentSearchRequest:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        query:
+          type: string
+          minLength: 1
+        lessonId:
+          type: string
+          format: uuid
+        topK:
+          type: integer
+          format: int32
+          maximum: 10
+          minimum: 1
+      required:
+      - courseId
+      - query
+    ContentChunk:
+      type: object
+      properties:
+        chunkId:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        lessonTitle:
+          type: string
+        topicId:
+          type: string
+          format: uuid
+        text:
+          type: string
+        score:
+          type: number
+          format: double
+    CreateConversation:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+      required:
+      - courseId
+    ConversationView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    SendMessage:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 2000
+          minLength: 0
+      required:
+      - text
+    SseEmitter:
+      type: object
+      properties:
+        timeout:
+          type: integer
+          format: int64
+    SubmitRequest:
+      type: object
+      properties:
+        answerText:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        selectedOption:
+          type: integer
+          format: int32
+          maximum: 3
+          minimum: 0
+    OverrideRequest:
+      type: object
+      properties:
+        score:
+          type: number
+          maximum: 100
+          minimum: 0
+        feedback:
+          type: string
+          minLength: 1
+      required:
+      - feedback
+      - score
+    EmbeddingCheckRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 20000
+          minLength: 0
+      required:
+      - text
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          format: int32
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+    EmbeddingCheckResponse:
+      type: object
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        dimensions:
+          type: integer
+          format: int32
+        latencyMs:
+          type: integer
+          format: int64
+    PageResponseUserResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - TEACHER
+          - TUTOR
+          - STUDENT
+          - PARENT
+        schoolId:
+          type: string
+          format: uuid
+    PageResponseTutorAssignmentResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/TutorAssignmentResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    DailyScore:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        averageScore:
+          type: number
+        attempts:
+          type: integer
+          format: int64
+    RecentAttempt:
+      type: object
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        questionStem:
+          type: string
+        topicName:
+          type: string
+        score:
+          type: number
+        gradedAt:
+          type: string
+          format: date-time
+    StudentProgress:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        sessionsCompleted:
+          type: integer
+          format: int64
+        attemptsGraded:
+          type: integer
+          format: int64
+        averageScore:
+          type: number
+        scoreByDay:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyScore'
+        weakTopics:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeakTopic'
+        recentAttempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentAttempt'
+    WeakTopic:
+      type: object
+      properties:
+        topicId:
+          type: string
+          format: uuid
+        topicName:
+          type: string
+        mastery:
+          type: number
+          format: double
+    MasteryResponse:
+      type: object
+      properties:
+        topicId:
+          type: string
+          format: uuid
+        topicName:
+          type: string
+        mastery:
+          type: number
+          format: double
+        band:
+          type: string
+          enum:
+          - BEGINNING
+          - DEVELOPING
+          - SECURE
+        attempts:
+          type: integer
+          format: int32
+        updatedAt:
+          type: string
+          format: date-time
+    PageResponseQuestionView:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionView'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    PageResponseSessionView:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionView'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    NotificationView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        link:
+          type: string
+        readAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    PageResponseNotificationView:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationView'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    UnreadCount:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - TEACHER
+          - TUTOR
+          - STUDENT
+          - PARENT
+    PageResponseStaff:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Staff'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    LessonView: {}
+    Published:
+      allOf:
+      - $ref: '#/components/schemas/LessonView'
+      - type: object
+        properties:
+          id:
+            type: string
+            format: uuid
+          courseId:
+            type: string
+            format: uuid
+          topicId:
+            type: string
+            format: uuid
+          title:
+            type: string
+          bodyMarkdown:
+            type: string
+          version:
+            type: integer
+            format: int32
+          publishedAt:
+            type: string
+            format: date-time
+    PageResponsePublished:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Published'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    LessonIndexView:
+      type: object
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - NOT_INDEXED
+          - INDEXING
+          - INDEXED
+          - FAILED
+        chunkCount:
+          type: integer
+          format: int32
+        indexedAt:
+          type: string
+          format: date-time
+        error:
+          type: string
+    PageResponseGuardianLinkResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardianLinkResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    PageResponseCourseResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    CourseProgress:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        students:
+          type: integer
+          format: int32
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Topic'
+        studentSummaries:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentSummary'
+    StudentSummary:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        averageMastery:
+          type: number
+          format: double
+        attemptsGraded:
+          type: integer
+          format: int64
+        lastActiveAt:
+          type: string
+          format: date-time
+    Topic:
+      type: object
+      properties:
+        topicId:
+          type: string
+          format: uuid
+        topicName:
+          type: string
+        averageMastery:
+          type: number
+          format: double
+        studentsBelowDeveloping:
+          type: integer
+          format: int64
+    PageResponseLessonView:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/Published'
+            - $ref: '#/components/schemas/Staff'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - USER
+          - ASSISTANT
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AiUsageResponse:
+      type: object
+      properties:
+        feature:
+          type: string
+          enum:
+          - PING
+          - INDEXING
+          - SEARCH
+          - QUESTION_GEN
+          - GRADING
+          - CHAT
+          - CHAT_GUARD
+        calls:
+          type: integer
+          format: int64
+        failures:
+          type: integer
+          format: int64
+        promptTokens:
+          type: integer
+          format: int64
+        completionTokens:
+          type: integer
+          format: int64
+        p50LatencyMs:
+          type: integer
+          format: int64
+        p95LatencyMs:
+          type: integer
+          format: int64
+    PingResponse:
+      type: object
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        reply:
+          type: string
+        latencyMs:
+          type: integer
+          format: int64
+    AiCallResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        feature:
+          type: string
+          enum:
+          - PING
+          - INDEXING
+          - SEARCH
+          - QUESTION_GEN
+          - GRADING
+          - CHAT
+          - CHAT_GUARD
+        promptVersion:
+          type: string
+        provider:
+          type: string
+        model:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        promptTokens:
+          type: integer
+          format: int32
+        completionTokens:
+          type: integer
+          format: int32
+        latencyMs:
+          type: integer
+          format: int32
+        outcome:
+          type: string
+          enum:
+          - OK
+          - INVALID_OUTPUT
+          - TIMEOUT
+          - ERROR
+        error:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    PageResponseAiCallResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiCallResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

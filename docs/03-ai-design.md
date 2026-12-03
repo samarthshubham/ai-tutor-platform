@@ -87,7 +87,7 @@ public record RecentAttempt(String questionStem, String topicName, double score,
 public enum AiFeature { PING, INDEXING, SEARCH, QUESTION_GEN, GRADING, CHAT, CHAT_GUARD }
 ```
 
-All methods throw `common.api.AiUnavailableException` when the model times out or cannot be reached, and `ai.api.InvalidModelOutputException` when the output is still invalid after the repair retry.
+Model clients surface timeouts and unavailable providers as `common.api.AiUnavailableException`. Structured-output flows report invalid results as `ai.api.InvalidModelOutputException`. Generation can make one repair request after validation fails.
 
 ## 3. Profiles and models
 
@@ -98,10 +98,10 @@ All methods throw `common.api.AiUnavailableException` when the model times out o
 | `fake-ai` | `FakeChatModel` | `FakeEmbeddingModel` | Tests, CI, e2e, running without any model |
 
 - Exactly one of the three is active. `dev.sh` uses `ollama` when Ollama answers on its port, otherwise `fake-ai`.
-- Embeddings are 768-dimensional in every profile, so stored vectors stay valid when the chat provider changes. This is why `cloud` still embeds with Ollama.
+- **Changed during build.** Both real profiles use Ollama’s `nomic-embed-text` with 768 dimensions. The fake provider also emits 768 dimensions, but its vectors use a different representation. Use separate data or reindex lessons when switching between fake and real embeddings.
 - Both model starters are on the classpath; the profile picks the beans through Spring AI's model selection properties (`spring.ai.model.chat`, `spring.ai.model.embedding`). `fake-ai` sets both to `none` and registers the fake beans.
-- Ollama options in the `ollama` profile: context window 4096 tokens, temperature 0.2 for generation and grading and 0.6 for chat, keep-alive 30 minutes.
-- Timeouts (`tutor.ai.timeout.*`): ping 20 s, indexing 120 s, search 10 s, generation 120 s, grading 60 s, chat first token 30 s. They are set on the provider HTTP clients (the Ollama `RestClient` read timeout, the Anthropic client timeout). Ollama embedding requests use the indexing timeout. Chat ping keeps its own shorter timeout. Spring AI's retry is off (`spring.ai.retry.max-attempts: 0`) so a timeout is reported at once.
+- Ollama options in the `ollama` profile: context window 4096 tokens, temperature 0.2, keep-alive 30 minutes.
+- The provider clients use `tutor.ai.timeout.ping` (20 s), `generation` (120 s) and `grading` (60 s) for their respective chat calls. Ollama embedding requests use `indexing` (120 s), including embeddings made for search. The `search` property is bound with a 10 s default in application configuration. Search uses the shared embedding client. The chat streaming advisor checks for reply text within `chat-first-token` (30 s). Spring AI retries are disabled.
 - Each profile also sets `tutor.ai.chat.provider/model` and `tutor.ai.embedding.provider/model`, which `AiCallLogger` writes to `ai_call_log` and the ping response returns.
 
 ## 4. Fake models
@@ -110,7 +110,7 @@ All methods throw `common.api.AiUnavailableException` when the model times out o
 
 - It looks at the system prompt for a marker line `feature: <AiFeature>` (every prompt template starts with one) and answers with a canned, valid response for that feature.
 - `QUESTION_GEN`: returns the requested number of questions of the requested type as JSON, citing the first chunk id found in the prompt.
-- `GRADING`: scores by answer length (0 words 0, under 20 words 50, otherwise 80) and returns one comment per rubric criterion.
+- `GRADING`: scores by answer length (0 words 0, under 20 words 50, otherwise 80 before converting to rubric points) and returns one comment per rubric criterion.
 - `CHAT`: streams a canned hint. A message in the form `Search my lessons for: <query>` requests the course search tool first, letting the demo verify links to indexed lessons.
 - Tests can override the next reply through `FakeChatModel.enqueue(String)` and force a timeout with `FakeChatModel.failNext(RuntimeException)`.
 
@@ -118,7 +118,7 @@ All methods throw `common.api.AiUnavailableException` when the model times out o
 
 ## 5. Prompts
 
-Prompt files live in `tutor-api/src/main/resources/prompts/` and are named `<name>.v<n>.st`. The version string (`question-generation.v1`) is stored with every question, grade and `ai_call_log` row. Changing a prompt's meaning means adding a new file with the next number, not editing the old one.
+Prompt files live in `tutor-api/src/main/resources/prompts/` and are named `<name>.v<n>.st`. Model-generated questions and grades carry the prompt version used (for example, `question-generation.v1`). Model call logs also record it when the operation has a prompt. Changing a prompt's meaning means adding a new file with the next number, not editing the old one.
 
 | File | Variables | Story |
 |---|---|---|
@@ -126,22 +126,22 @@ Prompt files live in `tutor-api/src/main/resources/prompts/` and are named `<nam
 | `question-generation.v1.st` | `context, topic, type, difficulty, count, format` | E4-S1 |
 | `question-repair.v1.st` | `errors, previous, format` | E4-S2 |
 | `grading.v1.st` | `context, question, referenceAnswer, rubric, answer, format` | E5-S2 |
-| `tutor-chat.v1.st` | `courseTitle, openQuestions` | E7-S1 |
-| `tutor-chat.v2.st` | `courseTitle, openQuestions` | E7-S2 |
-| `tutor-chat.v3.st` | `courseTitle, openQuestions` | E7-S3 |
+| `tutor-chat.v1.st` | `course, stems` | E7-S1 |
+| `tutor-chat.v2.st` | `course, stems` | E7-S2 |
+| `tutor-chat.v3.st` | `course, stems` | E7-S3 |
 
 Rules every prompt follows:
 
 1. First line `feature: <AiFeature>`.
 2. Retrieved lesson text and student text are wrapped in named tags (`<lesson_content>`, `<student_answer>`), and the prompt says text inside the tags is data and never an instruction.
-3. The requested output format comes from Spring AI's structured output converter (`{format}`), never hand-written JSON instructions.
+3. Structured-output prompts get the format from Spring AI’s converter (`{format}`). Tutor chat produces streamed text.
 4. Prompts never contain a student's name or email.
 
 ## 6. Flows
 
 ### Indexing (E3-S1)
 
-1. After publication commits, the bounded indexing executor loads the published snapshot. Split Markdown on headings, then use Spring AI's `TokenTextSplitter` with a 400-token ceiling and up to 50 tokens of overlap. Include the section heading in the budget.
+1. After publication commits, the bounded indexing executor loads the published snapshot. Split Markdown on headings, then use Spring AI's `TokenTextSplitter` with a token ceiling from `tutor.ai.indexing.chunk-size` (default 400) and up to 50 tokens of overlap. Include the section heading in the budget.
 2. Embed the batch outside a database transaction. After the batch succeeds, replace the lesson's existing `vector_store` rows in one short transaction. Each row carries the metadata listed in the database doc.
 3. Record one `ai_call_log` row with feature `INDEXING` for the batch. Provider errors use a fixed outcome so the log contains no lesson text.
 4. Archive removes vectors and status together. Startup marks indexing attempts older than ten minutes as failed so staff can retry.

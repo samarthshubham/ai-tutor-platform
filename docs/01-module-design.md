@@ -64,14 +64,20 @@ For adaptive practice, `practice.api.AdaptivePlanner` defines the planning inter
 
 `ModuleBoundaryTest` (ArchUnit) enforces this table and the rule that `org.springframework.ai..` is imported only under `tutor.ai..`.
 
+![Allowed backend module dependencies](diagrams/modules.png)
+
+An arrow points from the importing module to the module whose API it may use.
+
 ## Events
 
-Modules tell each other that something happened with Spring application events. Events are records in the publishing module's `api` package. Listeners that do slow or failure-prone work use `@TransactionalEventListener(phase = AFTER_COMMIT)` and dispatch to a background executor.
+Modules tell each other that something happened with Spring application events. Cross-module events are records in the publishing module’s `api` package. The CMS and practice modules also publish internal work requests. Listeners that do slow or failure-prone work use `@TransactionalEventListener(phase = AFTER_COMMIT)` and dispatch to a background executor.
 
 | Event (record) | Published by | Fields | Listeners |
 |---|---|---|---|
 | `cms.api.LessonPublished` | `cms` on publish | `lessonId, version, courseId, topicId` | `cms` indexing listener (calls `ai.api.ContentIndexer`), `notify` |
 | `cms.api.LessonArchived` | `cms` on archive | `lessonId` | `cms` indexing listener (removes chunks) |
+| `LessonReindexRequested` | `cms` on explicit reindex | `lessonId, version` | `cms` indexing listener |
+| `GenerationJobRequested` | `practice` on job creation | `id` | `practice` generation runner |
 | `practice.api.QuestionsGenerated` | `practice` when a generation job ends | `jobId, requestedBy, createdCount, failed, topicId` | `notify` |
 | `practice.api.PracticeAssigned` | `practice` when a tutor or teacher assigns a session | `sessionId, studentId, assignedBy, courseId` | `notify` |
 | `practice.api.AttemptSubmitted` | `practice` on submit | `attemptId, sessionId, studentId` | `practice` grading listener |
