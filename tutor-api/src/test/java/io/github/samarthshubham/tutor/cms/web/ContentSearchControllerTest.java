@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.ai.api.ContentChunk;
 import io.github.samarthshubham.tutor.ai.api.ContentSearch;
 import io.github.samarthshubham.tutor.ai.api.SearchQuery;
@@ -46,6 +47,7 @@ class ContentSearchControllerTest {
   private static final CurrentUser USER =
       new CurrentUser(UUID.randomUUID(), "student", Role.STUDENT, UUID.randomUUID());
 
+  @MockitoBean AiRateLimiter rateLimiter;
   @Autowired MockMvc mvc;
   @Autowired CurrentUserProvider currentUserProvider;
   @MockitoBean CourseAccess access;

@@ -1,0 +1,142 @@
+<tp-page-header title="AI usage" />
+
+<section aria-labelledby="usage-title">
+  <h2 id="usage-title">Usage by feature</h2>
+  <form
+    [formGroup]="dates"
+    (ngSubmit)="applyDates()"
+    aria-describedby="usage-range-note"
+  >
+    <mat-form-field>
+      <mat-label>From (UTC)</mat-label>
+      <input matInput type="date" formControlName="from" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>To (UTC)</mat-label>
+      <input matInput type="date" formControlName="to" />
+    </mat-form-field>
+    <button
+      matButton="filled"
+      type="submit"
+      [disabled]="usageState().status === 'loading'"
+    >
+      Apply date range
+    </button>
+  </form>
+  <p id="usage-range-note">Leave the dates blank to see the last 7 days.</p>
+  @if (dateError()) {
+  <p role="alert">The start date must be on or before the end date.</p>
+  } @let usage = usageState(); @if (usage.status === 'loading') {
+  <tp-loading label="Loading usage…" />
+  } @else if (usage.status === 'error') {
+  <tp-error-banner [error]="usage.error" (retry)="retryUsage()" />
+  } @else if (!usage.data.length) {
+  <tp-empty-state
+    title="No usage in this range"
+    message="Select a different date range."
+  />
+  } @else {
+  <div class="table-wrap">
+    <table aria-labelledby="usage-title">
+      <thead>
+        <tr>
+          <th scope="col">Feature</th>
+          <th scope="col">Calls</th>
+          <th scope="col">Failures</th>
+          <th scope="col">Prompt tokens</th>
+          <th scope="col">Completion tokens</th>
+          <th scope="col">p50 latency (ms)</th>
+          <th scope="col">p95 latency (ms)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of usage.data; track row.feature) {
+        <tr>
+          <th scope="row">{{ featureLabels[row.feature] }}</th>
+          <td>{{ row.calls | number }}</td>
+          <td>{{ row.failures | number }}</td>
+          <td>{{ row.promptTokens | number }}</td>
+          <td>{{ row.completionTokens | number }}</td>
+          <td>{{ row.p50LatencyMs | number }}</td>
+          <td>{{ row.p95LatencyMs | number }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+</section>
+
+<section aria-labelledby="calls-title">
+  <h2 id="calls-title">Recent calls</h2>
+  <div class="filters" [formGroup]="filters">
+    <mat-form-field>
+      <mat-label>Feature</mat-label>
+      <mat-select formControlName="feature">
+        <mat-option value="">All features</mat-option>
+        @for (feature of features; track feature) {
+        <mat-option [value]="feature">{{ featureLabels[feature] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Outcome</mat-label>
+      <mat-select formControlName="outcome">
+        <mat-option value="">All outcomes</mat-option>
+        @for (outcome of outcomes; track outcome) {
+        <mat-option [value]="outcome">{{ outcomeLabels[outcome] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @let calls = callsState(); @if (calls.status === 'loading') {
+  <tp-loading label="Loading recent calls…" />
+  } @else if (calls.status === 'error') {
+  <tp-error-banner [error]="calls.error" (retry)="reloadCalls()" />
+  } @else if (!calls.data.content.length) {
+  <tp-empty-state
+    title="No matching calls"
+    message="Change the filters to see more calls."
+  />
+  } @else {
+  <div class="table-wrap">
+    <table aria-labelledby="calls-title">
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          <th scope="col">Feature</th>
+          <th scope="col">Outcome</th>
+          <th scope="col">Provider</th>
+          <th scope="col">Model</th>
+          <th scope="col">Latency (ms)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (call of calls.data.content; track call.id) {
+        <tr>
+          <td>
+            <time [attr.datetime]="call.createdAt"
+              >{{ call.createdAt | date: 'medium' }}</time
+            >
+          </td>
+          <td>{{ featureLabels[call.feature] }}</td>
+          <td>{{ outcomeLabels[call.outcome] }}</td>
+          <td>{{ call.provider }}</td>
+          <td>{{ call.model }}</td>
+          <td>{{ call.latencyMs | number }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <mat-paginator
+    aria-label="Recent calls pages"
+    [length]="calls.data.totalElements"
+    [pageIndex]="calls.data.page"
+    [pageSize]="pageSize"
+    [hidePageSize]="true"
+    (page)="changePage($event)"
+  />
+  }
+</section>

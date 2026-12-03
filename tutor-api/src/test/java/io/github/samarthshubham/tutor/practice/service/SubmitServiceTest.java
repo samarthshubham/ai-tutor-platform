@@ -3,6 +3,7 @@ package io.github.samarthshubham.tutor.practice.service;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.ai.api.QuestionType;
 import io.github.samarthshubham.tutor.common.api.NotFoundException;
 import io.github.samarthshubham.tutor.identity.api.*;
@@ -23,6 +24,7 @@ class SubmitServiceTest {
     var attempts = mock(AttemptRepository.class);
     var sessions = mock(PracticeSessionRepository.class);
     var events = mock(ApplicationEventPublisher.class);
+    var rateLimiter = mock(AiRateLimiter.class);
     var service =
         new SubmitService(
             sessions,
@@ -31,11 +33,12 @@ class SubmitServiceTest {
             mock(EntityManager.class),
             events,
             Clock.systemUTC(),
-            new SessionViewMapper(mock(RelationshipQuery.class)));
+            new SessionViewMapper(mock(RelationshipQuery.class)),
+            rateLimiter);
     var user = new CurrentUser(UUID.randomUUID(), "student", Role.STUDENT, UUID.randomUUID());
     assertThatThrownBy(() -> service.submit(user, UUID.randomUUID(), "an answer", null))
         .isInstanceOf(NotFoundException.class);
-    verifyNoInteractions(sessions, events);
+    verifyNoInteractions(sessions, events, rateLimiter);
   }
 
   @Test
@@ -60,6 +63,7 @@ class SubmitServiceTest {
     when(sessions.lockSession(session.getId())).thenReturn(Optional.of(session));
     when(sessions.entries(List.of(session.getId())))
         .thenReturn(List.of(new SessionEntry(session.getId(), 1, question, attempt)));
+    var rateLimiter = mock(AiRateLimiter.class);
     var service =
         new SubmitService(
             sessions,
@@ -68,10 +72,12 @@ class SubmitServiceTest {
             entities,
             events,
             Clock.fixed(now, ZoneOffset.UTC),
-            new SessionViewMapper(mock(RelationshipQuery.class)));
+            new SessionViewMapper(mock(RelationshipQuery.class)),
+            rateLimiter);
 
     var submitted = service.submit(user, attempt.getId(), null, 1);
 
+    verifyNoInteractions(rateLimiter);
     assertThat(submitted.status()).isEqualTo(AttemptStatus.GRADED);
     assertThat(submitted.selectedOption()).isEqualTo(1);
     assertThat(submitted.submittedAt()).isEqualTo(now);

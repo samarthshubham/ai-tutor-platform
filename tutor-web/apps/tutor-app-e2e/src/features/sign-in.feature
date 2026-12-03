@@ -12,7 +12,7 @@ Feature: Sign in and the role-based shell
 
     Examples:
       | username | name         | role    | route        | items |
-      | admin1   | Ada Admin    | Admin   | /admin/users | Users, Lesson review, Courses |
+      | admin1   | Ada Admin    | Admin   | /admin/users | Users, Lesson review, Courses, AI usage |
       | teacher1 | Tara Teacher | Teacher | /courses     | Courses, Question bank, Class progress |
       | tutor1   | Uma Tutor    | Tutor   | /students    | My students, Question bank |
       | student1 | Sam Student  | Student | /courses     | My courses, Practice, Progress, Tutor chat |

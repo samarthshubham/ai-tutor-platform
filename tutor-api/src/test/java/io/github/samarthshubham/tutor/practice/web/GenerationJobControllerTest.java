@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.CurrentUserProvider;
 import io.github.samarthshubham.tutor.identity.api.Role;
@@ -29,6 +30,7 @@ class GenerationJobControllerTest {
   private static final String PATH = "/api/question-generation-jobs";
   private static final UUID ID = UUID.randomUUID();
 
+  @MockitoBean AiRateLimiter rateLimiter;
   @Autowired MockMvc mvc;
   @Autowired CurrentUserProvider currentUserProvider;
   @MockitoBean GenerationJobService jobs;

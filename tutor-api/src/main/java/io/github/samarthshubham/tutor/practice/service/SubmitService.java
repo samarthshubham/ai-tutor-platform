@@ -1,5 +1,6 @@
 package io.github.samarthshubham.tutor.practice.service;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.ai.api.GradingRequest;
 import io.github.samarthshubham.tutor.ai.api.GradingResult;
 import io.github.samarthshubham.tutor.ai.api.QuestionType;
@@ -39,6 +40,7 @@ public class SubmitService {
   private final ApplicationEventPublisher events;
   private final Clock clock;
   private final SessionViewMapper mapper;
+  private final AiRateLimiter rateLimiter;
 
   public SubmitService(
       PracticeSessionRepository sessions,
@@ -47,7 +49,9 @@ public class SubmitService {
       EntityManager entities,
       ApplicationEventPublisher events,
       Clock clock,
-      SessionViewMapper mapper) {
+      SessionViewMapper mapper,
+      AiRateLimiter rateLimiter) {
+    this.rateLimiter = rateLimiter;
     this.sessions = sessions;
     this.attempts = attempts;
     this.visibility = visibility;
@@ -65,6 +69,10 @@ public class SubmitService {
     var session = lock(sessionId);
     var entries = lockedEntries(sessionId);
     var entry = entry(entries, attemptId);
+    if (entry.attempt().getStatus() == AttemptStatus.DRAFT
+        && entry.question().getType() != QuestionType.MCQ) {
+      rateLimiter.check(user.id());
+    }
     submit(entry, text, option);
     updateStatus(session, entries, clock.instant());
     return mapper.attempt(entry.attempt(), false);

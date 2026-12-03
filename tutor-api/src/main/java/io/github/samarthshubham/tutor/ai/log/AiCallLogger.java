@@ -203,6 +203,7 @@ public class AiCallLogger {
             model.provider())
         .increment();
     Timer.builder("tutor.ai.latency")
+        .publishPercentileHistogram()
         .tag("feature", feature.name())
         .register(meterRegistry)
         .record(Duration.ofMillis(latencyMs));

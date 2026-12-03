@@ -1,0 +1,56 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Tutor AI
+    folder: Tutor
+    interval: 1m
+    rules:
+      - uid: tutor-ai-failure-rate
+        title: AI failure rate above 20%
+        condition: B
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 600
+              to: 0
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                ((sum(increase(tutor_ai_calls_total{outcome!="OK"}[10m])) or vector(0))
+                / clamp_min(sum(increase(tutor_ai_calls_total[10m])) or vector(0), 1) > bool 0.20)
+                * ((sum(increase(tutor_ai_calls_total[10m])) or vector(0)) >= bool 5)
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0.5]
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    type: last
+                    params: []
+                  type: query
+        for: 0s
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: More than 20% of AI calls failed in 10 minutes with at least five calls.
+          __dashboardUid__: tutor-ai-usage
+          __panelId__: "2"

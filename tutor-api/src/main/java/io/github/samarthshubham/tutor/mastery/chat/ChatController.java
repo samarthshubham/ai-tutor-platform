@@ -1,5 +1,6 @@
 package io.github.samarthshubham.tutor.mastery.chat;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.ai.api.ChatChunk;
 import io.github.samarthshubham.tutor.ai.api.ChatMessage;
 import io.github.samarthshubham.tutor.common.api.AiUnavailableException;
@@ -38,8 +39,10 @@ class ChatController {
   private static final String UNAVAILABLE = "The tutor is not available right now";
 
   private final ChatService chat;
+  private final AiRateLimiter rateLimiter;
 
-  ChatController(ChatService chat) {
+  ChatController(ChatService chat, AiRateLimiter rateLimiter) {
+    this.rateLimiter = rateLimiter;
     this.chat = chat;
   }
 
@@ -62,6 +65,7 @@ class ChatController {
   @PostMapping("/{id}/messages")
   public DeferredResult<SseEmitter> reply(
       CurrentUser user, @PathVariable UUID id, @RequestBody @Valid SendMessage request) {
+    rateLimiter.check(user.id());
     var chunks = chat.reply(user, id, request.text());
     var emitter = new SseEmitter(TIMEOUT_MS);
     var result = new DeferredResult<SseEmitter>(TIMEOUT_MS);

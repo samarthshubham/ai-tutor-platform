@@ -123,7 +123,10 @@ check_grafana() {
     jq -e '.type == "prometheus"' >/dev/null || fail "Grafana has no Prometheus datasource"
   curl -fsS -u "$GRAFANA_AUTH" http://localhost:3100/api/datasources/uid/prometheus/health |
     jq -e '.status == "OK"' >/dev/null || fail "Grafana cannot reach Prometheus"
-  ok "Grafana on 3100 with a working Prometheus datasource"
+  curl -fsS -u "$GRAFANA_AUTH" http://localhost:3100/api/dashboards/uid/tutor-ai-usage |
+    jq -e '.dashboard.title == "AI usage" and (.dashboard.panels | length > 0)' >/dev/null ||
+    fail "Grafana has not loaded the AI usage dashboard"
+  ok "Grafana on 3100 with a working Prometheus datasource and the AI usage dashboard"
 }
 
 check_lifecycle() {
