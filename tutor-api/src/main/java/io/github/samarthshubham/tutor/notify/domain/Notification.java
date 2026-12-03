@@ -29,6 +29,14 @@ public class Notification {
     return id;
   }
 
+  public UUID getUserId() {
+    return userId;
+  }
+
+  public void markEmailed(Instant now) {
+    emailedAt = now;
+  }
+
   public NotificationType getType() {
     return type;
   }

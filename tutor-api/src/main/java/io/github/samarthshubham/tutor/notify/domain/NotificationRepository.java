@@ -1,6 +1,8 @@
 package io.github.samarthshubham.tutor.notify.domain;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,7 +43,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
           on conflict (user_id, dedupe_key) do nothing
           """,
       nativeQuery = true)
-  void insert(
+  int insert(
       UUID id,
       UUID userId,
       String type,
@@ -50,4 +52,27 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
       String link,
       String dedupeKey,
       Instant now);
+
+  @Query(
+      value =
+          """
+          select * from notification
+          where id = :id and emailed_at is null
+          for no key update skip locked
+          """,
+      nativeQuery = true)
+  Optional<Notification> lockPendingEmail(UUID id);
+
+  @Query(
+      value =
+          """
+          select n.id from notification n
+          left join notification_preference p on p.user_id = n.user_id
+          where n.emailed_at is null and n.created_at > :cutoff
+            and coalesce(p.email_enabled, true)
+            and not coalesce(jsonb_exists(p.muted_types, n.type), false)
+          order by n.created_at
+          """,
+      nativeQuery = true)
+  List<UUID> pendingEmailIds(Instant cutoff);
 }

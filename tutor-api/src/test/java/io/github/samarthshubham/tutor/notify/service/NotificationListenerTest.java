@@ -26,6 +26,7 @@ class NotificationListenerTest {
   private final RecipientResolver recipients = mock(RecipientResolver.class);
   private final NotificationTemplates templates = mock(NotificationTemplates.class);
   private final NotificationDelivery delivery = mock(NotificationDelivery.class);
+  private final EmailNotifier email = mock(EmailNotifier.class);
   private final UUID session = UUID.randomUUID();
   private final UUID student = UUID.randomUUID();
   private final UUID course = UUID.randomUUID();
@@ -33,7 +34,7 @@ class NotificationListenerTest {
   @Test
   void defersResolutionAndIgnoresAutomaticAndModelAttemptGrades() {
     var pending = new ArrayDeque<Runnable>();
-    var listener = new NotificationListener(pending::add, recipients, templates, delivery);
+    var listener = new NotificationListener(pending::add, recipients, templates, delivery, email);
     UUID attempt = UUID.randomUUID();
     UUID topic = UUID.randomUUID();
     var rated = new AttemptGraded(attempt, session, student, topic, BigDecimal.TEN, "HUMAN");
@@ -60,7 +61,7 @@ class NotificationListenerTest {
     doThrow(IllegalStateException.class)
         .when(delivery)
         .send(PRACTICE_ASSIGNED, session, Map.of(student, text));
-    var worker = new NotificationListener(Runnable::run, recipients, templates, delivery);
+    var worker = new NotificationListener(Runnable::run, recipients, templates, delivery, email);
     var rejected =
         new NotificationListener(
             task -> {
@@ -68,7 +69,8 @@ class NotificationListenerTest {
             },
             recipients,
             templates,
-            delivery);
+            delivery,
+            email);
 
     assertThatCode(() -> worker.practiceAssigned(input)).doesNotThrowAnyException();
     assertThatCode(() -> rejected.practiceAssigned(input)).doesNotThrowAnyException();
@@ -81,7 +83,8 @@ class NotificationListenerTest {
     var text = new NotificationTemplates.Text("Result", "Your grade", "/practice/" + session);
     when(templates.sessionGraded(event, "You")).thenReturn(text);
 
-    new NotificationListener(Runnable::run, recipients, templates, delivery).sessionGraded(event);
+    new NotificationListener(Runnable::run, recipients, templates, delivery, email)
+        .sessionGraded(event);
 
     verify(delivery).send(SESSION_GRADED, session, Map.of(student, text));
     verify(templates, never()).studentName(student);
