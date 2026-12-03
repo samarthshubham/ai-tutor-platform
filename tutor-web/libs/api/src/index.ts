@@ -20,3 +20,5 @@ export * from './lib/practice';
 export * from './lib/practice-api';
 export * from './lib/progress';
 export * from './lib/progress-api';
+export * from './lib/chat';
+export * from './lib/chat-api';

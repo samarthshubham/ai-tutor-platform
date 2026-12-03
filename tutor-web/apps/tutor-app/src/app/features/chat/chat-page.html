@@ -1,0 +1,116 @@
+<tp-page-header title="Tutor chat" />
+<div class="chat">
+  <aside class="conversations">
+    @if (courses.isLoading()) {
+    <tp-loading label="Loading courses…" />
+    } @else if (error(courses); as failure) {
+    <tp-error-banner [error]="failure" (retry)="courses.reload()" />
+    } @else if (courses.hasValue()) { @if (courses.value().length === 0) {
+    <tp-empty-state
+      title="No enrolled courses"
+      message="Enroll in a course to start a conversation."
+    />
+    } @else {
+    <button
+      matButton="filled"
+      type="button"
+      [disabled]="mutation.busy()"
+      (click)="newConversation()"
+    >
+      New conversation
+    </button>
+    @if (choosingCourse()) {
+    <form
+      class="new-conversation"
+      (submit)="$event.preventDefault(); create(courseId.value)"
+    >
+      <mat-form-field>
+        <mat-label>Course</mat-label>
+        <mat-select [formControl]="courseId">
+          @for (course of courses.value(); track course.id) {
+          <mat-option [value]="course.id">{{ course.title }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button
+        matButton="filled"
+        type="submit"
+        [disabled]="!courseId.value || mutation.busy()"
+      >
+        Start
+      </button>
+      <button
+        matButton
+        type="button"
+        [disabled]="mutation.busy()"
+        (click)="choosingCourse.set(false)"
+      >
+        Cancel
+      </button>
+    </form>
+    } } } @if (mutation.error(); as failure) {
+    <tp-error-banner [error]="failure" (retry)="mutation.retry()" />
+    } @if (error(conversations); as failure) {
+    <tp-error-banner [error]="failure" (retry)="conversations.reload()" />
+    } @else if (conversations.hasValue()) { @if (conversations.value().length
+    === 0) {
+    <tp-empty-state
+      title="No conversations yet"
+      message="New conversations appear here."
+    />
+    } @else {
+    <nav aria-label="Conversations">
+      <ul>
+        @for (conversation of conversations.value(); track conversation.id) {
+        <li>
+          <a
+            matButton
+            [routerLink]="['/chat', conversation.id]"
+            routerLinkActive="selected"
+            ariaCurrentWhenActive="page"
+            >{{ conversation.title }}</a
+          >
+          <button
+            matButton
+            type="button"
+            [attr.aria-label]="'Delete ' + conversation.title"
+            [disabled]="mutation.busy() || (conversationId() === conversation.id && thread()?.streaming())"
+            (click)="confirmDelete(conversation.id)"
+          >
+            Delete
+          </button>
+        </li>
+        }
+      </ul>
+    </nav>
+    } } @else if (conversations.isLoading()) {
+    <tp-loading label="Loading conversations…" />
+    }
+  </aside>
+  <section class="thread" aria-label="Conversation">
+    @if (conversationId(); as id) { @for (conversation of [id]; track
+    conversation) {
+    <tp-chat-thread
+      [conversationId]="conversation"
+      [disabled]="mutation.busy()"
+      (activity)="conversations.reload()"
+    />
+    } } @else {
+    <tp-empty-state
+      title="Open a conversation"
+      message="Start a new conversation or pick one from the list."
+    />
+    }
+  </section>
+</div>
+
+<ng-template #deleteDialog>
+  <h2 mat-dialog-title>Delete conversation?</h2>
+  <mat-dialog-content
+    >This deletes the conversation and its messages.</mat-dialog-content
+  >
+  <mat-dialog-actions align="end">
+    <button matButton [mat-dialog-close]="false">Cancel</button>
+    <button matButton="filled" [mat-dialog-close]="true">Delete</button>
+  </mat-dialog-actions>
+</ng-template>

@@ -29,7 +29,16 @@ export class SseClient {
           });
           if (!response.ok) {
             const body: unknown = await response.json().catch(() => null);
-            subscriber.error(toApiError(response.status, body));
+            const error = toApiError(response.status, body);
+            const retryAfter = response.headers.get('Retry-After');
+            if (
+              response.status === 429 &&
+              retryAfter &&
+              /^\d+$/.test(retryAfter)
+            ) {
+              error.retryAfterSeconds = Number(retryAfter);
+            }
+            subscriber.error(error);
             return;
           }
           if (response.body) {

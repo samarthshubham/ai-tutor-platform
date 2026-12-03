@@ -111,7 +111,7 @@ All methods throw `common.api.AiUnavailableException` when the model times out o
 - It looks at the system prompt for a marker line `feature: <AiFeature>` (every prompt template starts with one) and answers with a canned, valid response for that feature.
 - `QUESTION_GEN`: returns the requested number of questions of the requested type as JSON, citing the first chunk id found in the prompt.
 - `GRADING`: scores by answer length (0 words 0, under 20 words 50, otherwise 80) and returns one comment per rubric criterion.
-- `CHAT`: streams "This is a practice reply about: <first 8 words of the question>" in three tokens.
+- `CHAT`: streams a canned hint. A message in the form `Search my lessons for: <query>` requests the course search tool first, letting the demo verify links to indexed lessons.
 - Tests can override the next reply through `FakeChatModel.enqueue(String)` and force a timeout with `FakeChatModel.failNext(RuntimeException)`.
 
 `FakeEmbeddingModel` returns a 768-dimension unit vector derived from a hash of the lower-cased words, so the same text always gets the same vector and texts sharing words are closer.
