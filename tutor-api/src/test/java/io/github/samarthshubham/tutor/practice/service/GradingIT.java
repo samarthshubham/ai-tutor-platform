@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.ai.fake.FakeChatModel;
 import io.github.samarthshubham.tutor.practice.api.*;
 import io.github.samarthshubham.tutor.support.TestJwt;
@@ -24,6 +25,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 class GradingIT extends GradingScenario {
   @Autowired GradingListener listener;
   @Autowired FakeChatModel model;
+  @Autowired AiRateLimiter rateLimiter;
   @Autowired Grades grades;
 
   @TestConfiguration
@@ -105,6 +107,22 @@ class GradingIT extends GradingScenario {
                 "select prompt_version,model from grade where attempt_id=?::uuid", written))
         .containsEntry("prompt_version", "grading.v1")
         .containsEntry("model", "fake");
+  }
+
+  @Test
+  void sessionSubmitRejectsWrittenDraftsOverQuotaWithoutSubmittingAnyAttempt() throws Exception {
+    UUID userId = UUID.fromString(studentId);
+    for (int request = 0; request < 20; request++) {
+      rateLimiter.check(userId);
+    }
+
+    request(student, post("/api/practice-sessions/" + session + "/submit"), null)
+        .andExpect(status().isTooManyRequests())
+        .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
+        .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+    request(student, get(path(mcq)), null).andExpect(jsonPath("$.status").value("DRAFT"));
+    request(student, get(path(written)), null).andExpect(jsonPath("$.status").value("DRAFT"));
+    assertLogs("OK", 0);
   }
 
   @Test

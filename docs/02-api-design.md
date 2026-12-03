@@ -363,9 +363,13 @@ account returns `404`.
 [ { "feature": "QUESTION_GEN", "calls": 12, "failures": 1, "promptTokens": 18230, "completionTokens": 6110, "p50LatencyMs": 21400, "p95LatencyMs": 38900 } ]
 ```
 
-AI features: `PING`, `INDEXING`, `SEARCH`, `QUESTION_GEN`, `GRADING`, `CHAT`.
+AI features: `PING`, `INDEXING`, `SEARCH`, `QUESTION_GEN`, `GRADING`, `CHAT`, `CHAT_GUARD`.
 
-**Rate limit (E9-S2):** endpoints that start model work (`/question-generation-jobs`, `/attempts/{id}/submit` for written answers, `/chat/**/messages`, `/content-search`, `/ai/ping`) allow 20 calls per user per minute by default (`tutor.ai.rate-limit.per-minute`). Over the limit is `429 RATE_LIMITED`.
+Usage bounds are inclusive ISO 8601 instants. By default the range ends now and starts seven days before the end. Only features with calls in the range appear. A failure is any outcome other than `OK`. Missing token counts contribute zero, and latency percentiles are rounded to whole milliseconds.
+
+The calls endpoint uses the standard pagination envelope and sorts newest first. The optional outcome filter accepts `OK`, `INVALID_OUTPUT`, `TIMEOUT`, and `ERROR`. Each row contains `id`, `feature`, `promptVersion`, `provider`, `model`, `userId`, `promptTokens`, `completionTokens`, `latencyMs`, `outcome`, `error`, and `createdAt`. The prompt version, user ID, token counts, and error may be null. Error rows expose an outcome or exception class.
+
+**Rate limit (E9-S2):** endpoints that start model work (`/question-generation-jobs`, `/attempts/{id}/submit` for written answers, `/practice-sessions/{id}/submit` when at least one written draft will be submitted, `/chat/**/messages`, `/content-search`, `/ai/ping`) allow 20 requests per user per minute by default (`tutor.ai.rate-limit.per-minute`). Over the limit is `429 RATE_LIMITED` with a `Retry-After` header in seconds.
 
 ## 12. OpenAPI
 

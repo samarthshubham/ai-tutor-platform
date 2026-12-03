@@ -38,6 +38,8 @@ tutor:
     allowed-origins:
       - http://localhost:4310
   ai:
+    rate-limit:
+      per-minute: 20
     ollama:
       chat-model: llama3.2:3b
     cloud:

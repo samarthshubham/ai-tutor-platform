@@ -22,3 +22,5 @@ export * from './lib/progress';
 export * from './lib/progress-api';
 export * from './lib/chat';
 export * from './lib/chat-api';
+export * from './lib/ai-ops';
+export * from './lib/ai-ops-api';

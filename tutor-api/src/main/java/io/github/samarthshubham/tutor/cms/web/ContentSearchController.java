@@ -1,5 +1,6 @@
 package io.github.samarthshubham.tutor.cms.web;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.ai.api.ContentChunk;
 import io.github.samarthshubham.tutor.ai.api.ContentSearch;
 import io.github.samarthshubham.tutor.ai.api.SearchQuery;
@@ -26,10 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContentSearchController {
 
   private final CourseAccess access;
+  private final AiRateLimiter rateLimiter;
   private final ContentSearch search;
   private final LessonQuery lessons;
 
-  public ContentSearchController(CourseAccess access, ContentSearch search, LessonQuery lessons) {
+  public ContentSearchController(
+      CourseAccess access, ContentSearch search, LessonQuery lessons, AiRateLimiter rateLimiter) {
+    this.rateLimiter = rateLimiter;
     this.access = access;
     this.search = search;
     this.lessons = lessons;
@@ -41,6 +45,7 @@ public class ContentSearchController {
   public List<ContentChunk> search(
       CurrentUser user, @Valid @RequestBody ContentSearchRequest request) {
     access.requireCourseAccess(user, request.courseId());
+    rateLimiter.check(user.id());
     var query =
         new SearchQuery(
             request.query(),

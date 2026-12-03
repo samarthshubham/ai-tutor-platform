@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.ai.api.ChatChunk;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.CurrentUserProvider;
@@ -37,6 +38,7 @@ import reactor.core.publisher.Flux;
 @WebSliceTest(ChatController.class)
 class ChatControllerTest {
   private static final String CONVERSATIONS = "/api/chat/conversations";
+  @MockitoBean AiRateLimiter rateLimiter;
   @Autowired MockMvc mvc;
   @Autowired CurrentUserProvider currentUser;
   @MockitoBean ChatService chat;

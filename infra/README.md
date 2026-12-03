@@ -68,3 +68,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://localhost:9190/api/me
 ## Prometheus and tutor-api on WSL
 
 Prometheus reaches tutor-api through `host.docker.internal`. With Docker Desktop on WSL that forward only works when the JVM listens on IPv4, so `./mvnw spring-boot:run` starts tutor-api with `-Djava.net.preferIPv4Stack=true` (set in `tutor-api/pom.xml`). A packaged jar needs `java -Djava.net.preferIPv4Stack=true -jar ...`. The target shows `down` in Prometheus while tutor-api is not running.
+
+## AI usage dashboard
+
+Sign in to Grafana and open **Tutor → AI usage**. The charts use the tutor API's Prometheus counters and latency histogram. Make a few calls and allow time for two scrapes to see rates. Chat tool and token charts require calls that use those features. The **AI failure rate above 20%** rule evaluates the most recent ten minutes and fires only when that interval has at least five calls. The dashboard and rule are provisioned when Grafana starts.

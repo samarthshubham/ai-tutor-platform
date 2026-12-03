@@ -1,5 +1,6 @@
 package io.github.samarthshubham.tutor.practice.web;
 
+import io.github.samarthshubham.tutor.ai.api.AiRateLimiter;
 import io.github.samarthshubham.tutor.ai.api.QuestionType;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.practice.service.GenerationJobService;
@@ -35,8 +36,10 @@ public class GenerationJobController {
       @Min(1) @Max(10) int count) {}
 
   private final GenerationJobService service;
+  private final AiRateLimiter rateLimiter;
 
-  public GenerationJobController(GenerationJobService service) {
+  public GenerationJobController(GenerationJobService service, AiRateLimiter rateLimiter) {
+    this.rateLimiter = rateLimiter;
     this.service = service;
   }
 
@@ -45,6 +48,7 @@ public class GenerationJobController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   @Operation(summary = "Start a question generation job")
   public GenerationJobView start(CurrentUser user, @Valid @RequestBody StartRequest request) {
+    rateLimiter.check(user.id());
     return service.start(
         user,
         request.lessonId(),

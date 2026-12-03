@@ -95,7 +95,7 @@ describe('App shell', () => {
   });
 
   it.each([
-    ['ADMIN', ['Users', 'Lesson review', 'Courses']],
+    ['ADMIN', ['Users', 'Lesson review', 'Courses', 'AI usage']],
     ['TEACHER', ['Courses', 'Question bank', 'Class progress']],
     ['TUTOR', ['My students', 'Question bank']],
     ['STUDENT', ['My courses', 'Practice', 'Progress', 'Tutor chat']],

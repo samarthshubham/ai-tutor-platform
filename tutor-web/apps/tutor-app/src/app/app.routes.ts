@@ -24,6 +24,15 @@ export const appRoutes: Route[] = [
       import('./features/forbidden/forbidden').then((m) => m.Forbidden),
   },
   {
+    path: 'admin/ai-usage',
+    title: 'AI usage · AI Tutor',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () =>
+      import('./features/admin-ai-usage/admin-ai-usage').then(
+        (m) => m.AdminAiUsage,
+      ),
+  },
+  {
     path: 'admin/users',
     title: 'Users · AI Tutor',
     canActivate: [roleGuard('ADMIN')],
