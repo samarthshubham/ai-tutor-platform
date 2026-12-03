@@ -191,4 +191,4 @@ Rules every prompt follows:
 
 ## 8. Evaluation (E9-S1)
 
-`tutor-api/src/test/resources/eval/` holds golden sets: lessons with expected properties of generated questions, and answer/grade pairs with an expected score range. The `eval` Maven profile runs them against a real model (never in CI) and writes `docs/study/eval-results.md` with pass rates per provider.
+`tutor-api/src/test/resources/eval/` holds golden sets for question generation, grading and tutor chat. The opt-in `eval` Maven profile runs the production beans against the configured real provider with an in-memory lesson index and writes `docs/study/eval-results.md`. Ordinary verification uses the deterministic fake provider. See [Evaluating model output](../tutor-api/README.md#evaluating-model-output) for the command and the limits of the checks.

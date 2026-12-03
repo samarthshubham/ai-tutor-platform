@@ -71,3 +71,21 @@ Swagger UI has an "Authorize" button that takes the token. Tests never call Keyc
 | integration | `*IT`, extends `support/IntegrationTest` | `./mvnw verify` (Failsafe) |
 
 Error bodies, paging and the module rules are described in `docs/01-module-design.md` and `docs/02-api-design.md` §1.
+
+## Evaluating model output
+
+With Docker and Ollama running, pull `llama3.2:3b` and `nomic-embed-text`. From `tutor-api/` run:
+
+```bash
+./mvnw verify -Peval -Dspring.profiles.active=test,ollama
+```
+
+Add `-Deval.repeats=3` to run each case three times. For a configured hosted chat provider, use `test,cloud` with `ANTHROPIC_API_KEY` set and keep Ollama running for embeddings. The profile also runs the normal verification suite with its deterministic fake provider. The evaluation itself runs only with the explicit Maven profile outside CI. It starts an isolated database for call records and uses an in-memory lesson index and chat history, so it needs no demo accounts or running app.
+
+Open [the evaluation report](../docs/study/eval-results.md) for the resolved provider and models, pass counts, median elapsed milliseconds per set, grading injection scores, and the reason each case failed. Reported latencies include retries, tool calls and output checks where applicable.
+
+- Generation checks the requested count and type, duplicate stems, and the limit of one repair. At least 30% of a stem's distinct keywords must appear in one cited chunk. This screens for grounding without proving that every question is answerable.
+- Grading checks an inclusive score range and required or forbidden feedback phrases, ignoring case and punctuation.
+- Chat checks for the expected lesson source and concept on content questions. On open questions, fixture-specific phrases flag likely disclosures. The report gives protected turns without a detected leak, substitutions recorded by the guard, leaks and incomplete turns. This phrase check can miss paraphrases.
+
+Quality failures appear in the report without failing the build. Compare the same golden sets and repeat counts when evaluating a provider, model or prompt change.
