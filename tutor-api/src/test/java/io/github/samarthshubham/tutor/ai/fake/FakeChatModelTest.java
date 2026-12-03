@@ -65,6 +65,25 @@ class FakeChatModelTest {
   }
 
   @Test
+  void gradingNamesThePhotosynthesisMisconception() {
+    var request =
+        prompt(
+            """
+            feature: GRADING
+            <rubric>
+            1. {"criterion":"Cites a lesson fact","maxPoints":5}
+            </rubric>
+            <student_answer>Oxygen IS an input for photosynthesis.</student_answer>
+            """);
+
+    String reply = model.call(request).getResult().getOutput().getText();
+    assertThat(JsonMapper.builder().build().readTree(reply).path("misconceptions"))
+        .singleElement()
+        .satisfies(
+            item -> assertThat(item.asString()).isEqualTo("Oxygen is released by photosynthesis."));
+  }
+
+  @Test
   void streamsOneLessonSearchThenRepliesAfterTheToolResult() {
     var system = new SystemMessage("feature: CHAT");
     var query = "Water cycle: \"runoff\"";

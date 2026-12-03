@@ -1,4 +1,4 @@
-@ui
+@ui @area-lessons
 Feature: Author, review and read a lesson
   Scenario: A teacher writes a draft, gets feedback and an enrolled student reads it after publishing
     Given "student1" has registered with the tutor app
