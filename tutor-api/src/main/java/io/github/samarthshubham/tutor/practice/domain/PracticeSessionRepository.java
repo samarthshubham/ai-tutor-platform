@@ -36,11 +36,11 @@ public interface PracticeSessionRepository
 
   @Query(
       """
-      select distinct q.stem from Attempt a join PracticeSession s on s.id = a.sessionId
+      select distinct q from Attempt a join PracticeSession s on s.id = a.sessionId
       join Question q on q.id = a.questionId
       where a.studentId = :studentId and s.courseId = :courseId
         and s.status = IN_PROGRESS and a.status = DRAFT
       order by q.stem
       """)
-  List<String> openQuestionStems(UUID studentId, UUID courseId);
+  List<Question> openQuestions(UUID studentId, UUID courseId);
 }

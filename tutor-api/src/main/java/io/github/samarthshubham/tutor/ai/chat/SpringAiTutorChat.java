@@ -29,6 +29,7 @@ import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.memory.repository.jdbc.JdbcChatMemoryRepository;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.model.tool.ToolCallingManager;
@@ -49,6 +50,7 @@ public class SpringAiTutorChat implements TutorChat {
   private final ContentSearch search;
   private final StudentContextProvider progress;
   private final MeterRegistry metrics;
+  private final AnswerLeakGuard guard;
 
   public SpringAiTutorChat(
       ChatModel model,
@@ -58,7 +60,8 @@ public class SpringAiTutorChat implements TutorChat {
       AiProperties properties,
       ContentSearch search,
       StudentContextProvider progress,
-      MeterRegistry metrics) {
+      MeterRegistry metrics,
+      AnswerLeakGuard guard) {
     this.memory =
         MessageWindowChatMemory.builder()
             .chatMemoryRepository(repository)
@@ -84,6 +87,7 @@ public class SpringAiTutorChat implements TutorChat {
     this.search = search;
     this.progress = progress;
     this.metrics = metrics;
+    this.guard = guard;
   }
 
   @Override
@@ -101,6 +105,7 @@ public class SpringAiTutorChat implements TutorChat {
                       .system(spec -> spec.text(prompt.render(turn)))
                       .user(spec -> spec.text(turn.text()))
                       .tools(tools)
+                      .advisors(new GuardReply(turn, guard))
                       .advisors(spec ->
                           spec.param(ChatMemory.CONVERSATION_ID, turn.conversationId().toString()))
                       .stream()
@@ -133,6 +138,39 @@ public class SpringAiTutorChat implements TutorChat {
         .toList();
   }
 
+  private record GuardReply(ChatTurn turn, AnswerLeakGuard guard) implements StreamAdvisor {
+    @Override
+    public String getName() {
+      return getClass().getSimpleName();
+    }
+
+    @Override
+    public int getOrder() {
+      return DEFAULT_CHAT_MEMORY_PRECEDENCE_ORDER + 1;
+    }
+
+    @Override
+    public Flux<ChatClientResponse> adviseStream(
+        ChatClientRequest request, StreamAdvisorChain chain) {
+      // Frame user messages after the memory advisor stores the original text.
+      List<Message> messages =
+          request.prompt().getInstructions().stream()
+              .map(message ->
+                  message instanceof UserMessage user
+                      ? user.mutate()
+                          .text(
+                              "<student_message>"
+                                  + TutorChatPrompt.escape(user.getText())
+                                  + "</student_message>")
+                          .build()
+                      : message)
+              .toList();
+      var framed =
+          request.mutate().prompt(request.prompt().mutate().messages(messages).build()).build();
+      return guard.apply(chain.nextStream(framed), turn);
+    }
+  }
+
   private record RequireReplyText(Duration timeout) implements StreamAdvisor {
     @Override
     public String getName() {
@@ -142,7 +180,7 @@ public class SpringAiTutorChat implements TutorChat {
     @Override
     public int getOrder() {
       // Reject unusable replies before the memory advisor commits an assistant message.
-      return DEFAULT_CHAT_MEMORY_PRECEDENCE_ORDER + 1;
+      return DEFAULT_CHAT_MEMORY_PRECEDENCE_ORDER + 2;
     }
 
     @Override

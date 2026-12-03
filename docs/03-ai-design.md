@@ -69,7 +69,8 @@ public interface TutorChat {
   Flux<ChatChunk> reply(ChatTurn turn);
   List<ChatMessage> history(UUID conversationId);
 }
-public record ChatTurn(UUID conversationId, UUID studentId, UUID courseId, String text, List<String> openQuestionStems, String courseTitle) {}
+public record ChatTurn(UUID conversationId, UUID studentId, UUID courseId, String text, List<ChatTurn.ProtectedQuestion> openQuestions, String courseTitle) {}
+public record ProtectedQuestion(String stem, String referenceAnswer, QuestionType type) {} // nested in ChatTurn
 public sealed interface ChatChunk {
   record Token(String text) implements ChatChunk {}
   record Done(List<ChatSource> sources) implements ChatChunk {}
@@ -83,7 +84,7 @@ public interface StudentContextProvider {            // implemented by the maste
 public record WeakTopic(String topicName, double mastery) {}
 public record RecentAttempt(String questionStem, String topicName, double score, Instant gradedAt) {}
 
-public enum AiFeature { PING, INDEXING, SEARCH, QUESTION_GEN, GRADING, CHAT }
+public enum AiFeature { PING, INDEXING, SEARCH, QUESTION_GEN, GRADING, CHAT, CHAT_GUARD }
 ```
 
 All methods throw `common.api.AiUnavailableException` when the model times out or cannot be reached, and `ai.api.InvalidModelOutputException` when the output is still invalid after the repair retry.
@@ -127,6 +128,7 @@ Prompt files live in `tutor-api/src/main/resources/prompts/` and are named `<nam
 | `grading.v1.st` | `context, question, referenceAnswer, rubric, answer, format` | E5-S2 |
 | `tutor-chat.v1.st` | `courseTitle, openQuestions` | E7-S1 |
 | `tutor-chat.v2.st` | `courseTitle, openQuestions` | E7-S2 |
+| `tutor-chat.v3.st` | `courseTitle, openQuestions` | E7-S3 |
 
 Rules every prompt follows:
 
@@ -165,17 +167,19 @@ Rules every prompt follows:
 
 ### Tutor chat (E7)
 
-- `ChatClient` with: system prompt `tutor-chat.v2`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
+- `ChatClient` with: system prompt `tutor-chat.v3`, the JDBC chat memory advisor keyed by `conversationId` (last 20 messages), and three tools added in E7-S2. The 20-message model window includes the new user message. The system prompt is separate.
 - Tools (`ai.chat.TutorTools`, bound to the turn's `studentId` and `courseId`; the model cannot pass another student's id):
   - `searchCourseContent(query)` calls `ContentSearch` limited to the course
   - `getMyWeakTopics()` and `getMyRecentAttempts()` call `StudentContextProvider`
 - Guardrails (E7-S3):
   - The system prompt lists the stems of the student's open (unsubmitted) questions and tells the model to give hints, not answers, for them.
   - Input guard: a message over 2,000 characters is rejected before the model is called.
-  - Output guard: when a reply's embedding is at or above 0.9 similar to the reference answer of an open question, the stream is replaced by a hint message.
+  - User messages and retrieved lesson text are escaped inside `<student_message>` and `<lesson_content>` tags. Prompt rules remain outside these blocks. Chat memory keeps the original user text and the guarded tutor reply.
+  - The output guard buffers one sentence at a time. At `tutor.ai.chat.leak-threshold` cosine similarity or higher (default 0.90), it drops the matching sentence and the rest of the reply, emits a generic hint, and increments `tutor.ai.guard.triggered` with `guard=answer_leak`. It also catches the exact correct option paired with a direct answer phrase.
+  - The guard is best effort. It skips similarity checks on sentences under six words and when there are no open questions. Reference answers go only to the local embedding provider. If a guard embedding fails, the unchecked sentence is withheld and the turn reports an error.
 - Answering a content question starts with a search when the model requests it; replies without tools are still streamed. Search returns up to four passages wrapped in `<lesson_content>` tags. Weak topics use mastery percentages and recent attempts include the last five graded stems, topics and scores.
 - Sources in the `Done` chunk are distinct lessons in the order first returned by `searchCourseContent` during the turn. A failed tool returns a generic message to the model so it can continue without that result.
-- The chat turn produces one `CHAT` call-log row across its tool rounds. The `tutor.ai.tool.calls` counter increments on tool invocation, tagged by `tool`.
+- The chat turn produces one `CHAT` call-log row across its tool rounds. The `tutor.ai.tool.calls` counter increments on tool invocation, tagged by `tool`. Guard embedding calls use `CHAT_GUARD` and a successful hint substitution leaves the turn outcome `OK`.
 
 ## 7. Logging and metrics
 

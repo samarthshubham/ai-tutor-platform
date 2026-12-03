@@ -7,5 +7,9 @@ public interface PracticeQuery {
 
   List<TopicGrade> effectiveTopicGrades(UUID studentId, UUID topicId);
 
-  List<String> openQuestionStems(UUID studentId, UUID courseId);
+  List<OpenQuestion> openQuestions(UUID studentId, UUID courseId);
+
+  default List<String> openQuestionStems(UUID studentId, UUID courseId) {
+    return openQuestions(studentId, courseId).stream().map(OpenQuestion::stem).distinct().toList();
+  }
 }

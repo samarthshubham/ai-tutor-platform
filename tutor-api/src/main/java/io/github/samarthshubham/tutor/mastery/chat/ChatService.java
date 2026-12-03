@@ -92,9 +92,14 @@ class ChatService {
                     courses
                         .findCourse(courseId)
                         .orElseThrow(() -> new NotFoundException("Course not found"));
-                var stems = practice.openQuestionStems(user.id(), courseId);
+                var questions =
+                    practice.openQuestions(user.id(), courseId).stream()
+                        .map(question ->
+                            new ChatTurn.ProtectedQuestion(
+                                question.stem(), question.referenceAnswer(), question.type()))
+                        .toList();
                 conversation.startTurn(text, clock.instant());
-                return new ChatTurn(id, user.id(), courseId, text, stems, course.title());
+                return new ChatTurn(id, user.id(), courseId, text, questions, course.title());
               });
           return chat.reply(turn);
         },

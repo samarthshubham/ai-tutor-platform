@@ -67,7 +67,8 @@ class SpringAiTutorChatTest {
             properties,
             mock(ContentSearch.class),
             mock(StudentContextProvider.class),
-            new SimpleMeterRegistry());
+            new SimpleMeterRegistry(),
+            mock(AnswerLeakGuard.class, invocation -> invocation.getArgument(0)));
   }
 
   @Test

@@ -80,7 +80,10 @@ class TutorChatIT extends IntegrationTest {
             model.lastStreamMessages().stream()
                 .filter(m -> m.getMessageType() != MessageType.SYSTEM)
                 .map(Message::getText))
-        .containsExactly(FIRST, "Look at the diagram.", "What should I look for?");
+        .containsExactly(
+            "<student_message>" + FIRST + "</student_message>",
+            "Look at the diagram.",
+            "<student_message>What should I look for?</student_message>");
     call(student, get(CHAT)).andExpect(jsonPath("$[0].title").value(FIRST));
     call(student, get(messages(id)))
         .andExpect(jsonPath("$.length()").value(4))
@@ -182,8 +185,10 @@ class TutorChatIT extends IntegrationTest {
                 .map(Message::getText)
                 .toList())
         .hasSizeLessThanOrEqualTo(20)
-        .doesNotContain(first, "Question 1")
-        .endsWith("Question 11");
+        .doesNotContain(
+            "<student_message>" + first + "</student_message>",
+            "<student_message>Question 1</student_message>")
+        .endsWith("<student_message>Question 11</student_message>");
     call(student, get(messages(conversation))).andExpect(jsonPath("$.length()").value(20));
     call(student, get(CHAT)).andExpect(jsonPath("$[0].title").value("🌿".repeat(60)));
   }

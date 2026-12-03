@@ -74,7 +74,8 @@ class SpringAiTutorChatToolsTest {
             properties,
             search,
             progress,
-            meters);
+            meters,
+            mock(AnswerLeakGuard.class, invocation -> invocation.getArgument(0)));
   }
 
   @Test

@@ -1,10 +1,10 @@
-package io.github.samarthshubham.tutor.ai.generation;
+package io.github.samarthshubham.tutor.ai.embedding;
 
-final class CosineSimilarity {
+public final class CosineSimilarity {
 
   private CosineSimilarity() {}
 
-  static double between(float[] left, float[] right) {
+  public static double between(float[] left, float[] right) {
     if (left.length != right.length) {
       throw new IllegalArgumentException("Embeddings must have the same dimension");
     }
