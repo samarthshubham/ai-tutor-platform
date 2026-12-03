@@ -1,6 +1,7 @@
 package io.github.samarthshubham.tutor.ai.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -10,8 +11,10 @@ import static org.mockito.Mockito.when;
 import io.github.samarthshubham.tutor.ai.api.AiFeature;
 import io.github.samarthshubham.tutor.ai.api.ChatTurn;
 import io.github.samarthshubham.tutor.ai.api.ChatTurn.ProtectedQuestion;
+import io.github.samarthshubham.tutor.ai.api.InvalidModelOutputException;
 import io.github.samarthshubham.tutor.ai.api.QuestionType;
 import io.github.samarthshubham.tutor.ai.log.AiCallLogger;
+import io.github.samarthshubham.tutor.common.api.AiUnavailableException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -84,6 +87,29 @@ class AnswerLeakGuardTest {
     } finally {
       subscriber.dispose();
     }
+  }
+
+  @Test
+  void withholdsAnUncheckedSentenceWhenItsEmbeddingFails() {
+    var failure = new AiUnavailableException("Embedding unavailable");
+    when(embedding.embed(List.of(LEAK))).thenThrow(failure);
+    List<String> received = new ArrayList<>();
+    var reply = texts(Flux.just(response(NEAR_MISS), response(LEAK)), WRITTEN);
+
+    assertThatThrownBy(() -> reply.doOnNext(received::add).blockLast(Duration.ofSeconds(5)))
+        .isSameAs(failure);
+    assertThat(received).containsExactly(NEAR_MISS);
+  }
+
+  @Test
+  void withholdsAnUncheckedSentenceWhenItsEmbeddingIsInvalid() {
+    when(embedding.embed(List.of(LEAK))).thenReturn(List.of(new float[] {0, 0}));
+    List<String> received = new ArrayList<>();
+    var reply = texts(Flux.just(response(LEAK)), WRITTEN);
+
+    assertThatThrownBy(() -> reply.doOnNext(received::add).blockLast(Duration.ofSeconds(5)))
+        .isInstanceOf(InvalidModelOutputException.class);
+    assertThat(received).isEmpty();
   }
 
   @Test
