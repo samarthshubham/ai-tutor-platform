@@ -74,3 +74,15 @@ Unknown paths redirect to the signed-in landing route. The notification bell ope
 ## 5. Streaming
 
 `EventSource` cannot send an `Authorization` header, so `libs/api` has `SseClient`, built on `fetch` and a `ReadableStream` reader. It parses `event:` and `data:` lines, exposes an `Observable`, and aborts the request on unsubscribe.
+
+## 6. Visual design
+
+The roadmap epic E10 (Modern UI) sets one visual design for every role. Its stories' issues hold the design boards. These rules are binding for every page, dialog or menu added or changed from E10-S1 on; pages not yet restyled by E10 are not findings until their story is merged.
+
+- **Theme only.** Colours, type and shape come from the theme (§1 and E10-S1): Material system tokens, Inter, radius 8 chips, 12 controls, 16 cards, 20 dialogs. No hex values, no new font, no one-off shadows in component styles. Light and dark both work.
+- **Shell.** A new top-level page adds a `NavigationItem` with a label and an icon for its roles; it never builds its own top bar or side menu.
+- **Page layout.** `tp-page-header` (title, one-line subtitle, the page's main action on the right), then content in a column of at most 1180 px with 24 px gaps. Content sits in outlined cards; lists of records are cards or a table inside a card, wide tables scroll inside it.
+- **Reuse before building.** Status uses the shared status chip; loading, empty and error use the `libs/ui` states; every dialog uses the shared dialog style (title, body, actions on the right with a text Cancel and one filled main action); confirmations use the shared confirm dialog, never `window.confirm`. A missing shared piece is added to `libs/ui`, not copied into a feature.
+- **Actions.** One filled primary button per page or dialog; destructive actions use the error colour; buttons and fields are 44 px high.
+- **Narrow screens.** Pages work at 390 px wide: side-by-side panels stack, toolbars wrap, tables scroll.
+- **New designs.** A screen with no board yet gets one before it is built, in the same style; the story's issue carries its image and the story's Context names the board.

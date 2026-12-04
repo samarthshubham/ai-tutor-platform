@@ -67,6 +67,7 @@ Project rules, from `CLAUDE.md` and `docs/01-module-design.md`:
 - Markdown and model output are rendered only through the sanitising pipeline.
 - Streams and timers are cleaned up on destroy (an aborted `fetch`, a stopped poll).
 - Colours come from Material system tokens. Controls have accessible names.
+- New or changed pages, dialogs and menus follow `docs/08-design-system.md` §6: no hex colours, fonts or one-off shadows; `tp-page-header` layout; shared status chip, states, dialog style and confirm dialog from `libs/ui` (no `window.confirm`, no copied look-alikes); one filled primary action; a nav item with an icon for a new page; layout holds at 390 px. A page E10 has not restyled yet is not a finding.
 - Route guards and hidden buttons are UX only; access control must also be enforced by the API.
 - Specs updated for changed behaviour.
 
@@ -112,6 +113,7 @@ Reviewed `<base short>..<head short>`.
 - No model call in a transaction; calls logged; output validated: <ok | n/a | …>
 - Prompt rules (feature line, tagged data, versioning): <ok | n/a | …>
 - Frontend: typed clients, three states, sanitised rendering, cleanup: <ok | n/a | …>
+- Visual design (design system §6): <ok | n/a | …>
 - Tests updated with behaviour, no real model in tests: <ok | …>
 
 ### Resolved since last review

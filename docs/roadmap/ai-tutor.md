@@ -118,7 +118,7 @@ One story = one pull request. The pull request names its story in the `Roadmap s
 Every story has the same parts:
 
 - **Goal**: what a user can do afterwards.
-- **Context**: what exists already and where to look.
+- **Context**: what exists already and where to look. A story that adds or changes a screen names its design board here and follows design system §6.
 - **Scope** and **Out of scope**: the boundary, naming the story that owns each excluded part.
 - **Contract**: endpoints, types, events, files. The linked design docs are binding; this part adds what is specific to the story.
 - **Data**: migrations, seed and fixture changes.
@@ -1667,11 +1667,12 @@ Labels: `frontend` · Size: M · Blocked by: E10-S1
 Labels: `frontend` · Size: M · Blocked by: E10-S1
 - **Goal:** loading, empty, error, dialogs and confirmations look the same everywhere.
 - **Context:** `libs/ui` (`tp-loading`, `tp-empty-state`, `tp-error-banner`, `tp-page-header`); boards "Shared states", "Snackbar and leave confirms", "Dialogs · student"; the `window.confirm` calls in `lesson-editor.ts` and `writing-board.ts`.
-- **Scope:** restyle the four `libs/ui` components; one dialog style (title, body, actions) used by every `MatDialog`; snackbar style; a shared confirm dialog replacing the two `window.confirm` calls.
+- **Scope:** restyle the four `libs/ui` components; a shared status chip; one dialog style (title, body, actions) used by every `MatDialog`; snackbar style; a shared confirm dialog replacing the two `window.confirm` calls.
 - **Out of scope:** the content of each feature dialog (owned by the screen stories).
 - **Contract:**
   - `tp-loading` gains a skeleton variant; the spinner variant stays for small areas.
   - `tp-empty-state` gains an optional icon and action.
+  - `tp-status-chip` in `libs/ui` with tones neutral, info, success, warning and error, mapped to theme tokens; every status, level and outcome chip in the app uses it.
   - Confirm dialog: title, message, cancel and a destructive confirm button; returns `boolean`; used by both leave guards with the current messages.
   - Destructive actions use the error colour; Cancel is a text button on the left of the main action.
 - **Data:** n/a

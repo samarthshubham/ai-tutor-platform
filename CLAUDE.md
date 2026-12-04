@@ -80,6 +80,7 @@ docs/          reference docs, diagrams, OpenAPI, ADRs, roadmap and evaluation r
 - Every data page has loading, empty and error states from `libs/ui`.
 - Markdown and model output are rendered only through the sanitising pipeline.
 - Clean up streams and timers on destroy.
+- Every new or changed page, dialog or menu follows the visual design in `docs/08-design-system.md` §6: theme tokens only, `tp-page-header` layout, shared chips, states and dialogs from `libs/ui`, a nav icon for new pages, works at 390 px. A screen with no design board gets one before it is built.
 
 **Everywhere**
 - Reuse before writing: search for an existing class, component or helper first.
