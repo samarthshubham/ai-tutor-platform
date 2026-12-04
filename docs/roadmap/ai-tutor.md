@@ -107,6 +107,7 @@ Sid has no tutor and no parent on purpose: he is the negative case for ownership
 | M7 | E7 Tutor chat | Streaming chat with memory, tools and guardrails |
 | M8 | E8 Notifications | In-app and email notifications |
 | M9 | E9 Quality and docs | Evaluation, AI metrics, journeys, docs, study guide |
+| M10 | E10 Modern UI | One visual system across all roles: theme, shell, dialogs and every screen restyled |
 
 The critical path is M0 to M5. E6, E7 and E8 can then be built in any order. Inside an epic, backend stories come first and the screen story last; the `Blocked by` line of each story is exact.
 
@@ -1603,9 +1604,221 @@ Labels: `documentation` · Size: M · Blocked by: E9-S1, E9-S4
   - [ ] Guides for E5 to E9
   - [ ] Link check
 
+### E10 · Modern UI
+
+Goal: the app looks modern and clean for every role, following one set of design boards (light and dark). Routes, roles, API calls and behaviour stay as they are; each story restyles what exists and names any small behaviour change in its Contract. S1 comes first, then S2 and S3; S4 to S8 can then be built in any order. Each story's issue has a "Design" comment with images of the boards it follows.
+
+#### E10-S1 · Theme and design tokens
+Labels: `frontend` `documentation` · Size: S · Blocked by: none
+- **Goal:** the whole app picks up the new palette, type and shapes from one theme, in light and dark.
+- **Context:** design system §1; board "Design tokens"; `apps/tutor-app/src/_theme-colors.scss` and `styles.scss`.
+- **Scope:** regenerate the Material palettes from the new seeds; Inter as the app font; global component overrides for buttons, cards, chips, form fields, list items, menus and dialogs (radius, height, borders); spacing and radius CSS variables.
+- **Out of scope:** shell layout (E10-S2), shared components (E10-S3), page layouts (E10-S4 to S8), a theme switcher.
+- **Contract:**
+  - Seeds: primary `#4F46E5`, tertiary `#0F766E`, regenerated with `ng generate @angular/material:theme-color`; light and dark through `color-scheme` as today.
+  - Inter (400, 500, 600, 700) loaded once in `index.html`; type scale: display 28/700, title 18/600, body 14/400, label 12/600.
+  - Radius: 8 chips, 12 controls and buttons, 16 cards, 20 dialogs; buttons and fields 44 px high; 1 px outline borders instead of shadows on cards.
+  - Component styles keep using Material system tokens only.
+- **Data:** n/a
+- **Notes:** Contract change: update `docs/08-design-system.md` §1 (seeds, font, shape scale). Use `mat.*-overrides` mixins, not deep selectors.
+- **AC**
+  - [ ] Every screen uses the new colours and Inter with no component-level colour changes
+  - [ ] Light and dark both match the "Design tokens" board
+  - [ ] Text contrast is at least 4.5:1 in both themes for body text and chips
+  - [ ] Focus stays visible on every control
+- **Tests:** existing frontend unit and e2e suites pass unchanged
+- **Demo:** `./dev.sh seed`; sign in as `student1`; switch the OS between light and dark.
+- **Refs:** NFR-A11Y-1
+- **Tasks**
+  - [ ] Palettes and font
+  - [ ] Component overrides
+  - [ ] Design system doc
+
+#### E10-S2 · App shell: icon side menu, top bar with user menu, phone menu
+Labels: `frontend` · Size: M · Blocked by: E10-S1
+- **Goal:** every role gets the same shell: an icon side menu, a top bar with the bell and the signed-in user, and a slide-in menu on phones.
+- **Context:** design system §2; boards "Student · My courses" (top bar), "Menus · user and notifications", "Phone · side menu"; `app.html`, `app.scss`, `navigation.ts`, `notification-bell`.
+- **Scope:** side menu with brand mark and icons; top bar with breadcrumb, bell and user button; user menu; notification menu restyle; phone layout under 768 px.
+- **Out of scope:** page content (E10-S4 to S8), new menu items.
+- **Contract:**
+  - `NavigationItem` gains `icon` (a Material Symbol name); items per role are unchanged.
+  - Active item: primary-container pill; `aria-current="page"` kept.
+  - The user button shows avatar initials, display name and role and opens a menu: name and role, "Notification settings" (links to `/notifications`), "Sign out". Esc and a click outside close it and return focus.
+  - Notification menu keeps its five newest, unread dots and "See all".
+  - Under 768 px the side menu opens from a menu button over a scrim and closes on navigation or Esc.
+- **Data:** n/a
+- **Notes:** Contract change: update `docs/08-design-system.md` §2 (icons, user menu items).
+- **AC**
+  - [ ] All five demo users see their own menu items with icons and the current page highlighted
+  - [ ] The top bar shows the signed-in user's name and role; the user menu opens notification settings and signs out
+  - [ ] On a 390 px wide window the side menu opens and closes from the menu button
+  - [ ] Light and dark match the boards
+  - [ ] Keyboard only: every item is reachable and focus returns to the trigger when a menu closes
+- **Tests:** frontend unit specs for `navigationFor` icons, the user menu and the phone menu toggle; existing e2e suites pass
+- **Demo:** `./dev.sh seed`; sign in as `student1`, then `admin1`; narrow the window.
+- **Refs:** NFR-A11Y-1
+- **Tasks**
+  - [ ] Icons in navigation
+  - [ ] Top bar and user menu
+  - [ ] Phone side menu
+  - [ ] Design system doc
+
+#### E10-S3 · Shared states, dialog style, snackbar and leave confirms
+Labels: `frontend` · Size: M · Blocked by: E10-S1
+- **Goal:** loading, empty, error, dialogs and confirmations look the same everywhere.
+- **Context:** `libs/ui` (`tp-loading`, `tp-empty-state`, `tp-error-banner`, `tp-page-header`); boards "Shared states", "Snackbar and leave confirms", "Dialogs · student"; the `window.confirm` calls in `lesson-editor.ts` and `writing-board.ts`.
+- **Scope:** restyle the four `libs/ui` components; one dialog style (title, body, actions) used by every `MatDialog`; snackbar style; a shared confirm dialog replacing the two `window.confirm` calls.
+- **Out of scope:** the content of each feature dialog (owned by the screen stories).
+- **Contract:**
+  - `tp-loading` gains a skeleton variant; the spinner variant stays for small areas.
+  - `tp-empty-state` gains an optional icon and action.
+  - Confirm dialog: title, message, cancel and a destructive confirm button; returns `boolean`; used by both leave guards with the current messages.
+  - Destructive actions use the error colour; Cancel is a text button on the left of the main action.
+- **Data:** n/a
+- **Notes:** keep `role="alert"` and `role="status"` where they are today; e2e that accepted `window.confirm` must accept the new dialog.
+- **AC**
+  - [ ] Every data page shows the restyled loading, empty and error states
+  - [ ] Every dialog in the app uses the shared dialog style
+  - [ ] Leaving the lesson editor or the writing board with unsaved changes shows the app dialog, and both choices work
+  - [ ] The bell's error snackbar matches the board
+- **Tests:** frontend unit specs for the four components, the confirm dialog and both leave guards; e2e updated where it handled `window.confirm`
+- **Demo:** `./dev.sh seed`; sign in as `teacher1`, edit a lesson and leave without saving.
+- **Refs:** NFR-A11Y-1
+- **Tasks**
+  - [ ] Shared states
+  - [ ] Dialog and snackbar style
+  - [ ] Confirm dialog and guards
+
+#### E10-S4 · Student screens
+Labels: `frontend` · Size: L · Blocked by: E10-S2, E10-S3
+- **Goal:** a student's courses, practice, results, progress and tutor chat follow the design.
+- **Context:** boards "Student · My courses", "Student · Practice", "Student · Writing board", "Student · Practice results", "Student · Progress", "Student · Tutor chat", "Dialogs · student"; features `courses`, `practice`, `progress`, `chat`.
+- **Scope:** layout and styling of `/courses` (student view), `/practice`, `/practice/:sessionId`, `/practice/:sessionId/results`, `/progress`, `/chat`, the start-practice and delete-conversation dialogs.
+- **Out of scope:** API changes; staff-only views of the same pages (E10-S5, E10-S6).
+- **Contract:**
+  - Course cards: colour band, initials, mastery bar, next lesson; a "Continue" card for the latest unfinished session when one exists.
+  - Practice list groups stay as today, each row with progress, status chip and action.
+  - Writing board: question rail with state chips, answer panel, save indicator and submit bar as on the board.
+  - Results: score summary, answer and feedback side by side, rubric table.
+  - Progress keeps the line chart and its table alternative; topic bars show the band as text.
+  - Start practice: the mode becomes two option cards ("Choose a topic", "Adaptive") instead of a select.
+  - Chat: bubbles, sources as chips, Stop while streaming.
+- **Data:** n/a
+- **Notes:** values shown come from fields already in the API responses; drop any board detail that would need a new field.
+- **AC**
+  - [ ] Each listed page matches its board in light and dark with the demo data
+  - [ ] Starting practice works with both option cards
+  - [ ] Loading, empty and error states exist on every page
+  - [ ] Keyboard only works on the writing board and in chat
+- **Tests:** frontend unit specs updated for changed templates; existing e2e suites pass
+- **Demo:** `./dev.sh seed`; sign in as `student1`.
+- **Refs:** NFR-A11Y-1, NFR-SEC-3
+- **Tasks**
+  - [ ] Courses and practice list
+  - [ ] Writing board and results
+  - [ ] Progress and chat
+
+#### E10-S5 · Teacher screens
+Labels: `frontend` · Size: L · Blocked by: E10-S2, E10-S3
+- **Goal:** a teacher's courses, lessons, question bank and class progress follow the design.
+- **Context:** boards "Teacher · Course detail", "All · Lesson reader", "Teacher · Lesson editor", "Teacher · Question review", "Teacher · Generate questions", "Teacher · Class progress", "Dialogs · teacher and lesson review", "Dialog · New question"; features `courses`, `lessons`, `questions`, `question-generate`, `progress`.
+- **Scope:** `/courses/:courseId` (staff view), `/lessons/:lessonId`, lesson editor routes, `/questions`, `/questions/generate`, `/class-progress`, `/courses/:courseId/progress`, the question dialog, the inline reject form and the request-changes dialog.
+- **Out of scope:** API changes; admin review list (E10-S7).
+- **Contract:**
+  - Course detail: header with initials, tabs, lessons grouped by topic with status and index chips.
+  - Lesson reader: staff bar with status, index chip and actions; reading column up to 720 px.
+  - Lesson editor: Markdown and preview side by side, "Draft saved" in the top bar.
+  - Question bank cards: chips, reference answer panel, rubric table, Approve/Edit/Reject with the `A` and `R` shortcuts.
+  - Generate: settings form beside job progress steps and the questions as they arrive.
+  - Class progress: summary tiles, topic table with bars, and a "Needs attention" list of the lowest-mastery students.
+  - Question dialog shows the total marks; request-changes shows a character count against the 2000 limit.
+- **Data:** n/a
+- **Notes:** reference answers and rubrics stay staff-only as today.
+- **AC**
+  - [ ] Each listed page and dialog matches its board in light and dark with the demo data
+  - [ ] `A` and `R` still work on the focused question card
+  - [ ] Loading, empty and error states exist on every page
+- **Tests:** frontend unit specs updated for changed templates; existing e2e suites pass
+- **Demo:** `./dev.sh seed`; sign in as `teacher1`.
+- **Refs:** NFR-A11Y-1, NFR-SEC-3
+- **Tasks**
+  - [ ] Course detail and lessons
+  - [ ] Question bank, dialog and generate
+  - [ ] Class progress
+
+#### E10-S6 · Tutor and parent screens
+Labels: `frontend` · Size: M · Blocked by: E10-S2, E10-S3
+- **Goal:** tutors and parents see their students as clear cards and one student's progress at a glance.
+- **Context:** boards "Tutor · My students" (Parent tweak for "My children"), "Tutor · One student", "Dialogs · tutor and admin" (assign practice, override grade); features `students`, `practice`.
+- **Scope:** `/students`, `/students/:studentId`, the assign-practice dialog and the override-grade dialog.
+- **Out of scope:** API changes.
+- **Contract:**
+  - Student cards: avatar, courses, average mastery bar, last practice, weakest topic; a "Needs help" chip when average mastery is below Developing.
+  - Student page: header with "Assign practice" (tutor, teacher), course tabs, topic mastery and a sessions table.
+  - Assign practice: question checklist with topic filter and a live "n selected" count.
+  - Override grade shows the model's score above the fields.
+- **Data:** n/a
+- **AC**
+  - [ ] `tutor1` and `parent1` see their cards and student pages matching the boards in light and dark
+  - [ ] Assigning practice and overriding a grade still work
+  - [ ] Loading, empty and error states exist on every page
+- **Tests:** frontend unit specs updated for changed templates; existing e2e suites pass
+- **Demo:** `./dev.sh seed`; sign in as `tutor1`, then `parent1`.
+- **Refs:** NFR-A11Y-1, NFR-SEC-2
+- **Tasks**
+  - [ ] Student cards
+  - [ ] Student page
+  - [ ] Dialogs
+
+#### E10-S7 · Admin screens
+Labels: `frontend` · Size: M · Blocked by: E10-S2, E10-S3
+- **Goal:** admins manage users, review lessons and read AI usage on clean, scannable pages.
+- **Context:** boards "Admin · Users", "Admin · Lesson review", "Admin · AI usage", "Dialogs · tutor and admin" (links); features `admin-users`, `admin-review`, `admin-ai-usage`.
+- **Scope:** `/admin/users` and the links dialog, `/admin/review`, `/admin/ai-usage`.
+- **Out of scope:** API changes.
+- **Contract:**
+  - Users: search field, role filter as chips, table with avatar, monospace username, role chip, links summary and "Manage links".
+  - Lesson review: one card per lesson with Read, Request changes and Publish.
+  - AI usage: filter bar, usage-by-feature table with failures as chips, recent calls table with outcome chips; numbers right-aligned in tabular figures.
+- **Data:** n/a
+- **AC**
+  - [ ] Each page and the links dialog match their boards in light and dark with the demo data
+  - [ ] Filtering, paging, linking, publishing and requesting changes still work
+  - [ ] Loading, empty and error states exist on every page
+- **Tests:** frontend unit specs updated for changed templates; existing e2e suites pass
+- **Demo:** `./dev.sh seed`; sign in as `admin1`.
+- **Refs:** NFR-A11Y-1
+- **Tasks**
+  - [ ] Users and links
+  - [ ] Lesson review
+  - [ ] AI usage
+
+#### E10-S8 · Notifications and system pages
+Labels: `frontend` · Size: S · Blocked by: E10-S2, E10-S3
+- **Goal:** the notifications page and the system pages match the rest of the app.
+- **Context:** boards "All · Notifications", "Forbidden, home, session check"; features `notifications`, `forbidden`, `home`, and the session check in `app.html`.
+- **Scope:** `/notifications`, `/forbidden`, `/home`, the "Checking your session…" screen and its error.
+- **Out of scope:** API changes; the bell and its menu (E10-S2).
+- **Contract:**
+  - Notifications: inbox and preferences side by side on wide screens, stacked under 960 px (replaces the two tabs); unread items in bold with a dot; type icon per item.
+  - Forbidden: icon, message and "Go to your home page".
+  - Session check: brand mark with the loading line; the error banner keeps its retry.
+- **Data:** n/a
+- **Notes:** Contract change: update `docs/08-design-system.md` §3 for the notifications layout.
+- **AC**
+  - [ ] Each page matches its board in light and dark
+  - [ ] Opening a notification, "Mark all read" and saving preferences still work
+  - [ ] Loading, empty and error states exist on the notifications page
+- **Tests:** frontend unit specs updated for changed templates; e2e `notifications.feature` passes
+- **Demo:** `./dev.sh seed`; sign in as `student1`; open `/notifications` and `/admin/users`.
+- **Refs:** NFR-A11Y-1
+- **Tasks**
+  - [ ] Notifications page
+  - [ ] Forbidden, home and session check
+
 ## 8. GitHub tracking
 
-Each epic is a GitHub issue labelled `epic`, with its stories attached as sub-issues. Milestones M0 to M9 match the epics. Issues are generated from this file by `.github/scripts/create-issues.py`; if they drift, this file wins.
+Each epic is a GitHub issue labelled `epic`, with its stories attached as sub-issues. Milestones M0 to M10 match the epics. Issues are generated from this file by `.github/scripts/create-issues.py`; if they drift, this file wins.
 
 | Epic | Issue | Stories (sub-issues) |
 |---|---|---|
