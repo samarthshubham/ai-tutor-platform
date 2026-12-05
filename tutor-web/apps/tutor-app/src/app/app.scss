@@ -205,6 +205,42 @@ mat-nav-list a + a {
   outline: none;
 }
 
+.session-check {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+
+.session-card {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: min(100%, 440px);
+  min-height: min(590px, 75dvh);
+  padding: var(--tp-space-24);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--tp-radius-card);
+  background: var(--mat-sys-surface);
+
+  .brand-mark {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--tp-radius-card);
+    font-size: 24px;
+  }
+
+  h1 {
+    margin: var(--tp-space-16) 0 var(--tp-space-12);
+    font: var(--mat-sys-title-large);
+  }
+
+  tp-error-banner {
+    width: 100%;
+  }
+}
+
 @media (width < 768px) {
   .top-bar {
     padding-inline: 12px;

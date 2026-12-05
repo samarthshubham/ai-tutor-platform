@@ -142,9 +142,9 @@ describe('App shell', () => {
     const { el } = await render('TEACHER');
 
     expect(el.querySelector('main tp-home')).not.toBeNull();
-    expect(el.querySelector('[data-testid="api-status"]')?.textContent).toBe(
-      'API: UP',
-    );
+    expect(
+      el.querySelector('[data-testid="api-status"]')?.textContent?.trim(),
+    ).toBe('Up');
   });
 
   it('should show the forbidden page for a teacher on /admin/users', async () => {
@@ -169,6 +169,9 @@ describe('App shell', () => {
   it('should show a loading state instead of the shell without a user', async () => {
     const { el } = await render(null, '/');
 
+    expect(
+      el.querySelector('main .brand-mark')?.getAttribute('data-symbol'),
+    ).toBe('school');
     expect(el.querySelector('tp-loading')?.textContent).toContain(
       'Checking your session…',
     );
@@ -183,6 +186,9 @@ describe('App shell', () => {
 
     expect(el.querySelector('[role="alert"]')?.textContent).toContain(
       'API down',
+    );
+    expect(el.querySelector('[role="alert"] button')?.textContent?.trim()).toBe(
+      'Retry',
     );
     expect(el.querySelector('tp-loading')).toBeNull();
   });

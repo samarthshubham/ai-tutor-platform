@@ -57,7 +57,7 @@ The signed-in landing redirect uses the first item for the role:
 | `/class-progress` | T, A | Course picker and class progress | E6-S4 |
 | `/courses/:courseId/progress` | T, A | Class progress for a selected course | E6-S4 |
 | `/chat`, `/chat/:conversationId` | S | Tutor chat | E7-S4 |
-| `/notifications` | all | Inbox and preferences | E8-S3 |
+| `/notifications` | all | Inbox and preferences side by side at 960 px and wider, stacked below 960 px | E8-S3, E10-S8 |
 | `/admin/ai-usage` | A | AI usage table | E9-S2 |
 
 Unknown paths redirect to the signed-in landing route. The notification bell opens the inbox for every role.

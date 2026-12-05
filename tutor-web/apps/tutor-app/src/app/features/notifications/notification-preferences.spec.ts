@@ -38,6 +38,13 @@ describe('NotificationPreferencesPage', () => {
     const response = new Subject<NotificationPreferences>();
     savePreferences.mockReturnValue(response);
     const { fixture, el } = render();
+    expect(el.querySelector('h2')?.textContent).toContain('Preferences');
+    const emailLabel = el
+      .querySelector('[role="switch"]')
+      ?.getAttribute('aria-labelledby');
+    expect(el.querySelector(`#${emailLabel}`)?.textContent?.trim()).toBe(
+      'Email notifications',
+    );
     expect(el.querySelectorAll('mat-checkbox')).toHaveLength(1);
     expect(el.querySelector('mat-checkbox')?.textContent).toContain(
       'Practice graded',
