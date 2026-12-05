@@ -28,6 +28,9 @@ describe('GradeOverrideDialog', () => {
     const fixture = TestBed.createComponent(GradeOverrideDialog);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.description')?.textContent).toContain(
+      'Model score 75',
+    );
     const submit = () =>
       element.querySelector('form')?.dispatchEvent(new Event('submit'));
     const edit = (selector: string, value: string) => {

@@ -13,7 +13,15 @@ describe('AssignPracticeDialog', () => {
       of({
         page: 0,
         totalPages: 1,
-        content: [{ id: 'question', stem: 'Which gas do plants use?' }],
+        content: [
+          {
+            id: 'question',
+            stem: 'Which gas do plants use?',
+            topicId: course.topics[0].id,
+            type: 'MCQ',
+            difficulty: 2,
+          },
+        ],
       }),
     );
     const close = vi.fn();
@@ -65,6 +73,11 @@ describe('AssignPracticeDialog', () => {
       page: 0,
     });
     expect(form.controls.questionIds.value).toEqual(['first']);
+    expect(
+      (view.nativeElement as HTMLElement)
+        .querySelector('p[aria-live="polite"]')
+        ?.textContent?.trim(),
+    ).toBe('1 selected');
     form.controls.courseId.setValue(other.id);
     dialog['changeCourse']();
     expect(form.controls.questionIds.value).toEqual([]);

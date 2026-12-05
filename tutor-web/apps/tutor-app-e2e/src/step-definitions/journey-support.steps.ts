@@ -16,7 +16,6 @@ import {
   photosynthesis,
   request,
   rubric,
-  select,
   startCourse,
   submitWrittenAnswer,
 } from './journey-fixture';
@@ -154,7 +153,9 @@ When(
       .and('contain.text', tutorComment);
     cy.visit('/students');
     cy.contains('main a', 'Sam Student', { timeout: boardTimeout }).click();
-    select('Course', journey.title);
+    cy.contains('[role="tab"]', journey.title, {
+      timeout: boardTimeout,
+    }).click();
     button('Assign practice').click();
     cy.intercept('POST', '**/api/practice-assignments').as('journeyAssign');
     cy.get('mat-dialog-container').within(() => {
@@ -176,7 +177,7 @@ Then("Pat sees Sam's progress and the graded session notification", () => {
   cy.loginAs('parent1');
   cy.visit('/students');
   cy.contains('main a', 'Sam Student', { timeout: boardTimeout }).click();
-  select('Course', journey.title);
+  cy.contains('[role="tab"]', journey.title, { timeout: boardTimeout }).click();
   cy.get('tp-mastery-bars').should('contain.text', photosynthesis);
   cy.then(() => {
     const resultsPath = `/practice/${journey.session?.id}/results`;

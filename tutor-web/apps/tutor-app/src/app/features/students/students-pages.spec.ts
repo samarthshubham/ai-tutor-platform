@@ -103,6 +103,8 @@ describe('StudentList', () => {
     expect(cards).toHaveLength(2);
     expect(cards[0].textContent).toContain('Sam Student');
     expect(cards[0].textContent).toContain('37%');
+    expect(cards[0].textContent).toContain('Needs help');
+    expect(cards[0].textContent).toContain(mastery[0].topicName);
     expect(cards[1].textContent).toContain('No grades yet');
   });
 
@@ -122,7 +124,19 @@ describe('StudentPage', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('h1')?.textContent).toBe(sam.displayName);
-    expect(element.textContent).toContain('A follow-up assignment');
+    expect(
+      element.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+    ).toContain(course.title);
+    expect(
+      element.querySelector('section[aria-label="Topic mastery"]')?.textContent,
+    ).toContain(mastery[0].topicName);
+    const table = element.querySelector(
+      'table[aria-label="Practice sessions"]',
+    );
+    expect(table?.textContent).toContain('A follow-up assignment');
+    expect(
+      table?.querySelector('a[aria-label="View A follow-up assignment"]'),
+    ).not.toBeNull();
     expect(element.textContent).toContain('Assigned');
     expect(element.textContent).not.toContain('Assign practice');
     fixture.componentInstance['assign']();
