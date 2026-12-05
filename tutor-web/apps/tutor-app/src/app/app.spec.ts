@@ -1,11 +1,15 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatSidenav } from '@angular/material/sidenav';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { ApiError, CourseApi, HealthApi, Role, User } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
-import { of } from 'rxjs';
+import { BehaviorSubject, filter, firstValueFrom, of } from 'rxjs';
+import { assert } from 'vitest';
 import { App } from './app';
 import { appRoutes } from './app.routes';
 
@@ -43,10 +47,15 @@ describe('App shell', () => {
     };
   }
 
-  async function render(role: Role | null, url = '/home') {
+  async function render(role: Role | null, url = '/home', compact = false) {
     const auth = authFor(role);
+    const breakpoint = new BehaviorSubject({ matches: compact });
     TestBed.configureTestingModule({
       providers: [
+        {
+          provide: BreakpointObserver,
+          useValue: { observe: () => breakpoint },
+        },
         provideRouter(appRoutes),
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -61,7 +70,12 @@ describe('App shell', () => {
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl(url);
     await fixture.whenStable();
-    return { fixture, auth, el: fixture.nativeElement as HTMLElement };
+    return {
+      fixture,
+      auth,
+      breakpoint,
+      el: fixture.nativeElement as HTMLElement,
+    };
   }
 
   const links = (el: HTMLElement) =>
@@ -71,10 +85,16 @@ describe('App shell', () => {
       ),
     );
 
-  it('should show the top bar with the app name and the user', async () => {
+  it('should show the brand, current page, and signed-in account', async () => {
     const { el } = await render('TEACHER');
 
-    expect(el.querySelector('mat-toolbar')?.textContent).toContain('AI Tutor');
+    expect(el.querySelector('.brand')?.textContent).toContain('AI Tutor');
+    expect(
+      el.querySelector('[aria-label="Breadcrumb"]')?.textContent,
+    ).toContain('Home');
+    expect(el.querySelector('.account-trigger .avatar')?.textContent).toBe(
+      'TT',
+    );
     expect(
       el.querySelector('[data-testid="user-menu"]')?.textContent,
     ).toContain('Tara Teacher');
@@ -89,6 +109,9 @@ describe('App shell', () => {
     const panel = document.querySelector('.mat-mdc-menu-panel');
     expect(panel?.querySelector('[data-testid="user-role"]')?.textContent).toBe(
       'Teacher',
+    );
+    expect(panel?.querySelector('a[mat-menu-item]')?.getAttribute('href')).toBe(
+      '/notifications',
     );
     panel?.querySelector<HTMLButtonElement>('button[mat-menu-item]')?.click();
     expect(auth.logout).toHaveBeenCalled();
@@ -164,17 +187,110 @@ describe('App shell', () => {
     expect(el.querySelector('tp-loading')).toBeNull();
   });
 
-  it('should toggle the side navigation from the menu button', async () => {
-    const { fixture, el } = await render('TEACHER');
+  it('should start closed and toggle the phone side navigation', async () => {
+    const { fixture, el } = await render('TEACHER', '/home', true);
     const toggle = el.querySelector<HTMLButtonElement>(
       'button[aria-label="Toggle navigation"]',
     );
-    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
 
     toggle?.click();
     await fixture.whenStable();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('mat-sidenav')?.classList).toContain(
+      'mat-drawer-over',
+    );
 
+    el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Close navigation"]',
+    )?.click();
+    await fixture.whenStable();
     expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('should close phone side navigation after a route change', async () => {
+    const { fixture, el } = await render('TEACHER', '/home', true);
+    const toggle = el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Toggle navigation"]',
+    );
+    toggle?.click();
+    await fixture.whenStable();
+
+    await TestBed.inject(Router).navigateByUrl('/courses');
+    await fixture.whenStable();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('should return focus to the phone navigation button on Escape', async () => {
+    const { fixture, el } = await render('TEACHER', '/home', true);
+    const toggle = el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Toggle navigation"]',
+    );
+    assert(toggle);
+    const close = el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Close navigation"]',
+    );
+    assert(close);
+
+    toggle.click();
+    await fixture.whenStable();
+    close.focus();
+    close.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        keyCode: 27,
+        bubbles: true,
+      }),
+    );
+    await vi.waitFor(() => {
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(toggle);
+    });
+  });
+
+  it('should keep focus in the page when the desktop drawer closes on resize', async () => {
+    const { fixture, el, breakpoint } = await render('TEACHER');
+    const drawer = fixture.debugElement
+      .query(By.directive(MatSidenav))
+      .injector.get(MatSidenav);
+    const content = el.querySelector('main');
+    assert(content);
+    expect(drawer.opened).toBe(true);
+    content.focus();
+    expect(document.activeElement).toBe(content);
+
+    const closed = firstValueFrom(
+      drawer.openedChange.pipe(filter((open) => !open)),
+    );
+    breakpoint.next({ matches: true });
+    await fixture.whenStable();
+    await closed;
+    expect(drawer.opened).toBe(false);
+    expect(document.activeElement).toBe(content);
+  });
+
+  it('should return focus to the account button on Escape', async () => {
+    const { fixture, el } = await render('TEACHER');
+    const trigger = el.querySelector<HTMLButtonElement>(
+      '[data-testid="user-menu"]',
+    );
+    assert(trigger);
+    trigger.click();
+    await fixture.whenStable();
+    const item = document.querySelector<HTMLElement>('[role="menuitem"]');
+    assert(item);
+    item.focus();
+    item.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        keyCode: 27,
+        bubbles: true,
+      }),
+    );
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    });
   });
 
   it('should offer a skip link to the main content', async () => {

@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,6 +36,7 @@ import { NotificationActions } from './notification-actions';
 @Component({
   selector: 'tp-notification-bell',
   imports: [
+    DatePipe,
     EmptyState,
     Loading,
     MatBadge,
@@ -52,8 +54,57 @@ import { NotificationActions } from './notification-actions';
       display: block;
       padding: 8px 16px;
     }
+    .bell {
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--mat-sys-corner-medium);
+    }
+    .bell-icon {
+      display: inline-flex;
+    }
+    .menu-heading {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 16px 12px;
+      font-weight: 700;
+    }
+    .unread-count {
+      padding-inline: 8px;
+      border-radius: var(--mat-sys-corner-full);
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      font: var(--mat-sys-label-medium);
+    }
+    .notification {
+      display: block;
+      border-block-start: 1px solid var(--mat-sys-outline-variant);
+      padding-block: 8px;
+      white-space: normal;
+    }
+    .notification-row {
+      display: grid;
+      grid-template-columns: 8px 1fr;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .unread-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--mat-sys-corner-full);
+      background: var(--mat-sys-primary);
+    }
     .unread {
       font-weight: 700;
+    }
+    .notification-date {
+      display: block;
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
+    .see-all {
+      border-block-start: 1px solid var(--mat-sys-outline-variant);
+      text-align: center;
+      color: var(--mat-sys-primary);
+      font-weight: 600;
     }
   `,
 })

@@ -1,63 +1,144 @@
 <a class="skip-link" href="#main-content">Skip to main content</a>
 
 @if (auth.user(); as user) {
-<mat-toolbar class="top-bar">
-  <button
-    matIconButton
-    type="button"
-    aria-label="Toggle navigation"
-    aria-controls="side-navigation"
-    [attr.aria-expanded]="navigationOpen()"
-    (click)="toggleNavigation()"
-  >
-    <mat-icon aria-hidden="true">menu</mat-icon>
-  </button>
-  <span class="app-name">AI Tutor</span>
-  <span class="spacer"></span>
-  <tp-notification-bell />
-  <button
-    matButton
-    type="button"
-    class="user-menu-button"
-    data-testid="user-menu"
-    [matMenuTriggerFor]="userMenu"
-  >
-    <mat-icon aria-hidden="true">account_circle</mat-icon>
-    {{ user.displayName }}
-  </button>
-  <mat-menu #userMenu="matMenu">
-    <p class="menu-role" data-testid="user-role">{{ roleLabel() }}</p>
-    <button mat-menu-item type="button" (click)="auth.logout()">
-      Sign out
-    </button>
-  </mat-menu>
-</mat-toolbar>
-
-<mat-sidenav-container class="layout">
+<mat-sidenav-container class="layout" [hasBackdrop]="compact()">
   <mat-sidenav
+    #drawer
     id="side-navigation"
-    mode="side"
-    [opened]="navigationOpen()"
+    [mode]="compact() ? 'over' : 'side'"
+    [opened]="!compact()"
+    (closed)="restoreNavigationFocus()"
     class="side-navigation"
   >
-    <mat-nav-list aria-label="Main navigation">
-      @for (item of navigation(); track item.path) {
-      <a
-        mat-list-item
-        [routerLink]="item.path"
-        routerLinkActive
-        #active="routerLinkActive"
-        [routerLinkActiveOptions]="{ exact: true }"
-        [activated]="active.isActive"
-        [attr.aria-current]="active.isActive ? 'page' : null"
-      >
-        {{ item.label }}
-      </a>
+    <div class="drawer">
+      <div class="brand">
+        <span
+          class="brand-mark material-symbol"
+          data-symbol="school"
+          aria-hidden="true"
+        ></span>
+        <span>AI Tutor</span>
+        @if (compact()) {
+        <button
+          matIconButton
+          type="button"
+          aria-label="Close navigation"
+          (click)="closePhoneNavigation()"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+        }
+      </div>
+      <mat-nav-list aria-label="Main navigation">
+        @for (item of navigation(); track item.path) {
+        <a
+          mat-list-item
+          [routerLink]="item.path"
+          routerLinkActive
+          #active="routerLinkActive"
+          [routerLinkActiveOptions]="{ exact: true }"
+          [activated]="active.isActive"
+          [attr.aria-current]="active.isActive ? 'page' : null"
+          (click)="closePhoneNavigation()"
+        >
+          <span
+            matListItemIcon
+            class="material-symbol"
+            [attr.data-symbol]="item.icon"
+            aria-hidden="true"
+          ></span>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+        }
+      </mat-nav-list>
+      @if (compact()) {
+      <div class="drawer-account">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="identity"
+          ><strong>{{ user.displayName }}</strong
+          ><small>{{ roleLabel() }}</small></span
+        >
+        <button
+          matIconButton
+          type="button"
+          aria-label="Sign out"
+          (click)="auth.logout()"
+        >
+          <mat-icon aria-hidden="true">logout</mat-icon>
+        </button>
+      </div>
       }
-    </mat-nav-list>
+    </div>
   </mat-sidenav>
 
   <mat-sidenav-content>
+    <mat-toolbar class="top-bar">
+      @if (compact()) {
+      <button
+        #toggle
+        matIconButton
+        type="button"
+        aria-label="Toggle navigation"
+        aria-controls="side-navigation"
+        [attr.aria-expanded]="drawer.opened"
+        (click)="togglePhoneNavigation()"
+      >
+        <mat-icon aria-hidden="true">menu</mat-icon>
+      </button>
+      }
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        @if (pageLabel() !== 'Home') {
+        <a routerLink="/home">Home</a>
+        <span aria-hidden="true">/</span>
+        }
+        <strong aria-current="page">{{ pageLabel() }}</strong>
+      </nav>
+      <tp-notification-bell />
+      <button
+        matButton="outlined"
+        type="button"
+        class="user-menu-button"
+        data-testid="user-menu"
+        [attr.aria-label]="user.displayName + ', ' + roleLabel()"
+        [matMenuTriggerFor]="userMenu"
+      >
+        <span class="account-trigger">
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="identity"
+            ><strong>{{ user.displayName }}</strong
+            ><small>{{ roleLabel() }}</small></span
+          >
+          <span class="chevron" aria-hidden="true"></span>
+        </span>
+      </button>
+      <mat-menu
+        #userMenu="matMenu"
+        aria-label="Account"
+        class="shell-menu account-menu"
+        xPosition="before"
+      >
+        <div class="account-heading">
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="identity">
+            <strong>{{ user.displayName }}</strong>
+            <small data-testid="user-role">{{ roleLabel() }}</small>
+          </span>
+        </div>
+        <a mat-menu-item routerLink="/notifications">
+          <mat-icon aria-hidden="true">notifications_none</mat-icon>
+          Notification settings
+        </a>
+        <button
+          mat-menu-item
+          type="button"
+          class="sign-out"
+          (click)="auth.logout()"
+        >
+          <mat-icon aria-hidden="true">logout</mat-icon>
+          Sign out
+        </button>
+      </mat-menu>
+    </mat-toolbar>
     <main id="main-content" class="content" tabindex="-1">
       <router-outlet />
     </main>
