@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { ROLES } from '@tutor-web/api';
+import { Role, ROLES } from '@tutor-web/api';
 import { HOME_ITEM, navigationFor, ROLE_NAVIGATION } from './navigation';
 
 describe('navigationFor', () => {
@@ -24,16 +24,22 @@ describe('navigationFor', () => {
     },
   );
 
-  it('should show a role only its own items', () => {
-    const everything = Object.values(ROLE_NAVIGATION)
-      .flat()
-      .map((item) => item.path.slice(1));
+  it.each([
+    ['ADMIN', ['group', 'fact_check', 'book', 'monitoring']],
+    ['TEACHER', ['book', 'quiz', 'monitoring']],
+    ['TUTOR', ['group', 'quiz']],
+    ['STUDENT', ['book', 'edit', 'bar_chart', 'chat_bubble']],
+    ['PARENT', ['family_restroom']],
+  ] satisfies [Role, string[]][])(
+    'should show the icons for %s in navigation order',
+    (role, icons) => {
+      const everything = Object.values(ROLE_NAVIGATION)
+        .flat()
+        .map((item) => item.path.slice(1));
 
-    expect(
-      navigationFor('PARENT', routes(...everything)).map((item) => item.label),
-    ).toEqual(['My children']);
-    expect(
-      navigationFor('STUDENT', routes(...everything)).map((item) => item.label),
-    ).toEqual(['My courses', 'Practice', 'Progress', 'Tutor chat']);
-  });
+      expect(
+        navigationFor(role, routes(...everything)).map((item) => item.icon),
+      ).toEqual(icons);
+    },
+  );
 });

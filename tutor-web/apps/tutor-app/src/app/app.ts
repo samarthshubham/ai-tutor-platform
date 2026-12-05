@@ -77,10 +77,10 @@ export class App {
     const role = this.auth.role();
     return role === null ? '' : roleLabel(role);
   });
-  private readonly toggleButton = viewChild<
-    unknown,
-    ElementRef<HTMLButtonElement>
-  >('toggle', { read: ElementRef });
+  private readonly toggleButton = viewChild('toggle', {
+    read: ElementRef<HTMLButtonElement>,
+  });
+  private phoneNavigationTrigger?: HTMLButtonElement;
   protected readonly compact = toSignal(
     inject(BreakpointObserver)
       .observe('(width < 768px)')
@@ -128,8 +128,20 @@ export class App {
     if (this.compact()) void this.drawer()?.close();
   }
 
+  protected togglePhoneNavigation(): void {
+    const drawer = this.drawer();
+    if (!drawer) return;
+
+    if (!drawer.opened) {
+      this.phoneNavigationTrigger = this.toggleButton()?.nativeElement;
+    }
+    void drawer.toggle();
+  }
+
   protected restoreNavigationFocus(): void {
-    if (this.compact()) this.toggleButton()?.nativeElement.focus();
+    const trigger = this.phoneNavigationTrigger;
+    this.phoneNavigationTrigger = undefined;
+    if (this.compact() && trigger?.isConnected) trigger.focus();
   }
 
   protected reload(): void {

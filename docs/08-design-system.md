@@ -21,6 +21,8 @@ The shell places the brand and Material Symbols in the side menu. The current it
 
 Below 768 px the side menu opens over a scrim from the navigation button and closes on navigation, Escape or backdrop click. The navigation button receives focus when the menu closes.
 
+When changing a navigation icon in `navigation.ts`, update the Material Symbols `icon_names` list in `tutor-web/apps/tutor-app/src/index.html` so the font includes it.
+
 The signed-in landing redirect uses the first item for the role:
 
 | Role | Items |

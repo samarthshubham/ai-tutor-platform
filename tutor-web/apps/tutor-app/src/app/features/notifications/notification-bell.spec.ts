@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router } from '@angular/router';
 import { Notification, NotificationApi } from '@tutor-web/api';
 import { of, Subject, throwError } from 'rxjs';
+import { assert } from 'vitest';
 import { NotificationActions } from './notification-actions';
 import { NotificationBell } from './notification-bell';
 
@@ -127,6 +128,27 @@ describe('NotificationBell', () => {
     menu?.querySelector<HTMLButtonElement>('button')?.click();
     await fixture.whenStable();
     expect(menu?.textContent).toContain('No notifications');
+  });
+
+  it('returns focus to the bell on Escape', async () => {
+    list.mockReturnValue(of({ content: [] }));
+    const bell = render();
+    bell.click();
+    await fixture.whenStable();
+    const item = document.querySelector<HTMLElement>('[role="menuitem"]');
+    assert(item);
+    item.focus();
+    item.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        keyCode: 27,
+        bubbles: true,
+      }),
+    );
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+      expect(document.activeElement).toBe(bell);
+    });
   });
 
   it('opens a previously read notification without making another write', () => {
