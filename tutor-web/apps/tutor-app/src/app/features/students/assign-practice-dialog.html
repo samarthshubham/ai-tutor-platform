@@ -1,8 +1,16 @@
 <h2 mat-dialog-title>Assign practice to {{ data.studentName }}</h2>
 <form [formGroup]="form" (ngSubmit)="assign()">
   <mat-dialog-content>
-    <div class="stack">
-      <mat-form-field>
+    <p class="description">
+      Choose approved questions. The student will find the assignment under
+      Practice.
+    </p>
+    <mat-form-field class="full-width" appearance="outline">
+      <mat-label>Title</mat-label>
+      <input matInput formControlName="title" maxlength="200" />
+    </mat-form-field>
+    <div class="fields">
+      <mat-form-field appearance="outline">
         <mat-label>Course</mat-label>
         <mat-select
           formControlName="courseId"
@@ -13,55 +21,64 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
-        <mat-label>Title</mat-label>
-        <input matInput formControlName="title" maxlength="200" />
-      </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>Due date and time (optional)</mat-label>
         <input matInput formControlName="dueAt" type="datetime-local" />
       </mat-form-field>
-      <mat-form-field>
-        <mat-label>Filter by topic</mat-label>
-        <mat-select formControlName="topicId">
-          <mat-option value="">All topics</mat-option>
-          @for (course of data.courses; track course.id) { @if (course.id ===
-          courseId()) { @for (topic of course.topics; track topic.id) {
-          <mat-option [value]="topic.id">{{ topic.name }}</mat-option>
-          } } }
-        </mat-select>
-      </mat-form-field>
     </div>
-    @if (questions.isLoading()) {
-    <tp-loading label="Loading approved questions…" />
-    } @else if (error(questions); as failure) {
-    <tp-error-banner [error]="failure" (retry)="questions.reload()" />
-    } @else if (questions.hasValue()) { @if (questions.value().length) {
-    <fieldset>
-      <legend>Approved questions</legend>
-      @for (question of questions.value(); track question.id) {
-      <mat-checkbox
-        [checked]="form.controls.questionIds.value.includes(question.id)"
-        (change)="selectQuestion(question.id, $event.checked)"
-      >
-        <tp-markdown [source]="question.stem" />
-      </mat-checkbox>
+    <section class="questions" aria-labelledby="approved-question-heading">
+      <header class="questions-header">
+        <h3 id="approved-question-heading">Approved questions</h3>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Filter by topic</mat-label>
+          <mat-select formControlName="topicId">
+            <mat-option value="">All topics</mat-option>
+            @for (topic of topics(); track topic.id) {
+            <mat-option [value]="topic.id">{{ topic.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </header>
+      @if (questions.isLoading()) {
+      <tp-loading label="Loading approved questions…" />
+      } @else if (error(questions); as failure) {
+      <tp-error-banner [error]="failure" (retry)="questions.reload()" />
+      } @else if (questions.hasValue()) {
+      <ul>
+        @for (question of questions.value(); track question.id) { @let selected
+        = form.controls.questionIds.value.includes(question.id);
+        <li [class.selected]="selected">
+          <mat-checkbox
+            [checked]="selected"
+            (change)="selectQuestion(question.id, $event.checked)"
+          >
+            <tp-markdown [source]="question.stem" />
+            <small
+              >{{ topicNames().get(question.topicId) }} · {{
+              difficulties[question.difficulty - 1] }} · {{ types[question.type]
+              }}</small
+            >
+          </mat-checkbox>
+        </li>
+        } @empty {
+        <li>
+          <tp-empty-state
+            title="No approved questions"
+            message="Choose another topic or course."
+          />
+        </li>
+        }
+      </ul>
       }
-    </fieldset>
-    } @else {
-    <tp-empty-state
-      title="No approved questions"
-      message="Choose another topic or course."
-    />
-    } }
-    <p aria-live="polite">
-      {{ form.controls.questionIds.value.length }} selected
-    </p>
+    </section>
     @if (mutation.error(); as failure) {
     <tp-error-banner [error]="failure" (retry)="assign()" />
     }
   </mat-dialog-content>
   <mat-dialog-actions align="end">
+    <p class="selected-count" aria-live="polite">
+      {{ form.controls.questionIds.value.length }} selected
+    </p>
     <button
       matButton
       type="button"

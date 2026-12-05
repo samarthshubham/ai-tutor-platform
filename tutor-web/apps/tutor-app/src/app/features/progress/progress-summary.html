@@ -21,10 +21,12 @@
       <dd>{{ progress().averageScore | number: '1.0-2' }}%</dd>
     </div>
   </dl>
+  @if (showMastery()) {
   <section class="panel" aria-label="Topic mastery">
     <h2>Topic mastery</h2>
     <tp-mastery-bars [topics]="mastery()" />
   </section>
+  }
   <section class="panel" aria-label="Score trend">
     <h2>Score trend</h2>
     @if (progress().scoreByDay.length) {

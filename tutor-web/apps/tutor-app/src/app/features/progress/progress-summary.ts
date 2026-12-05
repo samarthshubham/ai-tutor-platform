@@ -38,6 +38,7 @@ export class ProgressSummary {
   readonly mastery = input.required<TopicMastery[]>();
   readonly sessions = input.required<PracticeSession[]>();
   readonly student = input(false);
+  readonly showMastery = input(true);
   readonly starting = input(false);
   readonly practise = output<string>();
   protected readonly sessionIds = computed(
