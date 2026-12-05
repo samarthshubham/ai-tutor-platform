@@ -8,6 +8,7 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
+import { MAT_CARD_CONFIG } from '@angular/material/card';
 import { provideRouter } from '@angular/router';
 import { apiErrorInterceptor } from '@tutor-web/api';
 import { authInterceptor, provideTutorAuth } from '@tutor-web/auth';
@@ -19,6 +20,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(appRoutes),
+    { provide: MAT_CARD_CONFIG, useValue: { appearance: 'outlined' } },
     provideHttpClient(
       withFetch(),
       withInterceptors([apiErrorInterceptor, authInterceptor]),

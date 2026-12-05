@@ -5,7 +5,9 @@ One Angular 21 app, `tutor-app`, serves all five roles. The navigation and the h
 ## 1. Rules
 
 - Standalone components, signals for state, `inject()` for dependencies, the built-in control flow (`@if`, `@for`). No NgModules.
-- Angular Material 3 with one theme (primary indigo, tertiary teal), light and dark through `color-scheme`. No custom colours in component styles; use the Material system tokens.
+- Angular Material 3 with one theme. Generate the palettes from indigo `#4F46E5` and teal `#0F766E`. The global theme supplies the design board’s surface and accent colours for light and dark through `color-scheme`. Component styles use Material system tokens for colour.
+- Inter 400, 500, 600 and 700 is loaded once in `index.html`. Use the Material type roles for display (28 px, 700), title (18 px, 600), body (14 px, 400) and label (12 px, 600).
+- The global theme defines radius tokens for chips (8 px), controls (12 px), cards (16 px) and dialogs (20 px), plus a 4 px spacing grid (4, 8, 12, 16, 20, 24 and 32 px). Standard buttons and single-line fields are 44 px high. Cards use a 1 px outline.
 - Every feature is a lazy-loaded route under `apps/tutor-app/src/app/features/<feature>/`.
 - HTTP goes through typed clients in `libs/api` (`CourseApi`, `LessonApi`, ...). Components never call `HttpClient` directly. Models in `libs/api` mirror the API design exactly, including fields that can be `null`.
 - Every page that loads data shows three states with the shared components in `libs/ui`: `<tp-loading>`, `<tp-empty-state>` and `<tp-error-banner>` (which shows the API error `message` and a retry button).
