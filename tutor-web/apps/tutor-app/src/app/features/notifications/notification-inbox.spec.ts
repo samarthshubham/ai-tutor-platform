@@ -5,7 +5,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { NotificationInbox } from './notification-inbox';
 
 const notice: Notification = {
-  id: 'notice-1',
+  id: 'light-refraction-review',
   type: 'PRACTICE_ASSIGNED',
   title: 'Practice assigned',
   body: 'Your tutor assigned practice.',
@@ -24,6 +24,7 @@ const page: Page<Notification> = {
 
 describe('NotificationInbox', () => {
   const list = vi.fn();
+  const unreadCount = vi.fn(() => of({ count: 3 }));
   const markRead = vi.fn(() => of(undefined));
   const markAllRead = vi.fn(() => of(undefined));
 
@@ -34,7 +35,10 @@ describe('NotificationInbox', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: NotificationApi, useValue: { list, markAllRead, markRead } },
+        {
+          provide: NotificationApi,
+          useValue: { list, markAllRead, markRead, unreadCount },
+        },
       ],
     });
   });
@@ -69,6 +73,11 @@ describe('NotificationInbox', () => {
     fixture.detectChanges();
     expect(el.querySelector('li.unread')?.textContent).toContain(notice.title);
     expect(list).toHaveBeenNthCalledWith(2, { page: 0, size: 20 });
+    expect(el.querySelector('tp-status-chip')?.textContent).toContain(
+      '3 unread',
+    );
+    expect(el.querySelector('li mat-icon')?.textContent?.trim()).toBe('edit');
+    expect(el.querySelector('li .unread-dot')).not.toBeNull();
   });
 
   it('paginates and reloads the current page after marking all read', () => {
@@ -90,7 +99,7 @@ describe('NotificationInbox', () => {
     expect(markAllRead).toHaveBeenCalledOnce();
     expect(list).toHaveBeenCalledTimes(3);
     expect(list).toHaveBeenLastCalledWith({ page: 1, size: 20 });
-    expect(el.querySelector('li.unread')).toBeNull();
+    expect(el.querySelector('li .unread-dot')).toBeNull();
   });
 
   it('marks a notification with no link read and stays on the inbox', () => {

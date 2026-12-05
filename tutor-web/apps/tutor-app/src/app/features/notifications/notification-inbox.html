@@ -1,47 +1,76 @@
-@let current = state(); @if (actionError(); as error) {
-<tp-error-banner [error]="error" (retry)="retryAction()" />
-} @switch (current.status) { @case ('loading') {
-<tp-loading variant="skeleton" label="Loading notifications…" />
-} @case ('error') {
-<tp-error-banner [error]="current.error" (retry)="load()" />
-} @case ('ready') { @if (current.data.content.length) {
-<div class="actions">
-  <button matButton type="button" [disabled]="busy()" (click)="markAllRead()">
-    Mark all read
-  </button>
-</div>
-<ul class="notifications" aria-label="Inbox">
-  @for (notification of current.data.content; track notification.id) {
-  <li [class.unread]="notification.readAt === null">
-    <button
-      matButton
-      type="button"
-      [disabled]="busy()"
-      (click)="open(notification)"
-    >
-      {{ notification.title }} @if (notification.readAt === null) {
-      <span class="cdk-visually-hidden">, unread</span>
-      }
+@let current = state();
+<section aria-labelledby="inbox-heading">
+  <header class="actions">
+    <h2 id="inbox-heading">Inbox</h2>
+    @if (current.status === 'ready' && current.data.content.length) { @if
+    (unreadCount(); as count) {
+    <tp-status-chip tone="info">{{ count }} unread</tp-status-chip>
+    }
+    <button matButton type="button" [disabled]="busy()" (click)="markAllRead()">
+      Mark all read
     </button>
-    <p>{{ notification.body }}</p>
-    <time [attr.datetime]="notification.createdAt"
-      >{{ notification.createdAt | date: 'medium' }}</time
-    >
-  </li>
-  }
-</ul>
-<mat-paginator
-  aria-label="Notification pages"
-  [length]="current.data.totalElements"
-  [pageIndex]="current.data.page"
-  [pageSize]="pageSize"
-  [hidePageSize]="true"
-  [disabled]="busy()"
-  (page)="load($event.pageIndex)"
-/>
-} @else {
-<tp-empty-state
-  title="No notifications"
-  message="New messages will appear here."
-/>
-} } }
+    }
+  </header>
+  @if (actionError(); as error) {
+  <tp-error-banner [error]="error" (retry)="retryAction()" />
+  } @switch (current.status) { @case ('loading') {
+  <tp-loading variant="skeleton" label="Loading notifications…" />
+  } @case ('error') {
+  <tp-error-banner [error]="current.error" (retry)="load()" />
+  } @case ('ready') { @if (current.data.content.length) {
+  <ul class="notifications" aria-label="Inbox">
+    @for (notification of current.data.content; track notification.id) { @let
+    type = types[notification.type];
+    <li [class.unread]="notification.readAt === null">
+      <button
+        type="button"
+        [disabled]="busy()"
+        [attr.aria-labelledby]="'notification-title-' + notification.id"
+        [attr.aria-describedby]="'notification-detail-' + notification.id"
+        (click)="open(notification)"
+      >
+        <mat-icon [attr.data-tone]="type.tone" aria-hidden="true"
+          >{{ type.icon }}</mat-icon
+        >
+        <span class="details">
+          <span class="title" [id]="'notification-title-' + notification.id">
+            {{ notification.title }} @if (notification.readAt === null) {
+            <span class="cdk-visually-hidden">, unread</span>
+            }
+          </span>
+          <span
+            class="description"
+            [id]="'notification-detail-' + notification.id"
+          >
+            <span>{{ notification.body }}</span>
+            <span>
+              {{ type.label }} ·
+              <time [attr.datetime]="notification.createdAt"
+                >{{ notification.createdAt | date: 'medium' }}</time
+              >
+            </span>
+          </span>
+        </span>
+        @if (notification.readAt === null) {
+        <span class="unread-dot" aria-hidden="true"></span>
+        }
+      </button>
+    </li>
+    }
+  </ul>
+  <mat-paginator
+    aria-label="Notification pages"
+    [length]="current.data.totalElements"
+    [pageIndex]="current.data.page"
+    [pageSize]="pageSize"
+    [hidePageSize]="true"
+    [disabled]="busy()"
+    (page)="load($event.pageIndex)"
+  />
+  } @else {
+  <tp-empty-state
+    title="No notifications"
+    message="New messages will appear here."
+  />
+  } } }
+</section>

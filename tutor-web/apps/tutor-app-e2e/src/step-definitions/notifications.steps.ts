@@ -65,8 +65,11 @@ Given('the parent has default notification preferences', () => {
 });
 
 When('I switch off notification email and mute practice grades', () => {
-  cy.contains('[role="tab"]', 'Preferences').click();
-  cy.get('button[role="switch"]', { timeout: waitForPage }).click();
+  cy.contains('h2', 'Inbox', { timeout: waitForPage }).should('be.visible');
+  cy.contains('h2', 'Preferences').should('be.visible');
+  cy.get('button[role="switch"][aria-labelledby="email-notifications-label"]', {
+    timeout: waitForPage,
+  }).click();
   cy.contains('mat-checkbox', 'Practice graded').find('input').check();
   cy.contains('button', 'Save preferences').click();
   cy.contains('[role="status"]', 'Preferences saved.').should('be.visible');
@@ -74,12 +77,11 @@ When('I switch off notification email and mute practice grades', () => {
 
 Then('the notification preferences survive a reload', () => {
   cy.reload();
-  cy.contains('[role="tab"]', 'Preferences').click();
-  cy.get('button[role="switch"]', { timeout: waitForPage }).should(
-    'have.attr',
-    'aria-checked',
-    'false',
-  );
+  cy.contains('h2', 'Inbox', { timeout: waitForPage }).should('be.visible');
+  cy.contains('h2', 'Preferences').should('be.visible');
+  cy.get('button[role="switch"][aria-labelledby="email-notifications-label"]', {
+    timeout: waitForPage,
+  }).should('have.attr', 'aria-checked', 'false');
   cy.contains('mat-checkbox', 'Practice graded')
     .find('input')
     .should('be.checked');

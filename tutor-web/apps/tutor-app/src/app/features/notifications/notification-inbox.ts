@@ -6,11 +6,12 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { MatPaginator } from '@angular/material/paginator';
 import { ApiError, Notification, NotificationApi, Page } from '@tutor-web/api';
-import { EmptyState, ErrorBanner, Loading } from '@tutor-web/ui';
+import { EmptyState, ErrorBanner, Loading, StatusChip } from '@tutor-web/ui';
 import {
   catchError,
   finalize,
@@ -22,6 +23,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { NotificationActions } from './notification-actions';
+import { notificationTypes } from './notification-types';
 
 @Component({
   selector: 'tp-notification-inbox',
@@ -31,7 +33,9 @@ import { NotificationActions } from './notification-actions';
     ErrorBanner,
     Loading,
     MatButton,
+    MatIcon,
     MatPaginator,
+    StatusChip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notification-inbox.html',
@@ -43,6 +47,18 @@ export class NotificationInbox {
   private readonly destroyRef = inject(DestroyRef);
   private readonly pages = new Subject<number>();
   private page = 0;
+  protected readonly types = notificationTypes;
+  protected readonly unreadCount = toSignal(
+    this.actions.changed.pipe(
+      startWith(undefined),
+      switchMap(() =>
+        this.api.unreadCount().pipe(
+          map(({ count }) => count),
+          catchError(() => of(null)),
+        ),
+      ),
+    ),
+  );
   protected readonly pageSize = 20;
   protected readonly busy = signal(false);
   protected readonly actionError = signal<ApiError | null>(null);

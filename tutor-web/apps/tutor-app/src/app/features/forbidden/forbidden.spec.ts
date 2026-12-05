@@ -10,6 +10,12 @@ describe('Forbidden', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('h1')?.textContent).toBe("You don't have access");
+    expect(el.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+    expect(el.querySelector('a')?.textContent?.trim()).toBe(
+      'Go to your home page',
+    );
     expect(el.querySelector('a')?.getAttribute('href')).toBe('/');
   });
 });
