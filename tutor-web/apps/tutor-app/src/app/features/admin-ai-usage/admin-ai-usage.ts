@@ -26,7 +26,14 @@ import {
   ApiError,
   Page,
 } from '@tutor-web/api';
-import { EmptyState, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
+import {
+  EmptyState,
+  ErrorBanner,
+  Loading,
+  PageHeader,
+  StatusChip,
+  StatusTone,
+} from '@tutor-web/ui';
 import {
   catchError,
   map,
@@ -60,6 +67,7 @@ type LoadState<T> =
     MatSelect,
     PageHeader,
     ReactiveFormsModule,
+    StatusChip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-ai-usage.html',
@@ -77,6 +85,12 @@ export class AdminAiUsage {
   protected readonly outcomes = AI_OUTCOMES;
   protected readonly featureLabels = AI_FEATURE_LABELS;
   protected readonly outcomeLabels = AI_OUTCOME_LABELS;
+  protected readonly outcomeTones: Record<AiCallOutcome, StatusTone> = {
+    OK: 'success',
+    INVALID_OUTPUT: 'error',
+    TIMEOUT: 'warning',
+    ERROR: 'error',
+  };
   protected readonly usageState = signal<LoadState<AiUsageRow[]>>({
     status: 'loading',
   });

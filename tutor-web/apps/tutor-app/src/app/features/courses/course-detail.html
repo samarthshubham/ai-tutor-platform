@@ -1,6 +1,6 @@
 <a matButton routerLink="/courses">Back to courses</a>
 @if (course.isLoading() && !course.hasValue()) {
-<tp-loading label="Loading course…" />
+<tp-loading variant="skeleton" label="Loading course…" />
 } @else if (error(course); as failure) {
 <tp-error-banner [error]="failure" (retry)="course.reload()" />
 } @else if (course.hasValue()) { @let current = course.value();
@@ -21,7 +21,7 @@
         >New lesson</a
       >
       } @if (lessons.isLoading()) {
-      <tp-loading label="Loading lessons…" />
+      <tp-loading variant="skeleton" label="Loading lessons…" />
       } @else if (error(lessons); as failure) {
       <tp-error-banner [error]="failure" (retry)="lessons.reload()" />
       } @else if (lessons.hasValue()) { @if (lessons.value().content.length ===
@@ -35,7 +35,12 @@
         @for (lesson of lessons.value().content; track lesson.id) {
         <li>
           <a [routerLink]="['/lessons', lesson.id]">{{ lesson.title }}</a>
-          @if ('status' in lesson) { <mat-chip>{{ lesson.status }}</mat-chip> }
+          @if ('status' in lesson) {
+          <tp-status-chip
+            [tone]="lesson.status === 'PUBLISHED' ? 'success' : lesson.status === 'IN_REVIEW' ? 'warning' : 'neutral'"
+            >{{ lesson.status }}</tp-status-chip
+          >
+          }
         </li>
         }
       </ul>
@@ -170,7 +175,7 @@
         </button>
       </form>
       @if (matches.isLoading()) {
-      <tp-loading label="Finding students…" />
+      <tp-loading variant="skeleton" label="Finding students…" />
       } @else if (error(matches); as failure) {
       <tp-error-banner [error]="failure" (retry)="matches.reload()" />
       } @else if (matches.hasValue()) { @if (matches.value().length === 0) {
@@ -200,7 +205,7 @@
       }
       <h2>Enrolled students</h2>
       @if (students.isLoading()) {
-      <tp-loading label="Loading enrolled students…" />
+      <tp-loading variant="skeleton" label="Loading enrolled students…" />
       } @else if (error(students); as failure) {
       <tp-error-banner [error]="failure" (retry)="students.reload()" />
       } @else if (students.hasValue()) { @if (students.value().length === 0) {

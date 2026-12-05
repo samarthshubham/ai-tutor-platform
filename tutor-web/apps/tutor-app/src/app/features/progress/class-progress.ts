@@ -16,7 +16,7 @@ import { ClassTables } from './class-tables';
   imports: [ClassTables, ErrorBanner, Loading],
   template: `
     @if (progress.isLoading()) {
-      <tp-loading label="Loading class progress…" />
+      <tp-loading variant="skeleton" label="Loading class progress…" />
     } @else if (error(progress); as failure) {
       <tp-error-banner [error]="failure" (retry)="progress.reload()" />
     } @else if (progress.hasValue()) {

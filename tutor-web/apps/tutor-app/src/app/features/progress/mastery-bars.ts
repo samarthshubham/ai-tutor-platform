@@ -1,18 +1,21 @@
 import { PercentPipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TopicMastery } from '@tutor-web/api';
+import { StatusChip, StatusTone } from '@tutor-web/ui';
 
 @Component({
   selector: 'tp-mastery-bars',
-  imports: [PercentPipe, TitleCasePipe],
+  imports: [PercentPipe, StatusChip, TitleCasePipe],
   template: `
     <ul aria-label="Mastery by topic">
       @for (topic of topics(); track topic.topicId) {
         <li>
           <span>{{ topic.topicName }}</span>
-          <span
-            >{{ topic.band | titlecase }} · {{ topic.mastery | percent }}</span
-          >
+          <span>
+            <tp-status-chip [tone]="bandTones[topic.band]">
+              {{ topic.band | titlecase }} · {{ topic.mastery | percent }}
+            </tp-status-chip>
+          </span>
           <meter
             min="0"
             max="1"
@@ -45,5 +48,10 @@ import { TopicMastery } from '@tutor-web/api';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MasteryBars {
+  protected readonly bandTones: Record<TopicMastery['band'], StatusTone> = {
+    BEGINNING: 'neutral',
+    DEVELOPING: 'info',
+    SECURE: 'success',
+  };
   readonly topics = input.required<TopicMastery[]>();
 }

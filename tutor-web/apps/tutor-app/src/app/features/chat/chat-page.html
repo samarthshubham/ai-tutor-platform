@@ -2,7 +2,7 @@
 <div class="chat">
   <aside class="conversations">
     @if (courses.isLoading()) {
-    <tp-loading label="Loading courses…" />
+    <tp-loading variant="skeleton" label="Loading courses…" />
     } @else if (error(courses); as failure) {
     <tp-error-banner [error]="failure" (retry)="courses.reload()" />
     } @else if (courses.hasValue()) { @if (courses.value().length === 0) {
@@ -84,7 +84,7 @@
       </ul>
     </nav>
     } } @else if (conversations.isLoading()) {
-    <tp-loading label="Loading conversations…" />
+    <tp-loading variant="skeleton" label="Loading conversations…" />
     }
   </aside>
   <section class="thread" aria-label="Conversation">
@@ -111,6 +111,12 @@
   >
   <mat-dialog-actions align="end">
     <button matButton [mat-dialog-close]="false">Cancel</button>
-    <button matButton="filled" [mat-dialog-close]="true">Delete</button>
+    <button
+      matButton="filled"
+      class="destructive-action"
+      [mat-dialog-close]="true"
+    >
+      Delete
+    </button>
   </mat-dialog-actions>
 </ng-template>

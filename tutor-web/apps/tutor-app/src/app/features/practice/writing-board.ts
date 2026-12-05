@@ -14,7 +14,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatChip } from '@angular/material/chips';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
@@ -26,7 +27,13 @@ import {
   PracticeSession,
 } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
-import { ErrorBanner, PageHeader } from '@tutor-web/ui';
+import {
+  StatusChip,
+  StatusTone,
+  confirmDestructiveAction,
+  ErrorBanner,
+  PageHeader,
+} from '@tutor-web/ui';
 import { firstValueFrom, Subscription, switchMap, take } from 'rxjs';
 import { Markdown } from '../lessons/markdown';
 import { ChoiceResult } from './choice-result';
@@ -43,7 +50,8 @@ import { GradeDetails } from './grade-details';
     GradeDetails,
     Markdown,
     MatButton,
-    MatChip,
+    MatIcon,
+    StatusChip,
     MatFormField,
     MatInput,
     MatLabel,
@@ -64,6 +72,7 @@ export class WritingBoard implements OnInit {
   private readonly api = inject(PracticeApi);
   private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
+  private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly focusTarget =
     viewChild<ElementRef<HTMLHeadingElement>>('questionHeading');
@@ -116,14 +125,22 @@ export class WritingBoard implements OnInit {
     this.focusTarget()?.nativeElement.focus();
   }
 
-  protected status({ attempt }: PracticeItem): string {
+  protected status({ attempt }: PracticeItem): {
+    label: string;
+    tone: StatusTone;
+  } {
     if (attempt.status === 'DRAFT') {
       const draft = this.drafts.state(attempt.id);
-      if (draft?.failed()) return 'Not saved';
-      return draft?.dirty() || draft?.savedAt() ? 'Draft' : 'Not started';
+      if (draft?.failed()) return { label: 'Not saved', tone: 'error' };
+      return draft?.dirty() || draft?.savedAt()
+        ? { label: 'Draft', tone: 'warning' }
+        : { label: 'Not started', tone: 'neutral' };
     }
-    if (attempt.status === 'GRADING') return 'Submitted';
-    return attempt.status === 'GRADED' ? 'Graded' : 'Grading failed';
+    if (attempt.status === 'GRADING')
+      return { label: 'Submitted', tone: 'info' };
+    return attempt.status === 'GRADED'
+      ? { label: 'Graded', tone: 'success' }
+      : { label: 'Grading failed', tone: 'error' };
   }
 
   protected async submit(item?: PracticeItem): Promise<void> {
@@ -186,10 +203,13 @@ export class WritingBoard implements OnInit {
   async canLeave(): Promise<boolean> {
     if (this.busy()) return false;
     if (await this.drafts.flushAll()) return true;
-    return (
-      this.document.defaultView?.confirm(
-        'Your answer has unsaved changes. Leave anyway?',
-      ) ?? false
+    return firstValueFrom(
+      confirmDestructiveAction(this.dialog, {
+        title: 'Leave without saving?',
+        message: 'Your answer has unsaved changes. Leave anyway?',
+        cancelLabel: 'Stay',
+        confirmLabel: 'Leave',
+      }),
     );
   }
 

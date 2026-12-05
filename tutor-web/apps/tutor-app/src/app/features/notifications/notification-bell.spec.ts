@@ -130,6 +130,27 @@ describe('NotificationBell', () => {
     expect(menu?.textContent).toContain('No notifications');
   });
 
+  it('shows a dismissible error when a notification cannot be opened', async () => {
+    const message = "Couldn't open that notification.";
+    list.mockReturnValue(of({ content: [notice] }));
+    markRead.mockReturnValueOnce(throwError(() => ({ message })));
+    render().click();
+    await fixture.whenStable();
+    document.querySelector<HTMLButtonElement>('[role="menu"] button')?.click();
+    await fixture.whenStable();
+
+    const snackbar = document.querySelector('tp-notification-error');
+    expect(snackbar?.textContent).toContain(message);
+    const dismiss = snackbar?.querySelector('button');
+    expect(dismiss?.textContent?.trim()).toBe('Dismiss');
+    dismiss?.click();
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('tp-notification-error')).toBeNull(),
+    );
+    expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+  });
+
   it('returns focus to the bell on Escape', async () => {
     list.mockReturnValue(of({ content: [] }));
     const bell = render();

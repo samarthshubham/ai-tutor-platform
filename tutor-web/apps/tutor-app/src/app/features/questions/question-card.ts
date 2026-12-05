@@ -19,13 +19,12 @@ import {
   MatCardContent,
   MatCardActions,
 } from '@angular/material/card';
-import { MatChip } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { Question, QuestionApi, QuestionReviewAction } from '@tutor-web/api';
-import { ErrorBanner } from '@tutor-web/ui';
+import { StatusChip, StatusTone, ErrorBanner } from '@tutor-web/ui';
 import { Mutation } from '../shared/mutation';
 import { QuestionDialog } from './question-dialog';
 import { DIFFICULTY_LABELS, STATUS_LABEL, TYPE_LABEL } from './question-labels';
@@ -35,10 +34,10 @@ import { DIFFICULTY_LABELS, STATUS_LABEL, TYPE_LABEL } from './question-labels';
   imports: [
     ErrorBanner,
     MatButton,
+    StatusChip,
     MatCard,
     MatCardContent,
     MatCardActions,
-    MatChip,
     MatFormField,
     MatLabel,
     MatInput,
@@ -65,6 +64,12 @@ export class QuestionCard {
     nonNullable: true,
     validators: [Validators.required, Validators.maxLength(500)],
   });
+  protected readonly statusTone = {
+    DRAFT: 'warning',
+    APPROVED: 'success',
+    REJECTED: 'error',
+    RETIRED: 'neutral',
+  } satisfies Record<Question['status'], StatusTone>;
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly typeLabel = TYPE_LABEL;
   protected readonly difficulty = DIFFICULTY_LABELS;

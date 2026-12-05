@@ -54,7 +54,7 @@
     </button>
   </div>
   @if (teachers.isLoading()) {
-  <tp-loading label="Finding teachers…" />
+  <tp-loading variant="skeleton" label="Finding teachers…" />
   } @else if (error(teachers); as failure) {
   <tp-error-banner [error]="failure" (retry)="teachers.reload()" />
   } @else if (teachers.hasValue()) { @if (teachers.value().content.length === 0)
@@ -95,7 +95,7 @@
   </div>
 </form>
 } @if (courses.isLoading()) {
-<tp-loading label="Loading courses…" />
+<tp-loading variant="skeleton" label="Loading courses…" />
 } @else if (error(courses); as failure) {
 <tp-error-banner [error]="failure" (retry)="courses.reload()" />
 } @else if (courses.hasValue()) { @if (courses.value().content.length === 0) {

@@ -2,7 +2,7 @@
   [title]="editor.hasValue() && editor.value().lesson ? 'Edit lesson' : 'New lesson'"
 />
 @if (editor.isLoading()) {
-<tp-loading label="Loading lesson editor…" />
+<tp-loading variant="skeleton" label="Loading lesson editor…" />
 } @else if (error(editor); as failure) {
 <tp-error-banner [error]="failure" (retry)="editor.reload()" />
 } @else if (editor.hasValue()) { @let course = editor.value().course; @let

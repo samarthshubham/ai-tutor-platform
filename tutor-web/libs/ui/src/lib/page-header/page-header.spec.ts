@@ -21,6 +21,7 @@ describe('PageHeader', () => {
 
     expect(el.querySelector('h1')?.textContent).toBe('Home');
     expect(el.querySelector('p')).toBeNull();
+    expect(el.querySelector('.actions')?.childElementCount).toBe(0);
   });
 
   it('should show the subtitle and projected actions', async () => {

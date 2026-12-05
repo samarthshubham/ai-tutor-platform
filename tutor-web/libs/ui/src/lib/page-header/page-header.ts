@@ -19,7 +19,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px 16px;
+      flex-wrap: wrap;
       margin-bottom: 24px;
     }
     h1 {
@@ -34,6 +35,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
     .actions {
       display: flex;
+      flex-wrap: wrap;
+      margin-inline-start: auto;
       gap: 8px;
     }
   `,

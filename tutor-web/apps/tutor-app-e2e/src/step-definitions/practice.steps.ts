@@ -165,15 +165,13 @@ Then('I keep my answer and get a warning before leaving', () => {
   cy.contains('[aria-live="polite"]', 'Not saved.', { timeout }).should(
     'be.visible',
   );
-  cy.then(() => {
-    const confirm = cy.stub().returns(false).as('confirmLeave');
-    cy.once('window:confirm', confirm);
-  });
   cy.contains('a', 'Back to practice').click();
-  cy.get('@confirmLeave').should(
-    'have.been.calledWith',
-    'Your answer has unsaved changes. Leave anyway?',
-  );
+  cy.get('[role="dialog"]').within(() => {
+    cy.contains('Your answer has unsaved changes. Leave anyway?').should(
+      'be.visible',
+    );
+    cy.contains('button', 'Stay').click();
+  });
   selectedAnswer().should('have.value', answer);
 });
 

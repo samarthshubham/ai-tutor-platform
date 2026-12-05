@@ -32,6 +32,7 @@ import {
   timer,
 } from 'rxjs';
 import { NotificationActions } from './notification-actions';
+import { NotificationError } from './notification-error';
 
 @Component({
   selector: 'tp-notification-bell',
@@ -181,7 +182,13 @@ export class NotificationBell {
       )
       .subscribe({
         error: (error: ApiError) =>
-          this.snackBar.open(error.message, 'Dismiss'),
+          this.snackBar.openFromComponent(NotificationError, {
+            data: error.message,
+            announcementMessage: error.message,
+            duration: 6000,
+            horizontalPosition: 'center',
+            verticalPosition: 'bottom',
+          }),
       });
   }
 }

@@ -9,14 +9,14 @@
 >
   <mat-card-content>
     <div class="chips">
-      <mat-chip>{{ statusLabel[item.status] }}</mat-chip>
-      @if (item.source === 'AI') {
-      <mat-chip>AI generated</mat-chip>
-      }
-      <span
-        >{{ typeLabel[item.type] }} · {{ difficulty[item.difficulty - 1]
-        }}</span
+      <tp-status-chip [tone]="statusTone[item.status]"
+        >{{ statusLabel[item.status] }}</tp-status-chip
       >
+      @if (item.source === 'AI') {
+      <tp-status-chip>AI generated</tp-status-chip>
+      }
+      <span>{{ typeLabel[item.type] }}</span>
+      <tp-status-chip>{{ difficulty[item.difficulty - 1] }}</tp-status-chip>
     </div>
     <h2 [id]="'question-' + item.id">{{ item.stem }}</h2>
     @if (item.options; as options) {

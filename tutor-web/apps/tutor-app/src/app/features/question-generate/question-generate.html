@@ -5,7 +5,7 @@
 @if (error(courses); as failure) {
 <tp-error-banner [error]="failure" (retry)="courses.reload()" />
 } @else if (courses.isLoading()) {
-<tp-loading label="Loading courses" />
+<tp-loading variant="skeleton" label="Loading courses" />
 } @else if (courses.hasValue() && !courses.value().length) {
 <tp-empty-state
   title="No courses available"
@@ -100,13 +100,13 @@
   @if (error(lessons); as failure) {
   <tp-error-banner [error]="failure" (retry)="lessons.reload()" />
   } @else if (lessons.isLoading()) {
-  <tp-loading label="Loading lessons" />
+  <tp-loading variant="skeleton" label="Loading lessons" />
   } @else if (lessons.hasValue() && !lessons.value().length) {
   <p role="status">This course has no published lessons.</p>
   } @if (error(index); as failure) {
   <tp-error-banner [error]="failure" (retry)="index.reload()" />
   } @else if (index.isLoading()) {
-  <tp-loading label="Checking lesson index" />
+  <tp-loading variant="skeleton" label="Checking lesson index" />
   } @else if (index.hasValue() && !indexed()) {
   <div class="inline-actions">
     <span role="status"
@@ -132,7 +132,7 @@
 } @if (request.error(); as failure) {
 <tp-error-banner [error]="failure" (retry)="start()" />
 } @else if (request.busy()) {
-<tp-loading label="Starting generation" />
+<tp-loading variant="skeleton" label="Starting generation" />
 } @if (job(); as current) { @if (statusError(); as failure) {
 <tp-error-banner [error]="failure" (retry)="checkStatus()" />
 } @else if (active() && manualCheckNeeded()) {
@@ -145,8 +145,9 @@
   </button>
 </div>
 } @else { @switch (current.status) { @case ('PENDING') {
-<tp-loading label="Generation queued" /> } @case ('RUNNING') {
-<tp-loading label="Generating questions" /> } @case ('FAILED') {
+<tp-loading variant="skeleton" label="Generation queued" /> } @case ('RUNNING')
+{ <tp-loading variant="skeleton" label="Generating questions" /> } @case
+('FAILED') {
 <div class="inline-actions">
   <p role="alert">{{ current.error || 'Question generation failed.' }}</p>
   <button
@@ -172,7 +173,7 @@
   @if (error(results); as failure) {
   <tp-error-banner [error]="failure" (retry)="results.reload()" />
   } @else if (results.isLoading()) {
-  <tp-loading label="Loading generated questions" />
+  <tp-loading variant="skeleton" label="Loading generated questions" />
   } @else { @for (question of questions(); track question.id) {
   <tp-question-card
     [question]="question"

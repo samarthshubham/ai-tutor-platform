@@ -25,6 +25,16 @@ describe('EmptyState', () => {
     );
   });
 
+  it('hides the decorative icon from assistive technology and accepts no icon', async () => {
+    const { fixture, el } = await render();
+    expect(el.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+    fixture.componentRef.setInput('icon', null);
+    await fixture.whenStable();
+    expect(el.querySelector('mat-icon')).toBeNull();
+  });
+
   it('should show no button without an action', async () => {
     const { el } = await render();
 
