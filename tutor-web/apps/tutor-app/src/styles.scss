@@ -228,3 +228,23 @@ body {
   outline: 2px solid var(--mat-sys-primary);
   outline-offset: 2px;
 }
+
+.shell-menu {
+  margin-block-start: 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--mat-sys-corner-large),
+    )
+  );
+}
+
+.shell-menu.account-menu {
+  width: 248px;
+}
+
+.shell-menu.notifications-menu {
+  width: min(368px, calc(100vw - 24px));
+  max-width: none;
+}

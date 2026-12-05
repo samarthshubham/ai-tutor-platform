@@ -1,20 +1,33 @@
 <button
   matIconButton
+  class="bell"
   type="button"
   [attr.aria-label]="label()"
   [matMenuTriggerFor]="notificationsMenu"
   (menuOpened)="loadMenu()"
 >
-  <mat-icon
+  <span
+    class="bell-icon"
     aria-hidden="true"
     [matBadge]="badge()"
     [matBadgeHidden]="hideBadge()"
-    matBadgeSize="small"
-    >notifications</mat-icon
   >
+    <mat-icon aria-hidden="true">notifications</mat-icon>
+  </span>
 </button>
 
-<mat-menu #notificationsMenu="matMenu">
+<mat-menu
+  #notificationsMenu="matMenu"
+  aria-label="Notifications"
+  class="shell-menu notifications-menu"
+  xPosition="before"
+>
+  <div class="menu-heading">
+    <span>Notifications</span>
+    @if (!hideBadge()) {
+    <span class="unread-count">{{ badge() }} new</span>
+    }
+  </div>
   @let state = menu(); @switch (state.status) { @case ('loading') {
   <tp-loading class="menu-state" label="Loading notifications…" />
   } @case ('error') {
@@ -31,15 +44,27 @@
   <button
     mat-menu-item
     type="button"
+    class="notification"
     [disabled]="opening()"
     (click)="open(notification)"
   >
-    <span [class.unread]="notification.readAt === null"
-      >{{ notification.title }}</span
-    >
-    @if (notification.readAt === null) {
-    <span class="cdk-visually-hidden">, unread</span>
-    }
+    <span class="notification-row">
+      <span
+        [class.unread-dot]="notification.readAt === null"
+        aria-hidden="true"
+      ></span>
+      <span>
+        <span [class.unread]="notification.readAt === null"
+          >{{ notification.title }}</span
+        >
+        @if (notification.readAt === null) {
+        <span class="cdk-visually-hidden">, unread</span>
+        }
+        <time class="notification-date" [attr.datetime]="notification.createdAt"
+          >{{ notification.createdAt | date: 'MMM d, h:mm a' }}</time
+        >
+      </span>
+    </span>
   </button>
   } @empty {
   <tp-empty-state
@@ -48,5 +73,5 @@
     message="New messages will appear here."
   />
   } } }
-  <a mat-menu-item routerLink="/notifications">See all</a>
+  <a mat-menu-item class="see-all" routerLink="/notifications">See all</a>
 </mat-menu>

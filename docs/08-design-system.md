@@ -17,7 +17,11 @@ One Angular 21 app, `tutor-app`, serves all five roles. The navigation and the h
 
 ## 2. Shell
 
-Top bar: app name, notification bell with unread count, user menu (display name, role, sign out). Side navigation by role. The signed-in landing redirect uses the first item for the role:
+The shell places the brand and Material Symbols in the side menu. The current item has a primary-container pill and `aria-current="page"`. The top bar shows the breadcrumb, notification bell with unread count, and the account button with the user's initials, display name and role. The account menu shows the name and role, Notification settings (`/notifications`) and Sign out. The bell menu shows the five newest notifications with unread indicators and a See all link. Escape and outside clicks dismiss either menu and return focus to its button.
+
+Below 768 px the side menu opens over a scrim from the navigation button and closes on navigation, Escape or backdrop click. The navigation button receives focus when the menu closes.
+
+The signed-in landing redirect uses the first item for the role:
 
 | Role | Items |
 |---|---|

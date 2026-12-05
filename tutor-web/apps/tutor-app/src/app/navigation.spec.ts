@@ -8,10 +8,11 @@ describe('navigationFor', () => {
 
   it('should list the role items whose route exists, in the design order', () => {
     expect(
-      navigationFor('ADMIN', routes('admin/users', 'courses', 'home')).map(
-        (item) => item.label,
-      ),
-    ).toEqual(['Users', 'Courses']);
+      navigationFor('ADMIN', routes('admin/users', 'courses', 'home')),
+    ).toEqual([
+      { label: 'Users', path: '/admin/users', icon: 'group' },
+      { label: 'Courses', path: '/courses', icon: 'book' },
+    ]);
   });
 
   it.each(ROLES)(

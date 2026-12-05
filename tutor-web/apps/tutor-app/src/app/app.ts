@@ -1,13 +1,21 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
-  signal,
+  viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatListItem, MatNavList } from '@angular/material/list';
+import {
+  MatListItem,
+  MatListItemIcon,
+  MatListItemTitle,
+  MatNavList,
+} from '@angular/material/list';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import {
   MatSidenav,
@@ -16,6 +24,7 @@ import {
 } from '@angular/material/sidenav';
 import { MatToolbar } from '@angular/material/toolbar';
 import {
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -24,6 +33,7 @@ import {
 import { roleLabel } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
 import { ErrorBanner, Loading } from '@tutor-web/ui';
+import { filter, map } from 'rxjs';
 import { NotificationBell } from './features/notifications/notification-bell';
 import { navigationFor } from './navigation';
 
@@ -36,6 +46,8 @@ import { navigationFor } from './navigation';
     MatIcon,
     MatIconButton,
     MatListItem,
+    MatListItemIcon,
+    MatListItemTitle,
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
@@ -65,10 +77,59 @@ export class App {
     const role = this.auth.role();
     return role === null ? '' : roleLabel(role);
   });
-  protected readonly navigationOpen = signal(true);
+  private readonly toggleButton = viewChild<
+    unknown,
+    ElementRef<HTMLButtonElement>
+  >('toggle', { read: ElementRef });
+  protected readonly compact = toSignal(
+    inject(BreakpointObserver)
+      .observe('(width < 768px)')
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+  private readonly drawer = viewChild(MatSidenav);
+  private readonly finishedNavigation = this.router.events.pipe(
+    filter((event) => event instanceof NavigationEnd),
+  );
+  private readonly location = toSignal(
+    this.finishedNavigation.pipe(map((event) => event.urlAfterRedirects)),
+    { initialValue: this.router.url },
+  );
+  protected readonly pageLabel = computed(() => {
+    const current = this.router.parseUrl(this.location()).root.children[
+      'primary'
+    ];
+    const path =
+      '/' + (current?.segments.map((segment) => segment.path).join('/') ?? '');
+    const item = this.navigation().find((entry) => entry.path === path);
+    if (item) return item.label;
 
-  protected toggleNavigation(): void {
-    this.navigationOpen.update((open) => !open);
+    let route = this.router.routerState.snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    return route.title?.replace(/ · AI Tutor$/, '') ?? 'Home';
+  });
+  protected readonly initials = computed(() =>
+    (this.auth.user()?.displayName ?? '')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => Array.from(part)[0] ?? '')
+      .join('')
+      .toLocaleUpperCase(),
+  );
+
+  constructor() {
+    this.finishedNavigation
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.closePhoneNavigation());
+  }
+
+  protected closePhoneNavigation(): void {
+    if (this.compact()) void this.drawer()?.close();
+  }
+
+  protected restoreNavigationFocus(): void {
+    if (this.compact()) this.toggleButton()?.nativeElement.focus();
   }
 
   protected reload(): void {

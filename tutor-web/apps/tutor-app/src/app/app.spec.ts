@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -43,10 +44,14 @@ describe('App shell', () => {
     };
   }
 
-  async function render(role: Role | null, url = '/home') {
+  async function render(role: Role | null, url = '/home', compact = false) {
     const auth = authFor(role);
     TestBed.configureTestingModule({
       providers: [
+        {
+          provide: BreakpointObserver,
+          useValue: { observe: () => of({ matches: compact }) },
+        },
         provideRouter(appRoutes),
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -71,10 +76,16 @@ describe('App shell', () => {
       ),
     );
 
-  it('should show the top bar with the app name and the user', async () => {
+  it('should show the brand, current page, and signed-in account', async () => {
     const { el } = await render('TEACHER');
 
-    expect(el.querySelector('mat-toolbar')?.textContent).toContain('AI Tutor');
+    expect(el.querySelector('.brand')?.textContent).toContain('AI Tutor');
+    expect(
+      el.querySelector('[aria-label="Breadcrumb"]')?.textContent,
+    ).toContain('Home');
+    expect(el.querySelector('.account-trigger .avatar')?.textContent).toBe(
+      'TT',
+    );
     expect(
       el.querySelector('[data-testid="user-menu"]')?.textContent,
     ).toContain('Tara Teacher');
@@ -89,6 +100,9 @@ describe('App shell', () => {
     const panel = document.querySelector('.mat-mdc-menu-panel');
     expect(panel?.querySelector('[data-testid="user-role"]')?.textContent).toBe(
       'Teacher',
+    );
+    expect(panel?.querySelector('a[mat-menu-item]')?.getAttribute('href')).toBe(
+      '/notifications',
     );
     panel?.querySelector<HTMLButtonElement>('button[mat-menu-item]')?.click();
     expect(auth.logout).toHaveBeenCalled();
@@ -164,16 +178,37 @@ describe('App shell', () => {
     expect(el.querySelector('tp-loading')).toBeNull();
   });
 
-  it('should toggle the side navigation from the menu button', async () => {
-    const { fixture, el } = await render('TEACHER');
+  it('should start closed and toggle the phone side navigation', async () => {
+    const { fixture, el } = await render('TEACHER', '/home', true);
     const toggle = el.querySelector<HTMLButtonElement>(
       'button[aria-label="Toggle navigation"]',
     );
-    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
 
     toggle?.click();
     await fixture.whenStable();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('mat-sidenav')?.classList).toContain(
+      'mat-drawer-over',
+    );
 
+    el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Close navigation"]',
+    )?.click();
+    await fixture.whenStable();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('should close phone side navigation after a route change', async () => {
+    const { fixture, el } = await render('TEACHER', '/home', true);
+    const toggle = el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Toggle navigation"]',
+    );
+    toggle?.click();
+    await fixture.whenStable();
+
+    await TestBed.inject(Router).navigateByUrl('/courses');
+    await fixture.whenStable();
     expect(toggle?.getAttribute('aria-expanded')).toBe('false');
   });
 
