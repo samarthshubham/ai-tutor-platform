@@ -17,7 +17,7 @@ import { enrolledMastery, lastStudentActivity } from './student-data';
       [title]="role() === 'PARENT' ? 'My children' : 'My students'"
     />
     @if (students.isLoading()) {
-      <tp-loading label="Loading students…" />
+      <tp-loading variant="skeleton" label="Loading students…" />
     } @else if (error(students); as failure) {
       <tp-error-banner [error]="failure" (retry)="students.reload()" />
     } @else if (students.hasValue()) {

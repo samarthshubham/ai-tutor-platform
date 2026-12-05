@@ -7,11 +7,10 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { MatChip, MatChipAvatar } from '@angular/material/chips';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ContentApi, LessonIndexStatus } from '@tutor-web/api';
-import { ErrorBanner } from '@tutor-web/ui';
+import { StatusChip, ErrorBanner } from '@tutor-web/ui';
 import {
   concatWith,
   defer,
@@ -32,14 +31,7 @@ const POLL_LIMIT = 120_000;
 
 @Component({
   selector: 'tp-lesson-index-chip',
-  imports: [
-    ErrorBanner,
-    MatButton,
-    MatChip,
-    MatChipAvatar,
-    MatProgressSpinner,
-    MatTooltip,
-  ],
+  imports: [ErrorBanner, MatButton, StatusChip, MatProgressSpinner, MatTooltip],
   template: `
     @if (statusError(); as failure) {
       <tp-error-banner [error]="failure" (retry)="refresh()" />
@@ -47,14 +39,23 @@ const POLL_LIMIT = 120_000;
       @let current = index.value();
       <div class="index-controls">
         <span role="status">
-          <mat-chip>
+          <tp-status-chip
+            [tone]="
+              current.status === 'FAILED'
+                ? 'error'
+                : current.status === 'INDEXED'
+                  ? 'success'
+                  : current.status === 'INDEXING'
+                    ? 'info'
+                    : 'neutral'
+            "
+          >
             @switch (current.status) {
               @case ('NOT_INDEXED') {
                 Not indexed
               }
               @case ('INDEXING') {
                 <mat-progress-spinner
-                  matChipAvatar
                   diameter="16"
                   mode="indeterminate"
                   aria-hidden="true"
@@ -69,7 +70,7 @@ const POLL_LIMIT = 120_000;
                 Indexing failed
               }
             }
-          </mat-chip>
+          </tp-status-chip>
         </span>
         @if (current.status === 'FAILED') {
           <button

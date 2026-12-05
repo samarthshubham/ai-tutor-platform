@@ -187,9 +187,15 @@ html {
   @include mat.dialog-overrides(
     (
       container-shape: var(--tp-radius-dialog),
+      container-color: var(--mat-sys-surface),
       subhead-size: var(--mat-sys-title-large-size),
       subhead-line-height: var(--mat-sys-title-large-line-height),
       subhead-weight: var(--mat-sys-title-large-weight),
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: var(--tp-radius-control),
     )
   );
   @include mat.strong-focus-indicators(
@@ -247,4 +253,28 @@ body {
 .shell-menu.notifications-menu {
   width: min(368px, calc(100vw - 24px));
   max-width: none;
+}
+
+.mat-mdc-dialog-title,
+.mat-mdc-dialog-content,
+.mat-mdc-dialog-actions {
+  padding-inline: clamp(16px, 6vw, 28px);
+}
+
+.mat-mdc-dialog-title {
+  padding-top: 24px;
+}
+
+.mat-mdc-dialog-actions {
+  padding-bottom: 24px;
+}
+
+button.destructive-action {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--mat-sys-error),
+      filled-label-text-color: var(--mat-sys-on-error),
+      filled-state-layer-color: var(--mat-sys-on-error),
+    )
+  );
 }

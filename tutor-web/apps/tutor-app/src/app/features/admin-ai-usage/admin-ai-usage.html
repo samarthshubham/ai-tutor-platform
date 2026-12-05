@@ -27,7 +27,7 @@
   @if (dateError()) {
   <p role="alert">The start date must be on or before the end date.</p>
   } @let usage = usageState(); @if (usage.status === 'loading') {
-  <tp-loading label="Loading usage…" />
+  <tp-loading variant="skeleton" label="Loading usage…" />
   } @else if (usage.status === 'error') {
   <tp-error-banner [error]="usage.error" (retry)="retryUsage()" />
   } @else if (!usage.data.length) {
@@ -91,7 +91,7 @@
   </div>
 
   @let calls = callsState(); @if (calls.status === 'loading') {
-  <tp-loading label="Loading recent calls…" />
+  <tp-loading variant="skeleton" label="Loading recent calls…" />
   } @else if (calls.status === 'error') {
   <tp-error-banner [error]="calls.error" (retry)="reloadCalls()" />
   } @else if (!calls.data.content.length) {
@@ -121,7 +121,11 @@
             >
           </td>
           <td>{{ featureLabels[call.feature] }}</td>
-          <td>{{ outcomeLabels[call.outcome] }}</td>
+          <td>
+            <tp-status-chip [tone]="outcomeTones[call.outcome]"
+              >{{ outcomeLabels[call.outcome] }}</tp-status-chip
+            >
+          </td>
           <td>{{ call.provider }}</td>
           <td>{{ call.model }}</td>
           <td>{{ call.latencyMs | number }}</td>

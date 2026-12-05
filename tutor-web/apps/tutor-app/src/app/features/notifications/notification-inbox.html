@@ -1,7 +1,7 @@
 @let current = state(); @if (actionError(); as error) {
 <tp-error-banner [error]="error" (retry)="retryAction()" />
 } @switch (current.status) { @case ('loading') {
-<tp-loading label="Loading notifications…" />
+<tp-loading variant="skeleton" label="Loading notifications…" />
 } @case ('error') {
 <tp-error-banner [error]="current.error" (retry)="load()" />
 } @case ('ready') { @if (current.data.content.length) {

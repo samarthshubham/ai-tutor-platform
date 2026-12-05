@@ -18,7 +18,7 @@ import { WritingBoard } from './writing-board';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (session.isLoading()) {
-      <tp-loading />
+      <tp-loading variant="skeleton" />
     } @else if (error(session); as failure) {
       <tp-error-banner [error]="failure" (retry)="session.reload()" />
     } @else if (session.hasValue()) {

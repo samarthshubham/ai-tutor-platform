@@ -21,6 +21,15 @@ describe('ErrorBanner', () => {
     );
   });
 
+  it('announces an optional heading with the error', async () => {
+    const { fixture, el } = await render();
+    fixture.componentRef.setInput('title', "Couldn't load courses");
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"] strong')?.textContent?.trim()).toBe(
+      "Couldn't load courses",
+    );
+  });
+
   it('should emit retry when the retry button is clicked', async () => {
     const { fixture, el } = await render();
     const retry = vi.fn();

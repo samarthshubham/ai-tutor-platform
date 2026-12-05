@@ -1,16 +1,21 @@
 <tp-page-header title="Practice">
+  @if (!sessions.hasValue() || sessions.value().length) {
   <button matButton="filled" type="button" (click)="start()">
     Start practice
   </button>
+  }
 </tp-page-header>
 @if (sessions.isLoading()) {
-<tp-loading />
+<tp-loading variant="skeleton" />
 } @else if (error(sessions); as failure) {
 <tp-error-banner [error]="failure" (retry)="sessions.reload()" />
 } @else if (sessions.hasValue()) { @if (sessions.value().length === 0) {
 <tp-empty-state
   title="No practice sessions yet"
   message="Start practice to choose a course and topic."
+  icon="edit"
+  actionLabel="Start practice"
+  (action)="start()"
 />
 } @else {
 <div class="session-groups">

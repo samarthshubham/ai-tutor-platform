@@ -1,3 +1,4 @@
+import { MatDialog } from '@angular/material/dialog';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PracticeApi } from '@tutor-web/api';
@@ -99,7 +100,11 @@ describe('WritingBoard', () => {
 
   it('asks for confirmation if navigation would discard unsaved text', async () => {
     const { fixture, element, api } = render();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirm = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({
+        afterClosed: () => of(false),
+      } as never);
     api.saveDraft.mockReturnValue(throwError(() => Error('Offline')));
     const field = element.querySelector('textarea');
     if (!field) throw new Error('Expected a written answer field');
@@ -110,6 +115,8 @@ describe('WritingBoard', () => {
     expect(confirm).toHaveBeenCalledOnce();
     expect(field.value).toBe('Keep this answer.');
     expect(element.textContent).toContain('Not saved.');
+    confirm.mockReturnValue({ afterClosed: () => of(true) } as never);
+    expect(await fixture.componentInstance.canLeave()).toBe(true);
     confirm.mockRestore();
   });
 

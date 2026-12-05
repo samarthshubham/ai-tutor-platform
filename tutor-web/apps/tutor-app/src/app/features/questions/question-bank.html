@@ -9,7 +9,7 @@
 @if (error(courses); as failure) {
 <tp-error-banner [error]="failure" (retry)="courses.reload()" />
 } @else if (courses.isLoading()) {
-<tp-loading label="Loading course filters" />
+<tp-loading variant="skeleton" label="Loading course filters" />
 }
 <div class="filters">
   <mat-form-field appearance="outline">
@@ -112,5 +112,5 @@
   message="Change the filters to find more questions."
 />
 } } @else {
-<tp-loading label="Loading question bank" />
+<tp-loading variant="skeleton" label="Loading question bank" />
 }

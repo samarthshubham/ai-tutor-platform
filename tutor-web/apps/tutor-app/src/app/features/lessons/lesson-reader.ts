@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { MatChip } from '@angular/material/chips';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LessonApi } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
-import { ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
+import { StatusChip, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
 import { map } from 'rxjs';
 import { resourceError } from '../shared/resource-error';
 import { LessonActions } from './lesson-actions';
@@ -19,7 +18,7 @@ import { Markdown } from './markdown';
     Loading,
     PageHeader,
     MatButton,
-    MatChip,
+    StatusChip,
     RouterLink,
     LessonActions,
     LessonIndexChip,

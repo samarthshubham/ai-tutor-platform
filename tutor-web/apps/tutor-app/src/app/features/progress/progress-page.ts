@@ -30,7 +30,7 @@ import { ProgressSummary } from './progress-summary';
   template: `
     <tp-page-header title="Progress" />
     @if (courses.isLoading()) {
-      <tp-loading />
+      <tp-loading variant="skeleton" />
     } @else if (error(courses); as failure) {
       <tp-error-banner [error]="failure" (retry)="courses.reload()" />
     } @else if (courses.hasValue()) {
@@ -41,7 +41,7 @@ import { ProgressSummary } from './progress-summary';
           (courseIdChange)="selectCourse($event)"
         />
         @if (summary.isLoading()) {
-          <tp-loading label="Loading progress…" />
+          <tp-loading variant="skeleton" label="Loading progress…" />
         } @else if (error(summary); as failure) {
           <tp-error-banner [error]="failure" (retry)="summary.reload()" />
         } @else if (summary.hasValue()) {

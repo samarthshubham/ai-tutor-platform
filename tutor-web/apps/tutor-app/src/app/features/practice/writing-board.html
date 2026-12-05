@@ -23,7 +23,7 @@
   <nav class="panel" aria-label="Questions">
     <ol class="question-list">
       @for (question of practice.items; track question.attempt.id; let i =
-      $index) {
+      $index) { @let state = status(question);
       <li>
         <button
           matButton
@@ -32,7 +32,7 @@
           (click)="select(i)"
         >
           Question {{ question.position }}
-          <span class="question-state">{{ status(question) }}</span>
+          <tp-status-chip [tone]="state.tone">{{ state.label }}</tp-status-chip>
         </button>
       </li>
       }
@@ -43,7 +43,7 @@
       Question {{ item.position }}
     </h2>
     @if (item.question.awaitingReview) {
-    <mat-chip>AI generated, not yet reviewed</mat-chip>
+    <tp-status-chip>AI generated, not yet reviewed</tp-status-chip>
     }
     <tp-markdown [source]="item.question.stem" />
     @switch (item.attempt.status) { @case ('DRAFT') { @if
@@ -77,11 +77,20 @@
     </p>
     } @if (drafts.state(item.attempt.id); as draft) {
     <div class="save-indicator">
-      <p aria-live="polite">
-        @if (draft.saving()) { Saving… } @else if (draft.failed()) { Not saved.
-        } @else if (!draft.dirty() && draft.savedAt()) { Saved {{
-        draft.savedAt() | date: 'shortTime' }} } @else if (draft.dirty()) {
-        Waiting to save… }
+      <p
+        aria-live="polite"
+        [class.save-failed]="draft.failed() && !draft.saving()"
+      >
+        @if (draft.saving()) {
+        <span>Saving…</span>
+        } @else if (draft.failed()) {
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <span>Not saved.</span>
+        } @else if (!draft.dirty() && draft.savedAt()) {
+        <span>Saved {{ draft.savedAt() | date: 'shortTime' }}</span>
+        } @else if (draft.dirty()) {
+        <span>Waiting to save…</span>
+        }
       </p>
       @if (draft.failed() && !draft.saving()) {
       <button matButton type="button" (click)="drafts.flush(item.attempt.id)">

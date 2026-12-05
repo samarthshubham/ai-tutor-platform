@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +8,7 @@ import {
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
@@ -19,7 +19,13 @@ import {
   RouterLink,
 } from '@angular/router';
 import { CourseApi, Lesson, LessonApi } from '@tutor-web/api';
-import { EmptyState, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
+import {
+  confirmDestructiveAction,
+  EmptyState,
+  ErrorBanner,
+  Loading,
+  PageHeader,
+} from '@tutor-web/ui';
 import { map, Observable, of, switchMap } from 'rxjs';
 import { Mutation } from '../shared/mutation';
 import { resourceError } from '../shared/resource-error';
@@ -51,7 +57,7 @@ export class LessonEditor {
   private readonly api = inject(LessonApi);
   private readonly courses = inject(CourseApi);
   private readonly router = inject(Router);
-  private readonly window = inject(DOCUMENT).defaultView;
+  private readonly dialog = inject(MatDialog);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, {
     requireSync: true,
   });
@@ -127,12 +133,14 @@ export class LessonEditor {
     );
   }
 
-  canLeave(): boolean {
-    return (
-      !this.form.dirty ||
-      (this.window?.confirm('Leave this lesson and discard unsaved changes?') ??
-        false)
-    );
+  canLeave(): boolean | Observable<boolean> {
+    if (!this.form.dirty) return true;
+    return confirmDestructiveAction(this.dialog, {
+      title: 'Discard unsaved changes?',
+      message: 'Leave this lesson and discard unsaved changes?',
+      cancelLabel: 'Keep editing',
+      confirmLabel: 'Discard',
+    });
   }
 
   beforeUnload(event: BeforeUnloadEvent): void {

@@ -1,3 +1,4 @@
+import { MatDialog } from '@angular/material/dialog';
 import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRoute,
@@ -6,7 +7,7 @@ import {
   Router,
 } from '@angular/router';
 import { CourseApi, LessonApi } from '@tutor-web/api';
-import { of, Subject } from 'rxjs';
+import { firstValueFrom, isObservable, of, Subject } from 'rxjs';
 import { canLeaveLesson, LessonEditor } from './lesson-editor';
 
 const draft = {
@@ -75,13 +76,31 @@ describe('LessonEditor', () => {
     ).toBeNull();
     component.submit('l');
     expect(api.transition).not.toHaveBeenCalled();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    expect(
-      canLeaveLesson(component, {} as never, {} as never, {} as never),
-    ).toBe(false);
+    const confirm = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({
+        afterClosed: () => of(false),
+      } as never);
+    const check = () => {
+      const decision = canLeaveLesson(
+        component,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      return isObservable(decision) ? firstValueFrom(decision) : decision;
+    };
+    expect(await check()).toBe(false);
     expect(confirm).toHaveBeenCalledWith(
-      expect.stringContaining('unsaved changes'),
+      expect.any(Function),
+      expect.objectContaining({
+        data: expect.objectContaining({
+          message: 'Leave this lesson and discard unsaved changes?',
+        }),
+      }),
     );
+    confirm.mockReturnValue({ afterClosed: () => of(true) } as never);
+    expect(await check()).toBe(true);
     const unload = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(true);

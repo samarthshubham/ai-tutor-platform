@@ -30,7 +30,7 @@ import { CoursePicker } from './course-picker';
   ],
   template: `
     @if (course.isLoading() || courses.isLoading()) {
-      <tp-loading label="Loading courses…" />
+      <tp-loading variant="skeleton" label="Loading courses…" />
     } @else if (error(course); as failure) {
       <tp-error-banner [error]="failure" (retry)="course.reload()" />
     } @else if (error(courses); as failure) {

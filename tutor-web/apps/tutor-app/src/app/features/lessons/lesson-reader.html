@@ -1,5 +1,5 @@
 @if (lesson.isLoading()) {
-<tp-loading label="Loading lesson…" />
+<tp-loading variant="skeleton" label="Loading lesson…" />
 } @else if (error(lesson); as failure) {
 <tp-error-banner [error]="failure" (retry)="lesson.reload()" />
 } @else if (lesson.hasValue()) { @let current = lesson.value(); @if (role() ===
@@ -8,7 +8,10 @@
 }
 <tp-page-header [title]="current.title">
   @if ('status' in current) {
-  <mat-chip>{{ current.status }}</mat-chip>
+  <tp-status-chip
+    [tone]="current.status === 'PUBLISHED' ? 'success' : current.status === 'IN_REVIEW' ? 'warning' : 'neutral'"
+    >{{ current.status }}</tp-status-chip
+  >
   @if (role() === 'ADMIN' || role() === 'TEACHER') {
   <tp-lesson-index-chip
     [lessonId]="current.id"

@@ -36,7 +36,7 @@ import { resourceError } from '../shared/resource-error';
   template: `
     <tp-page-header title="Lesson review" />
     @if (queue.isLoading()) {
-      <tp-loading label="Loading review queue…" />
+      <tp-loading variant="skeleton" label="Loading review queue…" />
     } @else if (error(queue); as failure) {
       <tp-error-banner [error]="failure" (retry)="queue.reload()" />
     } @else if (queue.hasValue()) {

@@ -5,7 +5,7 @@
 @if (error(courses); as failure) {
 <tp-error-banner [error]="failure" (retry)="courses.reload()" />
 } @else if (courses.isLoading()) {
-<tp-loading label="Loading courses" />
+<tp-loading variant="skeleton" label="Loading courses" />
 } @else if (courses.hasValue() && !courses.value().length) {
 <tp-empty-state
   title="No courses available"
@@ -100,7 +100,7 @@
   @if (error(lessons); as failure) {
   <tp-error-banner [error]="failure" (retry)="lessons.reload()" />
   } @else if (lessons.isLoading()) {
-  <tp-loading label="Loading lessons" />
+  <tp-loading variant="skeleton" label="Loading lessons" />
   } @else if (lessons.hasValue() && !lessons.value().length) {
   <p role="status">This course has no published lessons.</p>
   } @if (error(index); as failure) {
@@ -172,7 +172,7 @@
   @if (error(results); as failure) {
   <tp-error-banner [error]="failure" (retry)="results.reload()" />
   } @else if (results.isLoading()) {
-  <tp-loading label="Loading generated questions" />
+  <tp-loading variant="skeleton" label="Loading generated questions" />
   } @else { @for (question of questions(); track question.id) {
   <tp-question-card
     [question]="question"
