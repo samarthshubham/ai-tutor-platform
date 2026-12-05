@@ -1,17 +1,201 @@
+@use 'sass:list';
+@use 'sass:map';
 @use '@angular/material' as mat;
 @use './theme-colors' as tutor;
 
+$font-family: (Inter, sans-serif);
+$type-scale: (
+  display-small: (
+    28px,
+    36px,
+    700,
+  ),
+  headline-small: (
+    28px,
+    36px,
+    700,
+  ),
+  title-large: (
+    18px,
+    24px,
+    600,
+  ),
+  title-medium: (
+    18px,
+    24px,
+    600,
+  ),
+  body-large: (
+    14px,
+    20px,
+    400,
+  ),
+  body-medium: (
+    14px,
+    20px,
+    400,
+  ),
+  label-large: (
+    12px,
+    16px,
+    600,
+  ),
+  label-medium: (
+    12px,
+    16px,
+    600,
+  ),
+  label-small: (
+    12px,
+    16px,
+    600,
+  ),
+);
+$type-overrides: ();
+
+@each $role, $metrics in $type-scale {
+  $size: list.nth($metrics, 1);
+  $line-height: list.nth($metrics, 2);
+  $weight: list.nth($metrics, 3);
+  $type-overrides: map.merge(
+    $type-overrides,
+    (
+      $role: $weight $size #{'/'} $line-height $font-family,
+      '#{$role}-size': $size,
+      '#{$role}-line-height': $line-height,
+      '#{$role}-weight': $weight,
+    )
+  );
+}
+
 html {
+  --tp-space-4: 4px;
+  --tp-space-8: 8px;
+  --tp-space-12: 12px;
+  --tp-space-16: 16px;
+  --tp-space-20: 20px;
+  --tp-space-24: 24px;
+  --tp-space-32: 32px;
+  --tp-radius-chip: var(--tp-space-8);
+  --tp-radius-control: var(--tp-space-12);
+  --tp-radius-card: var(--tp-space-16);
+  --tp-radius-dialog: var(--tp-space-20);
+
   height: 100%;
   color-scheme: light dark;
+
   @include mat.theme(
     (
       color: (
         primary: tutor.$primary-palette,
         tertiary: tutor.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: $font-family,
+        medium-weight: 600,
+      ),
       density: 0,
+    )
+  );
+
+  @include mat.theme-overrides($type-overrides);
+  @include mat.theme-overrides(
+    (
+      primary: light-dark(#4f46e5, #9a9bfa),
+      on-primary: light-dark(#ffffff, #0d0f1e),
+      primary-container: light-dark(#ecedff, #262a5c),
+      on-primary-container: var(--mat-sys-primary),
+      tertiary: light-dark(#0f766e, #5cd6c6),
+      on-tertiary: var(--mat-sys-on-primary),
+      tertiary-container: light-dark(#e3f5f2, #123538),
+      on-tertiary-container: var(--mat-sys-tertiary),
+      background: light-dark(#f6f7fb, #0d0f1e),
+      surface: light-dark(#ffffff, #151830),
+      surface-container-low: var(--mat-sys-background),
+      surface-container: var(--mat-sys-surface),
+      on-surface: light-dark(#14162b, #eceefb),
+      on-background: var(--mat-sys-on-surface),
+      on-surface-variant: light-dark(#585d78, #a3a8c7),
+      outline-variant: light-dark(#e2e4ef, #2b3150),
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-height: 44px,
+      outlined-container-height: 44px,
+      protected-container-height: 44px,
+      text-container-height: 44px,
+      tonal-container-height: 44px,
+      filled-container-shape: var(--tp-radius-control),
+      outlined-container-shape: var(--tp-radius-control),
+      protected-container-shape: var(--tp-radius-control),
+      text-container-shape: var(--tp-radius-control),
+      tonal-container-shape: var(--tp-radius-control),
+      outlined-label-text-color: var(--mat-sys-on-surface),
+      outlined-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      container-shape: var(--tp-radius-control),
+      state-layer-size: 44px,
+    )
+  );
+  @include mat.card-overrides(
+    (
+      elevated-container-color: var(--mat-sys-surface),
+      elevated-container-shape: var(--tp-radius-card),
+      filled-container-shape: var(--tp-radius-card),
+      outlined-container-shape: var(--tp-radius-card),
+      elevated-container-elevation: none,
+      filled-container-elevation: none,
+      outlined-container-elevation: none,
+    )
+  );
+  @include mat.chips-overrides(
+    (
+      container-shape-radius: var(--tp-radius-chip),
+      container-height: 24px,
+      elevated-container-color: var(--mat-sys-primary-container),
+      label-text-color: var(--mat-sys-on-primary-container),
+      outline-width: 0,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      container-height: 44px,
+      container-vertical-padding: var(--tp-space-12),
+      filled-with-label-container-padding-top: var(--tp-space-20),
+      filled-with-label-container-padding-bottom: var(--tp-space-4),
+      filled-container-shape: var(--tp-radius-control),
+      outlined-container-shape: var(--tp-radius-control),
+    )
+  );
+  @include mat.list-overrides(
+    (
+      list-item-container-shape: var(--tp-radius-control),
+      active-indicator-shape: var(--tp-radius-control),
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--tp-radius-control),
+      container-color: var(--mat-sys-surface),
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--tp-radius-dialog),
+      subhead-size: var(--mat-sys-title-large-size),
+      subhead-line-height: var(--mat-sys-title-large-line-height),
+      subhead-weight: var(--mat-sys-title-large-weight),
+    )
+  );
+  @include mat.strong-focus-indicators(
+    (
+      border-color: var(--mat-sys-on-surface),
+      border-width: 2px,
     )
   );
 }
@@ -19,9 +203,25 @@ html {
 body {
   height: 100%;
   margin: 0;
-  background: var(--mat-sys-surface);
+  background: var(--mat-sys-background);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
+}
+
+:where(a) {
+  color: var(--mat-sys-primary);
+}
+
+:where(h1) {
+  font: var(--mat-sys-display-small);
+}
+
+:where(h2, h3) {
+  font: var(--mat-sys-title-large);
+}
+
+:where(button, input, select, textarea) {
+  font: inherit;
 }
 
 :focus-visible {
