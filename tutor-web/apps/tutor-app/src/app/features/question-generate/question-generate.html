@@ -106,7 +106,7 @@
   } @if (error(index); as failure) {
   <tp-error-banner [error]="failure" (retry)="index.reload()" />
   } @else if (index.isLoading()) {
-  <tp-loading variant="skeleton" label="Checking lesson index" />
+  <tp-loading label="Checking lesson index" />
   } @else if (index.hasValue() && !indexed()) {
   <div class="inline-actions">
     <span role="status"
@@ -132,7 +132,7 @@
 } @if (request.error(); as failure) {
 <tp-error-banner [error]="failure" (retry)="start()" />
 } @else if (request.busy()) {
-<tp-loading variant="skeleton" label="Starting generation" />
+<tp-loading label="Starting generation" />
 } @if (job(); as current) { @if (statusError(); as failure) {
 <tp-error-banner [error]="failure" (retry)="checkStatus()" />
 } @else if (active() && manualCheckNeeded()) {
@@ -145,9 +145,8 @@
   </button>
 </div>
 } @else { @switch (current.status) { @case ('PENDING') {
-<tp-loading variant="skeleton" label="Generation queued" /> } @case ('RUNNING')
-{ <tp-loading variant="skeleton" label="Generating questions" /> } @case
-('FAILED') {
+<tp-loading label="Generation queued" /> } @case ('RUNNING') {
+<tp-loading label="Generating questions" /> } @case ('FAILED') {
 <div class="inline-actions">
   <p role="alert">{{ current.error || 'Question generation failed.' }}</p>
   <button
