@@ -25,14 +25,7 @@ import {
 import { AuthService } from '@tutor-web/auth';
 import { ErrorBanner, Loading } from '@tutor-web/ui';
 import { finalize } from 'rxjs';
-
-const labels: Record<NotificationType, string> = {
-  LESSON_PUBLISHED: 'Lesson published',
-  PRACTICE_ASSIGNED: 'Practice assigned',
-  ATTEMPT_GRADED: 'Answer grade updated',
-  SESSION_GRADED: 'Practice graded',
-  QUESTIONS_GENERATED: 'Questions generated',
-};
+import { notificationTypes } from './notification-types';
 
 const typesByRole: Record<Role, NotificationType[]> = {
   ADMIN: [],
@@ -62,26 +55,53 @@ const typesByRole: Record<Role, NotificationType[]> = {
   styles: `
     :host {
       display: block;
-      padding-block: 16px;
+      padding: var(--tp-space-20);
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--tp-radius-card);
+      background: var(--mat-sys-surface);
     }
-    form,
+    h2 {
+      margin: 0 0 var(--tp-space-16);
+      font: var(--mat-sys-title-medium);
+    }
+    tp-error-banner {
+      display: block;
+      margin-block-end: var(--tp-space-16);
+    }
+    form {
+      display: grid;
+      gap: var(--tp-space-16);
+    }
+    .email-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--tp-space-12);
+      font: var(--mat-sys-body-medium);
+    }
+    .email-option p {
+      margin: var(--tp-space-4) 0 0;
+      color: var(--mat-sys-on-surface-variant);
+    }
     fieldset {
       display: grid;
-      gap: 12px;
       justify-items: start;
-    }
-    fieldset {
       border: 0;
+      border-block-start: 1px solid var(--mat-sys-outline-variant);
       margin: 0;
-      padding: 0;
+      padding: var(--tp-space-8) 0 0;
+      min-inline-size: 0;
     }
     legend {
-      font: var(--mat-sys-title-medium);
-      margin-block: 4px 8px;
+      padding: 0 var(--tp-space-8) 0 0;
+      font: var(--mat-sys-label-large);
+      text-transform: uppercase;
+      color: var(--mat-sys-on-surface-variant);
     }
     .actions {
       display: flex;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: var(--tp-space-12);
       align-items: center;
     }
   `,
@@ -94,7 +114,7 @@ export class NotificationPreferencesPage {
   private hiddenMutedTypes: NotificationType[] = [];
   protected readonly options = this.types.map((type) => ({
     type,
-    label: labels[type],
+    label: notificationTypes[type].label,
   }));
   protected readonly ready = signal(false);
   protected readonly pending = signal(false);

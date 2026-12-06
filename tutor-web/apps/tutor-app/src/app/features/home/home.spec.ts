@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ApiError, Health, HealthApi } from '@tutor-web/api';
+import { AuthService } from '@tutor-web/auth';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Home } from './home';
 
@@ -14,7 +16,15 @@ describe('Home', () => {
     const get = vi.fn();
     responses.forEach((response) => get.mockReturnValueOnce(response));
     TestBed.configureTestingModule({
-      providers: [{ provide: HealthApi, useValue: { get } }],
+      providers: [
+        { provide: HealthApi, useValue: { get } },
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal({ displayName: 'Lina Student', username: 'student1' }),
+          },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();
@@ -30,13 +40,14 @@ describe('Home', () => {
     expect(el.querySelector('[data-testid="api-status"]')).toBeNull();
   });
 
-  it('should show "API: UP" when the API is healthy', async () => {
+  it('should show the API status and account when the API is healthy', async () => {
     const { el } = await render(of({ status: 'UP' }));
 
-    expect(el.querySelector('h1')?.textContent).toBe('Home');
-    expect(el.querySelector('[data-testid="api-status"]')?.textContent).toBe(
-      'API: UP',
-    );
+    expect(el.querySelector('h1')?.textContent).toBe('Welcome, Lina Student');
+    expect(el.textContent).toContain('student1');
+    expect(
+      el.querySelector('[data-testid="api-status"]')?.textContent?.trim(),
+    ).toBe('Up');
     expect(el.querySelector('tp-loading')).toBeNull();
   });
 
@@ -60,8 +71,8 @@ describe('Home', () => {
 
     expect(get).toHaveBeenCalledTimes(2);
     expect(el.querySelector('[role="alert"]')).toBeNull();
-    expect(el.querySelector('[data-testid="api-status"]')?.textContent).toBe(
-      'API: UP',
-    );
+    expect(
+      el.querySelector('[data-testid="api-status"]')?.textContent?.trim(),
+    ).toBe('Up');
   });
 });
