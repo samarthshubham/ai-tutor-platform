@@ -16,7 +16,6 @@ import {
   photosynthesis,
   request,
   rubric,
-  select,
   startCourse,
   submitWrittenAnswer,
 } from './journey-fixture';
@@ -28,6 +27,14 @@ const protectedQuestion = 'Explain how light affects a green leaf.';
 const tutorComment =
   'The explanation connects the role of light to the evidence.';
 let questionId: string;
+
+function selectJourneyCourse(): void {
+  const tab = () =>
+    cy.contains('[role="tab"]', journey.title, { timeout: boardTimeout });
+  tab().focus();
+  tab().click();
+  tab().should('have.attr', 'aria-selected', 'true');
+}
 
 Given('a fresh course for the support journey with an indexed lesson', () => {
   startCourse('Green Leaves Workshop');
@@ -154,7 +161,7 @@ When(
       .and('contain.text', tutorComment);
     cy.visit('/students');
     cy.contains('main a', 'Sam Student', { timeout: boardTimeout }).click();
-    select('Course', journey.title);
+    selectJourneyCourse();
     button('Assign practice').click();
     cy.intercept('POST', '**/api/practice-assignments').as('journeyAssign');
     cy.get('mat-dialog-container').within(() => {
@@ -176,7 +183,7 @@ Then("Pat sees Sam's progress and the graded session notification", () => {
   cy.loginAs('parent1');
   cy.visit('/students');
   cy.contains('main a', 'Sam Student', { timeout: boardTimeout }).click();
-  select('Course', journey.title);
+  selectJourneyCourse();
   cy.get('tp-mastery-bars').should('contain.text', photosynthesis);
   cy.then(() => {
     const resultsPath = `/practice/${journey.session?.id}/results`;

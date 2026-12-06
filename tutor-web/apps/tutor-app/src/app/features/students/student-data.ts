@@ -34,3 +34,13 @@ export function lastStudentActivity(sessions: PracticeSession[]) {
   }
   return latest;
 }
+
+export function studentInitials(displayName: string): string {
+  return displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0] ?? '')
+    .join('')
+    .toUpperCase();
+}

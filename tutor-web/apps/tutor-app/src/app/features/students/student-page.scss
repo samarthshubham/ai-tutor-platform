@@ -1,0 +1,121 @@
+:host {
+  display: block;
+  max-inline-size: 1180px;
+  margin-inline: auto;
+}
+
+.profile-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tp-space-16);
+}
+
+tp-page-header {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  block-size: 48px;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+  font: var(--mat-sys-title-small);
+}
+
+nav {
+  margin-block-end: var(--tp-space-24);
+  --mat-tab-active-indicator-height: 0;
+  --mat-tab-divider-height: 0;
+}
+
+button[mat-tab-link] {
+  min-width: 0;
+  height: 44px;
+  margin-inline-end: var(--tp-space-8);
+  padding-inline: var(--tp-space-16);
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-full);
+}
+
+button[mat-tab-link][aria-selected='true'] {
+  background: var(--mat-sys-primary-container);
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  align-items: start;
+  gap: var(--tp-space-24);
+  margin-block-end: var(--tp-space-24);
+}
+
+.panel {
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--tp-radius-card);
+}
+
+h2 {
+  margin: var(--tp-space-20) var(--tp-space-20) var(--tp-space-16);
+  font: var(--mat-sys-title-medium);
+}
+
+tp-mastery-bars {
+  display: block;
+  margin: 0 var(--tp-space-20) var(--tp-space-20);
+}
+
+tp-empty-state {
+  display: block;
+  margin: var(--tp-space-16);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--tp-space-12);
+  text-align: start;
+}
+
+th:first-child,
+td:first-child {
+  padding-inline-start: var(--tp-space-20);
+}
+
+th {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+td {
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+small {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+@media (max-width: 1000px) {
+  .overview {
+    grid-template-columns: 1fr;
+  }
+}

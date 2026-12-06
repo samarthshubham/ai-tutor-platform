@@ -15,25 +15,44 @@ import { enrolledMastery, lastStudentActivity } from './student-data';
   template: `
     <tp-page-header
       [title]="role() === 'PARENT' ? 'My children' : 'My students'"
+      [subtitle]="
+        role() === 'PARENT'
+          ? 'Open a child’s card to see their progress.'
+          : 'Open a student’s card to see their progress and assign practice.'
+      "
     />
     @if (students.isLoading()) {
       <tp-loading variant="skeleton" label="Loading students…" />
     } @else if (error(students); as failure) {
       <tp-error-banner [error]="failure" (retry)="students.reload()" />
     } @else if (students.hasValue()) {
-      <div class="card-grid">
-        @for (student of students.value(); track student.id) {
-          <tp-student-card [student]="student" />
-        } @empty {
-          <tp-empty-state
-            title="No students yet"
-            message="Students linked to your account will appear here."
-          />
-        }
-      </div>
+      @if (students.value().length) {
+        <div class="card-grid">
+          @for (student of students.value(); track student.id) {
+            <tp-student-card [student]="student" />
+          }
+        </div>
+      } @else {
+        <tp-empty-state
+          title="No students yet"
+          message="Students linked to your account will appear here."
+        />
+      }
     }
   `,
-  styleUrl: '../progress/progress.scss',
+  styles: `
+    :host {
+      display: block;
+      max-inline-size: 1180px;
+      margin-inline: auto;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+      gap: var(--tp-space-24);
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StudentList {
@@ -60,10 +79,19 @@ export class StudentList {
                   return {
                     id,
                     displayName,
+                    courses: enrollments.map(({ course }) => course.title),
                     averageMastery: topics.length
                       ? topics.reduce((sum, topic) => sum + topic.mastery, 0) /
                         topics.length
                       : null,
+                    weakestTopic:
+                      topics.reduce<(typeof topics)[number] | null>(
+                        (weakest, topic) =>
+                          !weakest || topic.mastery < weakest.mastery
+                            ? topic
+                            : weakest,
+                        null,
+                      )?.topicName ?? null,
                     lastActiveAt: lastStudentActivity(
                       sessions.filter((session) => session.studentId === id),
                     ),

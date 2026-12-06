@@ -1,9 +1,10 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
+  LOCALE_ID,
   signal,
 } from '@angular/core';
 import {
@@ -13,6 +14,7 @@ import {
 } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ApiError,
@@ -24,9 +26,16 @@ import {
   UserSummary,
 } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
-import { EmptyState, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
+import {
+  EmptyState,
+  ErrorBanner,
+  Loading,
+  PageHeader,
+  StatusChip,
+  StatusTone,
+} from '@tutor-web/ui';
 import { forkJoin, map, of, switchMap, throwError } from 'rxjs';
-import { CoursePicker } from '../progress/course-picker';
+import { MasteryBars } from '../progress/mastery-bars';
 import { ProgressSummary } from '../progress/progress-summary';
 import { allPages } from '../questions/all-pages';
 import { resourceError } from '../shared/resource-error';
@@ -34,23 +43,32 @@ import {
   AssignPracticeData,
   AssignPracticeDialog,
 } from './assign-practice-dialog';
-import { enrolledMastery } from './student-data';
+import {
+  enrolledMastery,
+  lastStudentActivity,
+  studentInitials,
+} from './student-data';
 
 @Component({
   selector: 'tp-student-page',
   imports: [
-    CoursePicker,
     DatePipe,
+    DecimalPipe,
     EmptyState,
     ErrorBanner,
     Loading,
+    MasteryBars,
     MatButton,
+    MatTabLink,
+    MatTabNav,
+    MatTabNavPanel,
     PageHeader,
     ProgressSummary,
     RouterLink,
+    StatusChip,
   ],
   templateUrl: './student-page.html',
-  styleUrl: '../progress/progress.scss',
+  styleUrl: './student-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StudentPage {
@@ -60,6 +78,8 @@ export class StudentPage {
   private readonly practiceApi = inject(PracticeApi);
   private readonly userApi = inject(UserApi);
   private readonly dialog = inject(MatDialog);
+  private readonly locale = inject(LOCALE_ID);
+  protected readonly initials = studentInitials;
   protected readonly role = inject(AuthService).role;
   protected readonly error = resourceError;
   private readonly studentId = toSignal(
@@ -162,9 +182,43 @@ export class StudentPage {
           .filter(({ courseId }) => courseId === this.courseId())
       : [],
   );
+  protected readonly subtitle = computed(() => {
+    if (!this.profile.hasValue()) return '';
+    const courses = this.profile.value().courses.map(({ title }) => title);
+    const lastPractice = this.sessions.hasValue()
+      ? lastStudentActivity(this.sessions.value())
+      : null;
+    if (lastPractice) {
+      courses.push(
+        'Last practice ' + formatDate(lastPractice, 'mediumDate', this.locale),
+      );
+    }
+    return courses.join(' · ');
+  });
+  protected readonly sessionModes = {
+    ASSIGNED: 'Assigned practice',
+    ADAPTIVE: 'Adaptive practice',
+    SELF: 'Self practice',
+  } satisfies Record<PracticeSession['mode'], string>;
   private readonly assignmentClosed = takeUntilDestroyed<
     PracticeSession | undefined
   >();
+
+  protected sessionStatus(session: PracticeSession): {
+    label: string;
+    tone: StatusTone;
+  } {
+    switch (session.status) {
+      case 'GRADED':
+        return { label: 'Graded', tone: 'success' };
+      case 'SUBMITTED':
+        return { label: 'Waiting for grades', tone: 'warning' };
+      case 'IN_PROGRESS':
+        return session.mode === 'ASSIGNED' && !lastStudentActivity([session])
+          ? { label: 'Assigned', tone: 'warning' }
+          : { label: 'In progress', tone: 'info' };
+    }
+  }
 
   protected selectCourse(courseId: string): void {
     this.selection.set({ studentId: this.studentId(), courseId });

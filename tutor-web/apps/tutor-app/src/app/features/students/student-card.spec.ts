@@ -9,7 +9,9 @@ describe('StudentCard', () => {
     view.componentRef.setInput('student', {
       id: 'student',
       displayName: 'Sam Student',
-      averageMastery: 0.63,
+      courses: ['Science foundations'],
+      averageMastery: 0.39,
+      weakestTopic: 'Photosynthesis',
       lastActiveAt: '2026-11-30T11:15:00Z',
     });
     view.detectChanges();
@@ -17,11 +19,23 @@ describe('StudentCard', () => {
     expect(element.querySelector('a')?.getAttribute('href')).toBe(
       '/students/student',
     );
-    expect(element.textContent).toContain('63%');
+    expect(element.textContent).toContain('39%');
+    expect(element.textContent).toContain('Science foundations');
+    expect(element.textContent).toContain('Photosynthesis');
+    expect(element.textContent).toContain('Needs help');
+    expect(element.querySelector('meter')?.value).toBe(0.39);
+    view.componentRef.setInput('student', {
+      ...view.componentInstance.student(),
+      averageMastery: 0.4,
+    });
+    view.detectChanges();
+    expect(element.textContent).not.toContain('Needs help');
     expect(element.textContent).toContain('Nov 30, 2026');
     view.componentRef.setInput('student', {
       id: 'student',
       displayName: 'Sam Student',
+      courses: [],
+      weakestTopic: null,
       averageMastery: null,
       lastActiveAt: null,
     });

@@ -104,8 +104,8 @@ When('I open the linked students page', () => {
 Then('only Sam appears on the parent page', () => {
   cy.get('tp-student-card', { timeout: waitForPage }).should('have.length', 1);
   cy.contains('tp-student-card a', 'Sam Student').should('be.visible');
-  cy.contains('tp-student-card', 'Average mastery:').should('be.visible');
-  cy.contains('tp-student-card', 'Last active:').should('be.visible');
+  cy.contains('tp-student-card', 'Average mastery').should('be.visible');
+  cy.contains('tp-student-card', 'Last practice').should('be.visible');
 });
 
 Then('Sam and Sara appear on the tutor page', () => {
@@ -120,7 +120,13 @@ When("I open Sam's progress", () => {
   cy.contains('h1', 'Sam Student', { timeout: waitForPage }).should(
     'be.visible',
   );
-  selectOption('Course', science);
+  cy.contains('[role="tab"]', science).focus();
+  cy.contains('[role="tab"]', science).click();
+  cy.contains('[role="tab"]', science).should(
+    'have.attr',
+    'aria-selected',
+    'true',
+  );
 });
 
 Then("I see Sam's topic mastery and score trend", () => {
