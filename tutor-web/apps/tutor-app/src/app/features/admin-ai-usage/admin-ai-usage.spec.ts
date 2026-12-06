@@ -76,7 +76,19 @@ describe('AdminAiUsage', () => {
 
   it('renders totals and recent calls, pages, and resets the page when filters change', async () => {
     const { fixture, el, calls } = await render();
-    expect(el.querySelector('#usage-title + form')).not.toBeNull();
+    expect(
+      el.querySelector('.filter-bar form[aria-label="Usage date range"]'),
+    ).not.toBeNull();
+    expect(
+      el.querySelector('.filter-bar [aria-label="Recent calls filters"]'),
+    ).not.toBeNull();
+    expect(
+      el
+        .querySelector(
+          '#usage-title + div td.numeric tp-status-chip[data-tone="error"]',
+        )
+        ?.textContent?.trim(),
+    ).toBe('3');
     expect(
       el.querySelector('table[aria-labelledby="usage-title"] tbody')
         ?.textContent,

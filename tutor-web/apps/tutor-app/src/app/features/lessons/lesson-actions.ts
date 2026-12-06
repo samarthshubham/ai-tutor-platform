@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +39,7 @@ import { Mutation } from '../shared/mutation';
     MatFormField,
     MatLabel,
     MatInput,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
   ],

@@ -14,7 +14,13 @@
     <ul>
       @for (row of rowsOf(section); track row.linkId) {
       <li>
-        <span>{{ nameOf(row.counterpartId) }}</span>
+        <span class="linked-user">
+          <tp-user-avatar
+            [name]="nameOf(row.counterpartId)"
+            [role]="section.candidateRole"
+          />
+          <span>{{ nameOf(row.counterpartId) }}</span>
+        </span>
         <button
           matButton
           type="button"
@@ -29,7 +35,7 @@
     </ul>
     }
     <div class="add-row">
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ section.addLabel }}</mat-label>
         <mat-select [formControl]="section.choice">
           @for (option of optionsFor(section); track option.id) {
@@ -38,7 +44,7 @@
         </mat-select>
       </mat-form-field>
       <button
-        matButton="filled"
+        matButton="outlined"
         type="button"
         [disabled]="busy() || section.choice.value === ''"
         (click)="add(section)"

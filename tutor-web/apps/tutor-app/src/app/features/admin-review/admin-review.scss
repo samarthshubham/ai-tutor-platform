@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  max-inline-size: 1180px;
+  margin-inline: auto;
+}
+
+.queue {
+  display: grid;
+  gap: var(--tp-space-24);
+}
+
+mat-card,
+.lesson-details,
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-16);
+}
+
+mat-card {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: var(--tp-space-20) var(--tp-space-24);
+}
+
+.lesson-details {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.review-actions {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.course-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--tp-radius-control);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-label-large);
+}
+
+h2 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+p,
+.word-count {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}

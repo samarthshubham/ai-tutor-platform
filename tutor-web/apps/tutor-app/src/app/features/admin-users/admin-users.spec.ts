@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { ApiError, Page, User, UserApi } from '@tutor-web/api';
+import { ApiError, Page, RelationshipApi, User, UserApi } from '@tutor-web/api';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { AdminUsers } from './admin-users';
 import { UserLinksDialog } from './user-links-dialog';
@@ -37,22 +37,47 @@ describe('AdminUsers', () => {
   async function render(...responses: Observable<Page<User>>[]) {
     const list = vi.fn();
     responses.forEach((response) => list.mockReturnValueOnce(response));
-    const open = vi.fn();
+    const closed = new Subject<void>();
+    const linksChanged = vi.fn(() => false);
+    const open = vi.fn(() => ({
+      componentInstance: { linksChanged },
+      afterClosed: () => closed,
+    }));
+    const guardianLinks = vi.fn(() => of({ totalElements: 1 }));
+    const tutorAssignments = vi.fn(() => of({ totalElements: 2 }));
     TestBed.configureTestingModule({
       providers: [
         { provide: UserApi, useValue: { list } },
         { provide: MatDialog, useValue: { open } },
+        {
+          provide: RelationshipApi,
+          useValue: {
+            listGuardianLinks: guardianLinks,
+            listTutorAssignments: tutorAssignments,
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(AdminUsers);
     await fixture.whenStable();
-    return { fixture, list, open, el: fixture.nativeElement as HTMLElement };
+    return {
+      fixture,
+      list,
+      open,
+      closed,
+      linksChanged,
+      guardianLinks,
+      tutorAssignments,
+      el: fixture.nativeElement as HTMLElement,
+    };
   }
 
   const rows = (el: HTMLElement) =>
-    Array.from(el.querySelectorAll('tr[mat-row]')).map((row) =>
-      Array.from(row.querySelectorAll('td')).map((cell) =>
-        cell.textContent?.trim(),
+    Array.from(el.querySelectorAll('tbody tr')).map((row) =>
+      Array.from(row.querySelectorAll('td')).map(
+        (cell) =>
+          cell.querySelector('.user-name span')?.textContent ||
+          cell.textContent?.trim(),
       ),
     );
 
@@ -64,7 +89,9 @@ describe('AdminUsers', () => {
   });
 
   it('should list the first page of users with their role', async () => {
-    const { el, list } = await render(of(pageOf([SAM, TARA])));
+    const { el, list, guardianLinks, tutorAssignments } = await render(
+      of(pageOf([SAM, TARA])),
+    );
 
     expect(list).toHaveBeenCalledWith({
       role: undefined,
@@ -73,9 +100,24 @@ describe('AdminUsers', () => {
       size: 20,
     });
     expect(rows(el)).toEqual([
-      ['Sam Student', 'student1', 'Student', 'Manage links'],
-      ['Tara Teacher', 'teacher1', 'Teacher', ''],
+      [
+        'Sam Student',
+        'student1',
+        'Student',
+        '1 guardian · 2 tutors',
+        'Manage links',
+      ],
+      ['Tara Teacher', 'teacher1', 'Teacher', '—', ''],
     ]);
+    expect(el.querySelector('tp-user-avatar')?.textContent).toBe('SS');
+    expect(guardianLinks).toHaveBeenCalledExactlyOnceWith({
+      studentId: SAM.id,
+      size: 1,
+    });
+    expect(tutorAssignments).toHaveBeenCalledExactlyOnceWith({
+      studentId: SAM.id,
+      size: 1,
+    });
   });
 
   it('should show the empty state when nobody matches', async () => {
@@ -105,19 +147,14 @@ describe('AdminUsers', () => {
   });
 
   it('should filter by role and go back to the first page', async () => {
-    const { fixture, list } = await render(
+    const { fixture, el, list } = await render(
       of(pageOf([SAM, TARA])),
       of(pageOf([SAM])),
     );
-
-    const component = fixture.componentInstance as unknown as {
-      filters: AdminUsers['filters' & keyof AdminUsers];
-    };
-    (
-      component.filters as unknown as {
-        controls: { role: { setValue(value: string): void } };
-      }
-    ).controls.role.setValue('STUDENT');
+    const role = Array.from(el.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Student',
+    );
+    role?.click();
     await fixture.whenStable();
 
     expect(list).toHaveBeenLastCalledWith({
@@ -126,6 +163,7 @@ describe('AdminUsers', () => {
       page: 0,
       size: 20,
     });
+    expect(role?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('should search once the typing pauses', async () => {
@@ -170,7 +208,8 @@ describe('AdminUsers', () => {
   });
 
   it('should open the links dialog only for students, parents and tutors', async () => {
-    const { el, open } = await render(of(pageOf([SAM, TARA])));
+    const { fixture, el, open, closed, linksChanged, guardianLinks } =
+      await render(of(pageOf([SAM, TARA])));
 
     const buttons = el.querySelectorAll<HTMLButtonElement>(
       'button[aria-label^="Manage links of"]',
@@ -182,5 +221,11 @@ describe('AdminUsers', () => {
       UserLinksDialog,
       expect.objectContaining({ data: { user: SAM } }),
     );
+
+    linksChanged.mockReturnValue(true);
+    guardianLinks.mockReturnValue(of({ totalElements: 0 }));
+    closed.next();
+    await fixture.whenStable();
+    expect(rows(el)[0][3]).toBe('2 tutors');
   });
 });
