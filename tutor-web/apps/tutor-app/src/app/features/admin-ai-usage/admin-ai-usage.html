@@ -1,17 +1,20 @@
-<tp-page-header title="AI usage" />
+<tp-page-header
+  title="AI usage"
+  subtitle="Model calls by feature, with tokens, latency and failures."
+/>
 
-<section aria-labelledby="usage-title">
-  <h2 id="usage-title">Usage by feature</h2>
+<div class="filter-bar">
   <form
     [formGroup]="dates"
     (ngSubmit)="applyDates()"
+    aria-label="Usage date range"
     aria-describedby="usage-range-note"
   >
-    <mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>From (UTC)</mat-label>
       <input matInput type="date" formControlName="from" />
     </mat-form-field>
-    <mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>To (UTC)</mat-label>
       <input matInput type="date" formControlName="to" />
     </mat-form-field>
@@ -22,11 +25,44 @@
     >
       Apply date range
     </button>
+
+    <p id="usage-range-note">
+      Leave the dates blank for usage totals from the last 7 days.
+    </p>
+    @if (dateError()) {
+    <p role="alert">The start date must be on or before the end date.</p>
+    }
   </form>
-  <p id="usage-range-note">Leave the dates blank to see the last 7 days.</p>
-  @if (dateError()) {
-  <p role="alert">The start date must be on or before the end date.</p>
-  } @let usage = usageState(); @if (usage.status === 'loading') {
+  <div
+    class="call-filters"
+    role="group"
+    aria-label="Recent calls filters"
+    [formGroup]="filters"
+  >
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Feature</mat-label>
+      <mat-select formControlName="feature">
+        <mat-option value="">All features</mat-option>
+        @for (feature of features; track feature) {
+        <mat-option [value]="feature">{{ featureLabels[feature] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Outcome</mat-label>
+      <mat-select formControlName="outcome">
+        <mat-option value="">All outcomes</mat-option>
+        @for (outcome of outcomes; track outcome) {
+        <mat-option [value]="outcome">{{ outcomeLabels[outcome] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+</div>
+
+<section aria-labelledby="usage-title">
+  <h2 id="usage-title">Usage by feature</h2>
+  @let usage = usageState(); @if (usage.status === 'loading') {
   <tp-loading variant="skeleton" label="Loading usage…" />
   } @else if (usage.status === 'error') {
   <tp-error-banner [error]="usage.error" (retry)="retryUsage()" />
@@ -36,29 +72,38 @@
     message="Select a different date range."
   />
   } @else {
-  <div class="table-wrap">
+  <div
+    class="table-wrap"
+    role="region"
+    aria-labelledby="usage-title"
+    tabindex="0"
+  >
     <table aria-labelledby="usage-title">
       <thead>
         <tr>
           <th scope="col">Feature</th>
-          <th scope="col">Calls</th>
-          <th scope="col">Failures</th>
-          <th scope="col">Prompt tokens</th>
-          <th scope="col">Completion tokens</th>
-          <th scope="col">p50 latency (ms)</th>
-          <th scope="col">p95 latency (ms)</th>
+          <th scope="col" class="numeric">Calls</th>
+          <th scope="col" class="numeric">Failures</th>
+          <th scope="col" class="numeric">Prompt tokens</th>
+          <th scope="col" class="numeric">Completion tokens</th>
+          <th scope="col" class="numeric">p50 latency (ms)</th>
+          <th scope="col" class="numeric">p95 latency (ms)</th>
         </tr>
       </thead>
       <tbody>
         @for (row of usage.data; track row.feature) {
         <tr>
           <th scope="row">{{ featureLabels[row.feature] }}</th>
-          <td>{{ row.calls | number }}</td>
-          <td>{{ row.failures | number }}</td>
-          <td>{{ row.promptTokens | number }}</td>
-          <td>{{ row.completionTokens | number }}</td>
-          <td>{{ row.p50LatencyMs | number }}</td>
-          <td>{{ row.p95LatencyMs | number }}</td>
+          <td class="numeric">{{ row.calls | number }}</td>
+          <td class="numeric">
+            <tp-status-chip [tone]="row.failures ? 'error' : 'neutral'"
+              >{{ row.failures | number }}</tp-status-chip
+            >
+          </td>
+          <td class="numeric">{{ row.promptTokens | number }}</td>
+          <td class="numeric">{{ row.completionTokens | number }}</td>
+          <td class="numeric">{{ row.p50LatencyMs | number }}</td>
+          <td class="numeric">{{ row.p95LatencyMs | number }}</td>
         </tr>
         }
       </tbody>
@@ -69,27 +114,6 @@
 
 <section aria-labelledby="calls-title">
   <h2 id="calls-title">Recent calls</h2>
-  <div class="filters" [formGroup]="filters">
-    <mat-form-field>
-      <mat-label>Feature</mat-label>
-      <mat-select formControlName="feature">
-        <mat-option value="">All features</mat-option>
-        @for (feature of features; track feature) {
-        <mat-option [value]="feature">{{ featureLabels[feature] }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>Outcome</mat-label>
-      <mat-select formControlName="outcome">
-        <mat-option value="">All outcomes</mat-option>
-        @for (outcome of outcomes; track outcome) {
-        <mat-option [value]="outcome">{{ outcomeLabels[outcome] }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-  </div>
-
   @let calls = callsState(); @if (calls.status === 'loading') {
   <tp-loading variant="skeleton" label="Loading recent calls…" />
   } @else if (calls.status === 'error') {
@@ -100,16 +124,21 @@
     message="Change the filters to see more calls."
   />
   } @else {
-  <div class="table-wrap">
+  <div
+    class="table-wrap"
+    role="region"
+    aria-labelledby="calls-title"
+    tabindex="0"
+  >
     <table aria-labelledby="calls-title">
       <thead>
         <tr>
           <th scope="col">Time</th>
           <th scope="col">Feature</th>
-          <th scope="col">Outcome</th>
           <th scope="col">Provider</th>
           <th scope="col">Model</th>
-          <th scope="col">Latency (ms)</th>
+          <th scope="col">Outcome</th>
+          <th scope="col" class="numeric">Latency (ms)</th>
         </tr>
       </thead>
       <tbody>
@@ -121,14 +150,14 @@
             >
           </td>
           <td>{{ featureLabels[call.feature] }}</td>
+          <td>{{ call.provider }}</td>
+          <td><code>{{ call.model }}</code></td>
           <td>
             <tp-status-chip [tone]="outcomeTones[call.outcome]"
               >{{ outcomeLabels[call.outcome] }}</tp-status-chip
             >
           </td>
-          <td>{{ call.provider }}</td>
-          <td>{{ call.model }}</td>
-          <td>{{ call.latencyMs | number }}</td>
+          <td class="numeric">{{ call.latencyMs | number }}</td>
         </tr>
         }
       </tbody>

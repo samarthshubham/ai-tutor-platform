@@ -19,6 +19,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, RelationshipApi, Role, User, UserApi } from '@tutor-web/api';
 import { ErrorBanner, Loading } from '@tutor-web/ui';
+import { UserAvatar } from './user-avatar';
 import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 export const LINKABLE_ROLES: Role[] = ['STUDENT', 'PARENT', 'TUTOR'];
@@ -60,6 +61,7 @@ const CANDIDATE_PAGE_SIZE = 100;
     MatOption,
     MatSelect,
     ReactiveFormsModule,
+    UserAvatar,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-links-dialog.html',
@@ -70,6 +72,7 @@ export class UserLinksDialog {
   private readonly relationshipApi = inject(RelationshipApi);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly linksChanged = signal(false);
   protected readonly user = inject<UserLinksDialogData>(MAT_DIALOG_DATA).user;
   protected readonly sections = this.sectionsFor(this.user);
   protected readonly candidates = signal<User[]>([]);
@@ -137,6 +140,7 @@ export class UserLinksDialog {
     this.error.set(null);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.linksChanged.set(true);
         onDone?.();
         this.refreshRows();
       },

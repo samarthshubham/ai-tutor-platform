@@ -1,0 +1,58 @@
+<tp-page-header
+  title="Lesson review"
+  subtitle="Lessons teachers sent for review. Publishing makes them visible to students and indexes them for the tutor."
+>
+  @if (queue.hasValue()) {
+  <tp-status-chip tone="info"
+    >{{ queue.value().totalElements }} waiting</tp-status-chip
+  >
+  }
+</tp-page-header>
+
+@if (queue.isLoading()) {
+<tp-loading variant="skeleton" label="Loading review queue…" />
+} @else if (error(queue); as failure) {
+<tp-error-banner [error]="failure" (retry)="queue.reload()" />
+} @else if (queue.hasValue()) { @if (queue.value().content.length === 0) {
+<tp-empty-state
+  title="No lessons to review"
+  message="Submitted lessons will appear here."
+/>
+} @else {
+<div class="queue">
+  @for (lesson of queue.value().content; track lesson.id) { @let course =
+  courseDetails.value()?.[lesson.courseId];
+  <mat-card appearance="outlined">
+    <div class="lesson-details">
+      @if (course) {
+      <span class="course-icon" aria-hidden="true"
+        >{{ course.title.slice(0, 2) }}</span
+      >
+      }
+      <div>
+        <h2>{{ lesson.title }}</h2>
+        <p>
+          @if (course) { {{ course.title }} · @if (topicName(lesson); as topic)
+          { {{ topic }} · } @if (course.teacherId === lesson.authorId) { {{
+          course.teacherName }} · } } Sent {{ lesson.updatedAt | date:
+          'mediumDate' }}
+        </p>
+      </div>
+    </div>
+    <div class="review-actions">
+      @let words = wordCount(lesson.bodyMarkdown);
+      <span class="word-count"
+        >{{ words }} {{ words === 1 ? 'word' : 'words' }}</span
+      >
+      <tp-lesson-actions
+        [lesson]="lesson"
+        [reviewOnly]="true"
+        (changed)="refresh()"
+      />
+    </div>
+  </mat-card>
+  }
+</div>
+}
+<tp-pagination [page]="queue.value()" (navigate)="page.set($event)" />
+}

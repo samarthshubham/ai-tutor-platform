@@ -104,9 +104,9 @@ describe('UserLinksDialog', () => {
   const names = (el: HTMLElement, section: string) =>
     Array.from(
       el.querySelectorAll(
-        `section[aria-label="${section}"] li > span:first-child`,
+        `section[aria-label="${section}"] li .linked-user > span`,
       ),
-    ).map((span) => span.textContent);
+    ).map((span) => span.textContent?.trim());
   const button = (el: HTMLElement, label: string) =>
     el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
 

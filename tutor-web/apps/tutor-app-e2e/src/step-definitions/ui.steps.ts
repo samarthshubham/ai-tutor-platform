@@ -118,8 +118,9 @@ Given('{string} has no guardian links', (student: string) => {
 });
 
 When('I filter users by role {string}', (role: string) => {
-  cy.contains('mat-form-field', 'Role').find('mat-select').click();
-  cy.contains('mat-option', role).click();
+  cy.get('[role="group"][aria-label="Filter by role"]')
+    .contains('button', role)
+    .click();
 });
 
 Then('the users table lists {string}', (name: string) => {
