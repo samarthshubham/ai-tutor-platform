@@ -120,7 +120,13 @@ When("I open Sam's progress", () => {
   cy.contains('h1', 'Sam Student', { timeout: waitForPage }).should(
     'be.visible',
   );
+  cy.contains('[role="tab"]', science).focus();
   cy.contains('[role="tab"]', science).click();
+  cy.contains('[role="tab"]', science).should(
+    'have.attr',
+    'aria-selected',
+    'true',
+  );
 });
 
 Then("I see Sam's topic mastery and score trend", () => {
