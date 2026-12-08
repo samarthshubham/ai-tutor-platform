@@ -1,7 +1,10 @@
-<tp-page-header title="Practice">
+<tp-page-header
+  title="Practice"
+  subtitle="Sessions you started and practice your tutor assigned."
+>
   @if (!sessions.hasValue() || sessions.value().length) {
   <button matButton="filled" type="button" (click)="start()">
-    Start practice
+    <mat-icon fontIcon="add" />Start practice
   </button>
   }
 </tp-page-header>
@@ -20,27 +23,57 @@
 } @else {
 <div class="session-groups">
   @for (group of groups(); track group.status) {
-  <section class="panel" [attr.aria-label]="group.title">
-    <h2>{{ group.title }}</h2>
-    <ul class="session-list">
-      @for (session of group.sessions; track session.id) {
+  <section [attr.aria-label]="group.title">
+    <h2 class="group-title">
+      {{ group.title }} <span class="count">{{ group.sessions.length }}</span>
+    </h2>
+    <ul class="session-list panel">
+      @for (session of group.sessions; track session.id) { @let done =
+      answered(session);
       <li>
+        <div class="session-text">
+          <a
+            [routerLink]="group.status === 'IN_PROGRESS' ? ['/practice', session.id] : ['/practice', session.id, 'results']"
+          >
+            {{ session.title }}
+          </a>
+          <span class="session-meta">
+            @if (session.mode === 'ASSIGNED') { Assigned @if (session.dueAt) { ·
+            Due {{ session.dueAt | date: 'mediumDate' }} } } @else { {{
+            session.mode === 'ADAPTIVE' ? 'Adaptive' : 'Topic practice' }} · {{
+            session.createdAt | date: 'mediumDate' }} } @if
+            (session.averageScore !== null) {
+            <span>· {{ session.averageScore }}%</span>
+            }
+          </span>
+        </div>
+        <div class="session-progress">
+          <div
+            class="bar"
+            role="meter"
+            aria-label="Answered questions"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="session.items.length"
+            [attr.aria-valuenow]="done"
+          >
+            <span
+              [style.inline-size.%]="session.items.length ? (done / session.items.length) * 100 : 0"
+            ></span>
+          </div>
+          <span class="progress-count"
+            >{{ done }} of {{ session.items.length }}</span
+          >
+        </div>
+        <tp-status-chip [tone]="group.tone">{{ group.chip }}</tp-status-chip>
         <a
+          class="row-action"
           [routerLink]="group.status === 'IN_PROGRESS' ? ['/practice', session.id] : ['/practice', session.id, 'results']"
+          [attr.aria-label]="group.action + ' ' + session.title"
+          >{{ group.action }}</a
         >
-          {{ session.title }}
-        </a>
-        @if (session.mode === 'ASSIGNED') {
-        <span
-          >Assigned @if (session.dueAt) { · Due {{ session.dueAt | date:
-          'mediumDate' }} }</span
-        >
-        } @if (session.averageScore !== null) {
-        <span>{{ session.averageScore }}%</span>
-        }
       </li>
       } @empty {
-      <li>No sessions</li>
+      <li class="empty-row">No sessions</li>
       }
     </ul>
   </section>

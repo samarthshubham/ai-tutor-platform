@@ -11,7 +11,7 @@ import { Markdown } from '../lessons/markdown';
   selector: 'tp-grade-details',
   imports: [Markdown],
   templateUrl: './grade-details.html',
-  styleUrl: './practice.scss',
+  styleUrl: './grade-details.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GradeDetails {

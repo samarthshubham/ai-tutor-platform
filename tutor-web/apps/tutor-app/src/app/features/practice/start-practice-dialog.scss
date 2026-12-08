@@ -1,0 +1,84 @@
+.dialog-subtitle {
+  margin: calc(-1 * var(--tp-space-8)) 0 var(--tp-space-8);
+  padding-inline: clamp(16px, 6vw, 24px);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.form-fields {
+  display: grid;
+  gap: var(--tp-space-8);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.mode-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tp-space-12);
+  margin: 0 0 var(--tp-space-16);
+  padding: 0;
+  border: 0;
+}
+
+.mode-cards legend {
+  margin-block-end: var(--tp-space-8);
+  padding: 0;
+  font: var(--mat-sys-label-large);
+}
+
+.mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tp-space-8);
+  padding: var(--tp-space-12);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--tp-radius-control);
+  cursor: pointer;
+}
+
+.mode-card:has(input:checked) {
+  background: var(--mat-sys-primary-container);
+  border-color: var(--mat-sys-primary);
+  outline: 1px solid var(--mat-sys-primary);
+}
+
+.mode-card:has(input:focus-visible) {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.mode-card input {
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--mat-sys-primary);
+}
+
+.mode-card span {
+  display: grid;
+  gap: 2px;
+}
+
+.mode-card small {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--tp-space-12);
+}
+
+.field-pair:not(:has(> :nth-child(2))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 480px) {
+  .mode-cards,
+  .field-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

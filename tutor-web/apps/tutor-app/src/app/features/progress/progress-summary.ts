@@ -29,7 +29,7 @@ import { ScoreTrend } from './score-trend';
     ScoreTrend,
   ],
   templateUrl: './progress-summary.html',
-  styleUrl: './progress.scss',
+  styleUrl: './progress-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgressSummary {

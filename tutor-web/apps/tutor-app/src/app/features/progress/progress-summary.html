@@ -7,62 +7,66 @@
 />
 } @else {
 <div class="stack">
-  <dl class="panel row" aria-label="Practice totals">
-    <div>
+  <dl class="tiles" aria-label="Practice totals">
+    <div class="panel tile">
       <dt>Completed sessions</dt>
       <dd>{{ progress().sessionsCompleted }}</dd>
     </div>
-    <div>
+    <div class="panel tile">
       <dt>Graded attempts</dt>
       <dd>{{ progress().attemptsGraded }}</dd>
     </div>
-    <div>
+    <div class="panel tile">
       <dt>Average score</dt>
       <dd>{{ progress().averageScore | number: '1.0-2' }}%</dd>
     </div>
   </dl>
-  @if (showMastery()) {
-  <section class="panel" aria-label="Topic mastery">
-    <h2>Topic mastery</h2>
-    <tp-mastery-bars [topics]="mastery()" />
-  </section>
-  }
-  <section class="panel" aria-label="Score trend">
-    <h2>Score trend</h2>
-    @if (progress().scoreByDay.length) {
-    <tp-score-trend [scores]="progress().scoreByDay" />
-    } @else {
-    <p>No graded attempts in the last 14 days.</p>
+  <div class="columns" [class.single]="!showMastery()">
+    @if (showMastery()) {
+    <section class="panel" aria-label="Topic mastery">
+      <h2>Topic mastery</h2>
+      <tp-mastery-bars [topics]="mastery()" />
+    </section>
     }
-  </section>
-  <section class="panel" aria-label="Weak topics">
-    <h2>Weak topics</h2>
-    <ul>
-      @for (topic of progress().weakTopics; track topic.topicId) {
-      <li>
-        <div class="row">
-          <span>{{ topic.topicName }} · {{ topic.mastery | percent }}</span>
-          @if (student()) {
-          <button
-            matButton="outlined"
-            type="button"
-            [disabled]="starting()"
-            [attr.aria-label]="'Practise this: ' + topic.topicName"
-            (click)="practise.emit(topic.topicId)"
-          >
-            Practise this
-          </button>
+    <div class="side">
+      <section class="panel" aria-label="Score trend">
+        <h2>Score trend</h2>
+        @if (progress().scoreByDay.length) {
+        <tp-score-trend [scores]="progress().scoreByDay" />
+        } @else {
+        <p>No graded attempts in the last 14 days.</p>
+        }
+      </section>
+      <section class="panel weak" aria-label="Weak topics">
+        <h2>Weak topics</h2>
+        <ul>
+          @for (topic of progress().weakTopics; track topic.topicId) {
+          <li>
+            <div class="row">
+              <span>{{ topic.topicName }} · {{ topic.mastery | percent }}</span>
+              @if (student()) {
+              <button
+                matButton="outlined"
+                type="button"
+                [disabled]="starting()"
+                [attr.aria-label]="'Practise this: ' + topic.topicName"
+                (click)="practise.emit(topic.topicId)"
+              >
+                Practise this
+              </button>
+              }
+            </div>
+          </li>
+          } @empty {
+          <li>No weak topics among graded attempts.</li>
           }
-        </div>
-      </li>
-      } @empty {
-      <li>No weak topics among graded attempts.</li>
-      }
-    </ul>
-  </section>
-  <section class="panel" aria-label="Recent attempts">
+        </ul>
+      </section>
+    </div>
+  </div>
+  <section class="panel list-panel" aria-label="Recent attempts">
     <h2>Recent attempts</h2>
-    <ul>
+    <ul class="attempts">
       @for (attempt of progress().recentAttempts; track attempt.attemptId) {
       <li>
         <tp-markdown [source]="attempt.questionStem" />

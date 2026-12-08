@@ -14,6 +14,7 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { ApiError, ChatApi, ChatEvent, ChatSource } from '@tutor-web/api';
@@ -43,6 +44,7 @@ const interrupted = 'The reply ended unexpectedly.';
     Markdown,
     MatButton,
     MatFormField,
+    MatIcon,
     MatInput,
     MatLabel,
     ReactiveFormsModule,

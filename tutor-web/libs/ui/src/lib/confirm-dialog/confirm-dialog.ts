@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -15,6 +16,7 @@ export interface ConfirmDialogData {
   message: string;
   cancelLabel: string;
   confirmLabel: string;
+  icon?: string;
 }
 
 @Component({
@@ -25,9 +27,15 @@ export interface ConfirmDialogData {
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
+    MatIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (data.icon) {
+      <span class="icon" aria-hidden="true"
+        ><mat-icon>{{ data.icon }}</mat-icon></span
+      >
+    }
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>{{ data.message }}</mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -43,6 +51,21 @@ export interface ConfirmDialogData {
         {{ data.confirmLabel }}
       </button>
     </mat-dialog-actions>
+  `,
+  styles: `
+    .icon {
+      display: grid;
+      place-items: center;
+      inline-size: 44px;
+      block-size: 44px;
+      margin: 24px clamp(16px, 6vw, 28px) 0;
+      background: var(--mat-sys-error-container);
+      border-radius: var(--mat-sys-corner-medium);
+      color: var(--mat-sys-on-error-container);
+    }
+    .icon + h2 {
+      padding-top: 16px;
+    }
   `,
 })
 export class ConfirmDialog {

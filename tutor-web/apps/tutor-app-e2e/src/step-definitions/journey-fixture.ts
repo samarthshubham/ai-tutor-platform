@@ -210,7 +210,7 @@ export function startPractice(mode: 'SELF' | 'ADAPTIVE', count: number) {
   button('Start practice').click();
   select('Course', journey.title);
   if (mode === 'SELF') select('Topic', photosynthesis);
-  else select('Practice type', 'Let the tutor choose (adaptive)');
+  else cy.contains('label.mode-card', 'Adaptive').click();
   cy.get('input[formControlName="questionCount"]').clear();
   cy.get('input[formControlName="questionCount"]').type(String(count));
   button('Start').click();

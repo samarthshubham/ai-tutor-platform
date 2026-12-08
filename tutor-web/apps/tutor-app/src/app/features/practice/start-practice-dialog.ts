@@ -8,6 +8,7 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
+  MatDialog,
   MatDialogActions,
   MatDialogClose,
   MatDialogContent,
@@ -17,12 +18,22 @@ import {
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { CourseApi, PracticeApi, PracticeSession } from '@tutor-web/api';
 import { EmptyState, ErrorBanner, Loading } from '@tutor-web/ui';
 import { allPages } from '../questions/all-pages';
 import { integerRange } from '../questions/integer-range';
 import { Mutation } from '../shared/mutation';
 import { resourceError } from '../shared/resource-error';
+
+export function openStartPractice(dialog: MatDialog, router: Router): void {
+  dialog
+    .open(StartPracticeDialog, { width: '520px', disableClose: true })
+    .afterClosed()
+    .subscribe((session?: PracticeSession) => {
+      if (session) void router.navigate(['/practice', session.id]);
+    });
+}
 
 @Component({
   selector: 'tp-start-practice-dialog',
@@ -43,7 +54,7 @@ import { resourceError } from '../shared/resource-error';
     Loading,
   ],
   templateUrl: './start-practice-dialog.html',
-  styleUrl: './practice.scss',
+  styleUrl: './start-practice-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StartPracticeDialog {

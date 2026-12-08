@@ -7,18 +7,50 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
-import { PracticeApi, SessionStatus } from '@tutor-web/api';
-import { EmptyState, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
+import { PracticeApi, PracticeSession, SessionStatus } from '@tutor-web/api';
+import {
+  EmptyState,
+  ErrorBanner,
+  Loading,
+  PageHeader,
+  StatusChip,
+  StatusTone,
+} from '@tutor-web/ui';
 import { allPages } from '../questions/all-pages';
 import { resourceError } from '../shared/resource-error';
-import { StartPracticeDialog } from './start-practice-dialog';
+import { openStartPractice } from './start-practice-dialog';
 
-const GROUPS: { title: string; status: SessionStatus }[] = [
-  { title: 'In progress', status: 'IN_PROGRESS' },
-  { title: 'Waiting for grades', status: 'SUBMITTED' },
-  { title: 'Done', status: 'GRADED' },
+const GROUPS: {
+  title: string;
+  status: SessionStatus;
+  chip: string;
+  tone: StatusTone;
+  action: string;
+}[] = [
+  {
+    title: 'In progress',
+    status: 'IN_PROGRESS',
+    chip: 'In progress',
+    tone: 'info',
+    action: 'Resume',
+  },
+  {
+    title: 'Waiting for grades',
+    status: 'SUBMITTED',
+    chip: 'Grading',
+    tone: 'warning',
+    action: 'Results',
+  },
+  {
+    title: 'Done',
+    status: 'GRADED',
+    chip: 'Graded',
+    tone: 'success',
+    action: 'Results',
+  },
 ];
 
 @Component({
@@ -27,6 +59,8 @@ const GROUPS: { title: string; status: SessionStatus }[] = [
     DatePipe,
     RouterLink,
     MatButton,
+    MatIcon,
+    StatusChip,
     EmptyState,
     ErrorBanner,
     Loading,
@@ -53,12 +87,12 @@ export class PracticeList {
   );
   protected readonly error = resourceError;
 
+  protected answered(session: PracticeSession): number {
+    return session.items.filter(({ attempt }) => attempt.status !== 'DRAFT')
+      .length;
+  }
+
   protected start(): void {
-    this.dialog
-      .open(StartPracticeDialog, { width: '480px', disableClose: true })
-      .afterClosed()
-      .subscribe((session) => {
-        if (session) void this.router.navigate(['/practice', session.id]);
-      });
+    openStartPractice(this.dialog, this.router);
   }
 }

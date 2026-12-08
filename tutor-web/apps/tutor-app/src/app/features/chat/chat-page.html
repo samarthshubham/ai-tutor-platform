@@ -1,4 +1,7 @@
-<tp-page-header title="Tutor chat" />
+<tp-page-header
+  title="Tutor chat"
+  subtitle="Ask about your lessons and get answers with sources."
+/>
 <div class="chat">
   <aside class="conversations">
     @if (courses.isLoading()) {
@@ -17,7 +20,7 @@
       [disabled]="mutation.busy()"
       (click)="newConversation()"
     >
-      New conversation
+      <mat-icon fontIcon="add" />New conversation
     </button>
     @if (choosingCourse()) {
     <form
@@ -68,14 +71,18 @@
             [routerLink]="['/chat', conversation.id]"
             routerLinkActive="selected"
             ariaCurrentWhenActive="page"
-            >{{ conversation.title }}</a
+            ><span class="conversation-title">{{ conversation.title }}</span>
+            <span class="conversation-meta"
+              >@if (courseTitle(conversation.courseId); as course) {{{ course }}
+              · }{{ conversation.createdAt | date: 'mediumDate' }}</span
+            ></a
           >
           <button
             matButton
             type="button"
             [attr.aria-label]="'Delete ' + conversation.title"
             [disabled]="mutation.busy() || (conversationId() === conversation.id && thread()?.streaming())"
-            (click)="confirmDelete(conversation.id)"
+            (click)="confirmDelete(conversation)"
           >
             Delete
           </button>
@@ -88,7 +95,14 @@
     }
   </aside>
   <section class="thread" aria-label="Conversation">
-    @if (conversationId(); as id) { @for (conversation of [id]; track
+    @if (selected(); as current) {
+    <div class="thread-header">
+      <h2>{{ current.title }}</h2>
+      @if (courseTitle(current.courseId); as course) {
+      <tp-status-chip>{{ course }}</tp-status-chip>
+      }
+    </div>
+    } @if (conversationId(); as id) { @for (conversation of [id]; track
     conversation) {
     <tp-chat-thread
       [conversationId]="conversation"
@@ -103,20 +117,3 @@
     }
   </section>
 </div>
-
-<ng-template #deleteDialog>
-  <h2 mat-dialog-title>Delete conversation?</h2>
-  <mat-dialog-content
-    >This deletes the conversation and its messages.</mat-dialog-content
-  >
-  <mat-dialog-actions align="end">
-    <button matButton [mat-dialog-close]="false">Cancel</button>
-    <button
-      matButton="filled"
-      class="destructive-action"
-      [mat-dialog-close]="true"
-    >
-      Delete
-    </button>
-  </mat-dialog-actions>
-</ng-template>

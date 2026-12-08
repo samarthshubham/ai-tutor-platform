@@ -41,6 +41,19 @@ describe('ConfirmDialog', () => {
     expect(close).toHaveBeenCalledWith(result);
   });
 
+  it('shows an optional icon above the title', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MAT_DIALOG_DATA, useValue: { ...data, icon: 'delete' } },
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ConfirmDialog);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.icon mat-icon')?.textContent).toBe('delete');
+  });
+
   it('treats dismissal as cancellation', async () => {
     const dialog = {
       open: vi.fn().mockReturnValue({ afterClosed: () => of(undefined) }),

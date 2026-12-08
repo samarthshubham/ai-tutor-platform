@@ -16,9 +16,16 @@
   />
   } @for (message of history.value(); track $index) { @if (message.role ===
   'ASSISTANT') {
-  <article class="bubble assistant" aria-label="Tutor">
-    <tp-markdown [source]="message.text" />
-  </article>
+  <div class="assistant-row">
+    <span class="avatar" aria-hidden="true"
+      ><mat-icon>auto_awesome</mat-icon></span
+    >
+    <div class="assistant-body">
+      <article class="bubble assistant" aria-label="Tutor">
+        <tp-markdown [source]="message.text" />
+      </article>
+    </div>
+  </div>
   } @else {
   <p class="bubble student">
     <span class="visually-hidden">You: </span>{{ message.text }}
@@ -27,36 +34,47 @@
   <p class="bubble student">
     <span class="visually-hidden">You: </span>{{ turn.prompt }}
   </p>
-  <article class="bubble assistant" aria-label="Tutor">
-    @if (turn.reply) {
-    <tp-markdown [source]="turn.reply" />
-    } @else if (turn.status === 'streaming') {
-    <span>Waiting for reply…</span>
-    } @if (turn.sources.length) {
-    <ul aria-label="Sources">
-      @for (source of turn.sources; track source.lessonId) {
-      <li>
-        <a [routerLink]="['/lessons', source.lessonId]"
-          >{{ source.lessonTitle }}</a
-        >
-      </li>
-      }
-    </ul>
-    } @if (turn.status === 'stopped') {
-    <p class="reply-status">Stopped</p>
-    } @else if (turn.error) {
-    <p class="reply-error" role="alert">{{ turn.error }}</p>
-    @if (last) {
-    <button
-      matButton
-      type="button"
-      [disabled]="disabled()"
-      (click)="retry(turn)"
+  <div class="assistant-row">
+    <span class="avatar" aria-hidden="true"
+      ><mat-icon>auto_awesome</mat-icon></span
     >
-      Retry
-    </button>
-    } }
-  </article>
+    <div class="assistant-body">
+      <article class="bubble assistant" aria-label="Tutor">
+        @if (turn.reply) {
+        <tp-markdown [source]="turn.reply" />
+        } @else if (turn.status === 'streaming') {
+        <span>Waiting for reply…</span>
+        } @if (turn.status === 'stopped') {
+        <p class="reply-status">Stopped</p>
+        } @else if (turn.error) {
+        <p class="reply-error" role="alert">{{ turn.error }}</p>
+        @if (last) {
+        <button
+          matButton
+          type="button"
+          [disabled]="disabled()"
+          (click)="retry(turn)"
+        >
+          Retry
+        </button>
+        } }
+      </article>
+      @if (turn.sources.length) {
+      <div class="sources">
+        <span class="sources-label" aria-hidden="true">Sources</span>
+        <ul aria-label="Sources">
+          @for (source of turn.sources; track source.lessonId) {
+          <li>
+            <a [routerLink]="['/lessons', source.lessonId]"
+              >{{ source.lessonTitle }}</a
+            >
+          </li>
+          }
+        </ul>
+      </div>
+      }
+    </div>
+  </div>
   }
 </div>
 <p class="visually-hidden" aria-live="polite" aria-atomic="true">
@@ -81,9 +99,14 @@
     [attr.aria-disabled]="!streaming() && (disabled() || message.invalid || !message.value.trim())"
     (click)="streaming() ? stop() : send()"
   >
-    {{ streaming() ? 'Stop' : 'Send' }}
+    @if (streaming()) {
+    <span class="stop-square" aria-hidden="true"></span>Stop } @else { Send }
   </button>
 </form>
+<p class="disclaimer">
+  Answers come from your course lessons. Check with your teacher if something
+  looks wrong.
+</p>
 } @else if (history.isLoading()) {
 <tp-loading label="Loading messages…" />
 }

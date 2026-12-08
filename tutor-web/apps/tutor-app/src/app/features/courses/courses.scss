@@ -3,6 +3,20 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: 16px;
 }
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-8);
+  margin: 0 0 var(--tp-space-16);
+  font: var(--mat-sys-title-large);
+}
+.count {
+  padding: 2px var(--tp-space-8);
+  background: var(--mat-sys-surface-container-high);
+  border-radius: var(--tp-radius-chip);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
 .panel {
   margin-bottom: 24px;
   padding: 16px;

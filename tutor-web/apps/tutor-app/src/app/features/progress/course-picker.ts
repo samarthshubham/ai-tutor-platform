@@ -24,6 +24,7 @@ import { Course } from '@tutor-web/api';
       </mat-select>
     </mat-form-field>
   `,
+  styles: 'mat-form-field { min-inline-size: 14rem; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoursePicker {

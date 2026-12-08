@@ -86,6 +86,19 @@ describe('practice routes', () => {
     expect(
       content?.querySelector('section[aria-label="Done"] a')?.textContent,
     ).toContain('Graded practice');
+    const progress = content?.querySelector(
+      'section[aria-label="Done"] [role="meter"]',
+    );
+    expect(progress?.getAttribute('aria-valuenow')).toBe('1');
+    expect(progress?.getAttribute('aria-valuemax')).toBe('1');
+    expect(
+      content?.querySelector('section[aria-label="In progress"] tp-status-chip')
+        ?.textContent,
+    ).toContain('In progress');
+    expect(
+      content?.querySelector('section[aria-label="Done"] .row-action')
+        ?.textContent,
+    ).toContain('Results');
     content?.querySelector<HTMLButtonElement>('tp-page-header button')?.click();
     await harness.fixture.whenStable();
     expect(open).toHaveBeenCalledOnce();

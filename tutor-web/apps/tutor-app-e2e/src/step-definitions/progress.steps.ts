@@ -211,7 +211,7 @@ When('I ask the tutor to choose adaptive questions', () => {
     timeout: waitForPage,
   }).click();
   selectOption('Course', title);
-  selectOption('Practice type', 'Let the tutor choose (adaptive)');
+  cy.contains('label.mode-card', 'Adaptive').click();
   cy.get('mat-select[formControlName="topicId"]').should('not.exist');
   cy.get('input[formControlName="questionCount"]').clear();
   cy.get('input[formControlName="questionCount"]').type('1');

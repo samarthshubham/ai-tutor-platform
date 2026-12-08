@@ -1,0 +1,121 @@
+:host {
+  display: block;
+  --card-band: var(--mat-sys-primary-container);
+  --card-ink: var(--mat-sys-on-primary-container);
+  --card-fill: var(--mat-sys-primary);
+}
+
+:host([data-tone='1']) {
+  --card-band: var(--mat-sys-tertiary-container);
+  --card-ink: var(--mat-sys-on-tertiary-container);
+  --card-fill: var(--mat-sys-tertiary);
+}
+
+:host([data-tone='2']) {
+  --card-band: var(--mat-sys-secondary-container);
+  --card-ink: var(--mat-sys-on-secondary-container);
+  --card-fill: var(--mat-sys-secondary);
+}
+
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--tp-radius-card);
+}
+
+.band {
+  display: flex;
+  align-items: center;
+  padding: var(--tp-space-20);
+  background: var(--card-band);
+}
+
+.initials {
+  display: grid;
+  place-items: center;
+  min-inline-size: 44px;
+  block-size: 44px;
+  padding-inline: var(--tp-space-8);
+  background: var(--mat-sys-surface);
+  border-radius: var(--tp-radius-control);
+  color: var(--card-ink);
+  font: var(--mat-sys-title-medium);
+}
+
+.body {
+  display: grid;
+  gap: var(--tp-space-8);
+  padding: var(--tp-space-20) var(--tp-space-20) var(--tp-space-16);
+  align-content: start;
+}
+
+h2 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+h2 a {
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+}
+
+.meta {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.mastery {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--tp-space-4) var(--tp-space-8);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.mastery strong {
+  color: var(--mat-sys-on-surface);
+}
+
+.bar {
+  grid-column: 1 / -1;
+  block-size: 6px;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-high);
+  border-radius: var(--mat-sys-corner-full);
+}
+
+.bar span {
+  display: block;
+  block-size: 100%;
+  background: var(--card-fill);
+  border-radius: inherit;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-12);
+  margin-inline: var(--tp-space-20);
+  padding-block: var(--tp-space-12);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.next {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--mat-sys-on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+footer a {
+  color: var(--mat-sys-primary);
+  text-decoration: none;
+}
