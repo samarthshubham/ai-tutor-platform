@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +10,7 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
 import { RouterLink } from '@angular/router';
@@ -36,6 +38,7 @@ import { jobActive, pollJob } from './job-polling';
 @Component({
   selector: 'tp-question-generate',
   imports: [
+    DatePipe,
     EmptyState,
     ErrorBanner,
     Loading,
@@ -43,6 +46,7 @@ import { jobActive, pollJob } from './job-polling';
     MatButton,
     MatError,
     MatFormField,
+    MatIcon,
     MatLabel,
     MatInput,
     MatSlider,
@@ -52,7 +56,7 @@ import { jobActive, pollJob } from './job-polling';
     RouterLink,
   ],
   templateUrl: './question-generate.html',
-  styleUrl: '../questions/questions.scss',
+  styleUrls: ['../questions/questions.scss', './question-generate.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionGenerate {

@@ -1,0 +1,189 @@
+:host {
+  display: block;
+}
+
+.question-card {
+  overflow-wrap: anywhere;
+}
+
+.question-card:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+mat-card-content {
+  display: grid;
+  gap: var(--tp-space-16);
+  padding: var(--tp-space-20);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-8);
+  align-items: center;
+}
+
+.source-lesson {
+  font: var(--mat-sys-label-large);
+}
+
+h2 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  white-space: pre-wrap;
+}
+
+h3 {
+  margin: 0 0 var(--tp-space-4);
+  font: var(--mat-sys-label-large);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.reference {
+  padding: var(--tp-space-12) var(--tp-space-16);
+  background: var(--mat-sys-tertiary-container);
+  border-radius: var(--tp-radius-control);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.answer {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--tp-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.options li {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-12);
+  padding: var(--tp-space-8) var(--tp-space-12);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--tp-radius-control);
+}
+
+.options li.correct {
+  background: var(--mat-sys-tertiary-container);
+  border-color: var(--mat-sys-tertiary);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  background: var(--mat-sys-surface-container-high);
+  border-radius: var(--tp-radius-chip);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+}
+
+.option-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.correct-label {
+  font: var(--mat-sys-label-large);
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--tp-space-8) var(--tp-space-12);
+  text-align: start;
+}
+
+th {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+tbody tr {
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
+.points {
+  inline-size: 6rem;
+  text-align: end;
+}
+
+.rejection {
+  margin: 0;
+}
+
+.reject-form {
+  display: grid;
+  gap: var(--tp-space-8);
+  padding: var(--tp-space-16);
+  background: var(--mat-sys-error-container);
+  border-radius: var(--tp-radius-control);
+  color: var(--mat-sys-on-error-container);
+}
+
+.reject-form mat-form-field {
+  inline-size: 100%;
+  --mat-form-field-container-color: var(--mat-sys-surface);
+  --mat-form-field-filled-container-color: var(--mat-sys-surface);
+}
+
+.reject-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tp-space-8);
+}
+
+mat-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-8);
+  padding: 0 var(--tp-space-20) var(--tp-space-20);
+}
+
+button.reject {
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+  --mat-button-outlined-state-layer-color: var(--mat-sys-error);
+}
+
+button.shortcut::after {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  margin-inline-start: var(--tp-space-8);
+  border: 1px solid currentColor;
+  border-radius: var(--tp-radius-chip);
+  content: attr(aria-keyshortcuts);
+  font: var(--mat-sys-label-small);
+  opacity: 0.8;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  mat-card-content {
+    padding: var(--tp-space-16);
+  }
+}

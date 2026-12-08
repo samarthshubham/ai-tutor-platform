@@ -1,0 +1,37 @@
+:host {
+  display: block;
+  max-inline-size: 1180px;
+  margin-inline: auto;
+}
+
+.status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-8);
+  margin-block-end: var(--tp-space-16);
+}
+
+.pill {
+  min-block-size: 36px;
+  padding-inline: var(--tp-space-16);
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-full);
+  color: var(--mat-sys-on-surface);
+  cursor: pointer;
+  font: var(--mat-sys-label-large);
+}
+
+.pill[aria-pressed='true'] {
+  background: var(--mat-sys-inverse-surface);
+  border-color: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+}
+
+.filters {
+  margin-block-end: var(--tp-space-16);
+}
+
+.question-list {
+  margin-block-end: var(--tp-space-16);
+}

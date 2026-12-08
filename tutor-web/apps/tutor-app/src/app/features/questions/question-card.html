@@ -13,49 +13,59 @@
         >{{ statusLabel[item.status] }}</tp-status-chip
       >
       @if (item.source === 'AI') {
-      <tp-status-chip>AI generated</tp-status-chip>
+      <tp-status-chip tone="info">AI generated</tp-status-chip>
       }
-      <span>{{ typeLabel[item.type] }}</span>
+      <tp-status-chip
+        >{{ typeLabel[item.type] }}@if (marks(); as total) { · {{ total }} {{
+        total === 1 ? 'mark' : 'marks' }}}</tp-status-chip
+      >
       <tp-status-chip>{{ difficulty[item.difficulty - 1] }}</tp-status-chip>
+      @if (item.lessonId; as lessonId) {
+      <a class="source-lesson" [routerLink]="['/lessons', lessonId]"
+        >Source lesson</a
+      >
+      }
     </div>
     <h2 [id]="'question-' + item.id">{{ item.stem }}</h2>
     @if (item.options; as options) {
-    <ol type="A">
+    <ol class="options">
       @for (option of options; track $index) {
-      <li>
-        {{ option }} @if ($index === item.correctOption) {
-        <strong> (Correct answer)</strong>
+      <li [class.correct]="$index === item.correctOption">
+        <span class="letter" aria-hidden="true">{{ letters[$index] }}</span>
+        <span class="option-text">{{ option }}</span>
+        @if ($index === item.correctOption) {
+        <strong class="correct-label">Correct</strong>
         }
       </li>
       }
     </ol>
     } @if (item.referenceAnswer; as answer) {
-    <h3>Reference answer</h3>
-    <p class="answer">{{ answer }}</p>
+    <section class="reference">
+      <h3>Reference answer</h3>
+      <p class="answer">{{ answer }}</p>
+    </section>
     } @if (item.rubric; as rubric) { @if (rubric.length) {
     <table>
-      <caption>
+      <caption class="visually-hidden">
         Rubric
       </caption>
       <thead>
         <tr>
-          <th scope="col">Criterion</th>
-          <th scope="col">Points</th>
+          <th scope="col">Rubric criterion</th>
+          <th scope="col" class="points">Marks</th>
         </tr>
       </thead>
       <tbody>
         @for (criterion of rubric; track $index) {
         <tr>
           <td>{{ criterion.criterion }}</td>
-          <td>{{ criterion.maxPoints }}</td>
+          <td class="points">{{ criterion.maxPoints }}</td>
         </tr>
         }
       </tbody>
     </table>
-    } } @if (item.lessonId; as lessonId) {
-    <a matButton [routerLink]="['/lessons', lessonId]">Source lesson</a>
-    } @if (item.rejectReason; as explanation) {
-    <p><strong>Rejection reason</strong> {{ explanation }}</p>
+    } } @if (item.rejectReason; as explanation) {
+    <p class="rejection"><strong>Rejection reason</strong> {{ explanation }}</p>
     } @if (mutation.error(); as failure) {
     <tp-error-banner [error]="failure" (retry)="mutation.retry()" />
     } @if (editable() && item.status === 'DRAFT' && rejecting()) {
@@ -70,21 +80,24 @@
           required
         ></textarea>
       </mat-form-field>
-      <button
-        matButton
-        type="submit"
-        [disabled]="reason.invalid || !reason.value.trim() || mutation.busy()"
-      >
-        Reject question
-      </button>
-      <button
-        matButton
-        type="button"
-        [disabled]="mutation.busy()"
-        (click)="rejecting.set(false); mutation.clear()"
-      >
-        Cancel
-      </button>
+      <div class="reject-actions">
+        <button
+          matButton
+          type="button"
+          [disabled]="mutation.busy()"
+          (click)="rejecting.set(false); mutation.clear()"
+        >
+          Cancel
+        </button>
+        <button
+          matButton="filled"
+          class="destructive-action"
+          type="submit"
+          [disabled]="reason.invalid || !reason.value.trim() || mutation.busy()"
+        >
+          Reject question
+        </button>
+      </div>
     </form>
     }
   </mat-card-content>
@@ -92,26 +105,18 @@
   <mat-card-actions>
     @if (item.status === 'DRAFT') {
     <button
-      matButton
+      matButton="filled"
       type="button"
+      class="shortcut"
       aria-keyshortcuts="A"
       [disabled]="mutation.busy() || rejecting()"
       (click)="review('approve')"
     >
       Approve
     </button>
-    <button
-      matButton
-      type="button"
-      aria-keyshortcuts="R"
-      [disabled]="mutation.busy() || rejecting()"
-      (click)="showReject()"
-    >
-      Reject
-    </button>
     } @else {
     <button
-      matButton
+      matButton="outlined"
       type="button"
       [disabled]="mutation.busy()"
       (click)="review('retire')"
@@ -120,13 +125,25 @@
     </button>
     }
     <button
-      matButton
+      matButton="outlined"
       type="button"
       [disabled]="mutation.busy() || rejecting()"
       (click)="edit()"
     >
       Edit
     </button>
+    @if (item.status === 'DRAFT') {
+    <button
+      matButton="outlined"
+      type="button"
+      class="shortcut reject"
+      aria-keyshortcuts="R"
+      [disabled]="mutation.busy() || rejecting()"
+      (click)="showReject()"
+    >
+      Reject
+    </button>
+    }
   </mat-card-actions>
   }
 </mat-card>

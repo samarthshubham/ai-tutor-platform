@@ -12,7 +12,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -21,6 +21,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import {
   Course,
@@ -31,7 +32,8 @@ import {
   QuestionContent,
   QuestionType,
 } from '@tutor-web/api';
-import { ErrorBanner, Loading } from '@tutor-web/ui';
+import { ErrorBanner, Loading, StatusChip } from '@tutor-web/ui';
+import { map, startWith } from 'rxjs';
 import { Mutation } from '../shared/mutation';
 import { resourceError } from '../shared/resource-error';
 import { allPages } from './all-pages';
@@ -57,6 +59,8 @@ function distinctOptions(field: AbstractControl) {
     ErrorBanner,
     Loading,
     MatButton,
+    MatIcon,
+    MatIconButton,
     MatDialogActions,
     MatDialogContent,
     MatDialogTitle,
@@ -64,9 +68,10 @@ function distinctOptions(field: AbstractControl) {
     MatInput,
     MatLabel,
     ReactiveFormsModule,
+    StatusChip,
   ],
   templateUrl: './question-dialog.html',
-  styleUrl: './questions.scss',
+  styleUrls: ['./questions.scss', './question-dialog.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionDialog {
@@ -117,6 +122,15 @@ export class QuestionDialog {
     ),
   });
   protected readonly rubric = this.form.controls.rubric;
+  protected readonly marks = toSignal(
+    this.rubric.valueChanges.pipe(
+      startWith(this.rubric.value),
+      map((rows) =>
+        rows.reduce((total, row) => total + (Number(row.maxPoints) || 0), 0),
+      ),
+    ),
+    { requireSync: true },
+  );
   protected readonly type = toSignal(this.form.controls.type.valueChanges, {
     initialValue: this.form.controls.type.value,
   });

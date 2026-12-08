@@ -2,64 +2,20 @@
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 12px;
+  gap: var(--tp-space-12);
 }
 
 .question-list,
 .question-form {
   display: grid;
-  gap: 16px;
+  gap: var(--tp-space-16);
 }
 
-.question-card {
-  overflow-wrap: anywhere;
-}
-
-.question-card:focus-visible {
-  outline: 2px solid var(--mat-sys-primary);
-  outline-offset: 2px;
-}
-
-.chips,
 .inline-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--tp-space-8);
   align-items: center;
-}
-
-h2 {
-  font: var(--mat-sys-title-large);
-  white-space: pre-wrap;
-}
-
-h3,
-caption {
-  font: var(--mat-sys-title-medium);
-}
-
-.answer {
-  white-space: pre-wrap;
-}
-
-table {
-  border-collapse: collapse;
-  margin-block: 8px;
-}
-
-caption,
-th,
-td {
-  text-align: start;
-  padding: 6px 12px 6px 0;
-}
-
-tr {
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-
-.reject-form {
-  margin-top: 12px;
 }
 
 mat-form-field,
@@ -68,26 +24,10 @@ mat-slider {
 }
 
 .field-error {
-  margin: 0 0 8px;
+  margin: 0 0 var(--tp-space-8);
   color: var(--mat-sys-error);
 }
 
 .field-error:empty {
   display: none;
-}
-
-fieldset {
-  margin: 0;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-medium);
-}
-
-.generation-fields {
-  padding: 16px;
-}
-
-.difficulty {
-  display: flex;
-  flex-direction: column;
-  padding-inline: 8px;
 }

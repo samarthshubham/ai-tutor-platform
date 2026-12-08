@@ -83,4 +83,28 @@ describe('QuestionCard', () => {
     expect(element.textContent).toContain('AI generated');
     expect(element.querySelector('mat-card-actions')).toBeNull();
   });
+
+  it('labels the options, flags the correct one and totals the rubric marks', () => {
+    const { fixture, element } = render(true);
+    expect(element.querySelector('.options li.correct')?.textContent).toContain(
+      'Correct',
+    );
+    fixture.componentRef.setInput('question', {
+      ...question,
+      type: 'WRITING',
+      options: null,
+      correctOption: null,
+      referenceAnswer: 'Roots take in water.',
+      rubric: [
+        { criterion: 'Names the part', maxPoints: 2 },
+        { criterion: 'Explains uptake', maxPoints: 3 },
+      ],
+    });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Writing · 5 marks');
+    expect(element.querySelector('.reference')?.textContent).toContain(
+      'Roots take in water.',
+    );
+    expect(element.querySelectorAll('tbody tr')).toHaveLength(2);
+  });
 });

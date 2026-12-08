@@ -50,11 +50,9 @@ function render(role: Role, courseStatus = 'ACTIVE') {
     input.dispatchEvent(new Event('change'));
   };
   const counts = () =>
-    Array.from(element.querySelectorAll('select option'))
-      .filter((option) =>
-        ['DRAFT', 'APPROVED'].includes((option as HTMLOptionElement).value),
-      )
-      .map((option) => option.textContent?.trim());
+    Array.from(element.querySelectorAll('.status-pills .pill'))
+      .slice(1, 3)
+      .map((pill) => pill.textContent?.replace(/\s+/g, ' ').trim());
   return { fixture, element, list, select, counts };
 }
 
@@ -62,7 +60,7 @@ describe('QuestionBank', () => {
   it('combines the filters, resets topic on course change and refreshes counts in place', async () => {
     const { fixture, element, list, select, counts } = render('TEACHER');
     await fixture.whenStable();
-    expect(counts()).toEqual(['Draft (1)', 'Approved (0)']);
+    expect(counts()).toEqual(['Needs review · 1', 'Approved · 0']);
     select('Course', question.courseId);
     await fixture.whenStable();
     select('Topic', question.topicId);
@@ -85,7 +83,7 @@ describe('QuestionBank', () => {
     await fixture.whenStable();
     expect(element.querySelector('tp-question-card')).toBe(card);
     expect(card?.textContent).toContain('Approved');
-    expect(counts()).toEqual(['Draft (0)', 'Approved (1)']);
+    expect(counts()).toEqual(['Needs review · 0', 'Approved · 1']);
     select('Course', '');
     await fixture.whenStable();
     expect(list).toHaveBeenCalledWith(
