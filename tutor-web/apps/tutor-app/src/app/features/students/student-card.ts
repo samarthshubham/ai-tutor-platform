@@ -2,7 +2,7 @@ import { DatePipe, PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StatusChip } from '@tutor-web/ui';
-import { studentInitials } from './student-data';
+import { DEVELOPING_MASTERY, studentInitials } from './student-data';
 
 export interface StudentCardData {
   id: string;
@@ -12,8 +12,6 @@ export interface StudentCardData {
   lastActiveAt: string | null;
   weakestTopic: string | null;
 }
-
-const developingMastery = 0.4;
 
 @Component({
   selector: 'tp-student-card',
@@ -78,5 +76,5 @@ const developingMastery = 0.4;
 export class StudentCard {
   readonly student = input.required<StudentCardData>();
   protected readonly initials = studentInitials;
-  protected readonly developingMastery = developingMastery;
+  protected readonly developingMastery = DEVELOPING_MASTERY;
 }

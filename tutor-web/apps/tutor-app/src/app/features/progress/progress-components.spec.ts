@@ -84,6 +84,39 @@ describe('ClassTables', () => {
     expect(names()).toEqual([]);
   });
 
+  it('summarises the class and lists the lowest-mastery students first', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const view = TestBed.createComponent(ClassTables);
+    view.componentRef.setInput('progress', {
+      ...classProgress,
+      studentSummaries: [
+        ...classProgress.studentSummaries,
+        {
+          studentId: 'secure',
+          displayName: 'Sia Student',
+          averageMastery: 0.85,
+          attemptsGraded: 5,
+          lastActiveAt: null,
+        },
+      ],
+    });
+    view.componentRef.setInput('linkStudents', true);
+    view.detectChanges();
+    const element = view.nativeElement as HTMLElement;
+    const tiles = Array.from(element.querySelectorAll('.tile dd'), (tile) =>
+      tile.textContent?.trim(),
+    );
+    expect(tiles).toEqual(['2', '61%', '1']);
+    const attention = Array.from(
+      element.querySelectorAll('.attention li a'),
+      (link) => link.textContent?.trim(),
+    );
+    expect(attention).toEqual(['Sam Student', 'Sia Student']);
+    expect(element.querySelector('.attention')?.textContent).not.toContain(
+      'Sara Student',
+    );
+  });
+
   it('describes an empty class', () => {
     const view = TestBed.createComponent(ClassTables);
     view.componentRef.setInput('progress', {
