@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,10 +10,11 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CourseApi, LessonApi, Topic } from '@tutor-web/api';
+import { CourseApi, Lesson, LessonApi, Topic } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
 import {
   StatusChip,
@@ -26,11 +28,15 @@ import { Mutation } from '../shared/mutation';
 import { Pagination } from '../shared/pagination';
 import { resourceError } from '../shared/resource-error';
 import { ClassProgress } from '../progress/class-progress';
+import { LessonIndexChip } from '../lessons/lesson-index-chip';
+import { lessonStatusChip } from '../lessons/lesson-status';
 import { CourseContentSearch } from './course-content-search';
+import { courseInitials } from './student-course-card';
 
 @Component({
   selector: 'tp-course-detail',
   imports: [
+    DatePipe,
     EmptyState,
     ErrorBanner,
     Loading,
@@ -39,7 +45,9 @@ import { CourseContentSearch } from './course-content-search';
     StatusChip,
     MatFormField,
     MatLabel,
+    MatIcon,
     MatInput,
+    LessonIndexChip,
     MatTab,
     MatTabContent,
     ClassProgress,
@@ -50,7 +58,7 @@ import { CourseContentSearch } from './course-content-search';
     CourseContentSearch,
   ],
   templateUrl: './course-detail.html',
-  styleUrl: './courses.scss',
+  styleUrl: './course-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CourseDetail {
@@ -126,6 +134,45 @@ export class CourseDetail {
   readonly topicsMutation = new Mutation();
   readonly studentsMutation = new Mutation();
   readonly error = resourceError;
+  readonly statusChip = lessonStatusChip;
+  readonly initials = computed(() =>
+    this.course.hasValue() ? courseInitials(this.course.value().title) : '',
+  );
+  readonly summary = computed(() => {
+    if (!this.course.hasValue()) return undefined;
+    const counts: string[] = [];
+    if (this.lessons.hasValue()) {
+      const total = this.lessons.value().totalElements;
+      counts.push(`${total} ${total === 1 ? 'lesson' : 'lessons'}`);
+    }
+    const topics = this.course.value().topics.length;
+    counts.push(`${topics} ${topics === 1 ? 'topic' : 'topics'}`);
+    if (this.staff() && this.students.hasValue()) {
+      const total = this.students.value().length;
+      counts.push(`${total} ${total === 1 ? 'student' : 'students'}`);
+    }
+    return counts.join(' · ');
+  });
+  readonly lessonGroups = computed(() => {
+    if (!this.course.hasValue() || !this.lessons.hasValue()) return [];
+    const topics = [...this.course.value().topics].sort(
+      (left, right) => left.position - right.position,
+    );
+    const lessons = this.lessons.value().content;
+    const known = new Set(topics.map(({ id }) => id));
+    const groups: { id: string; heading: string | null; lessons: Lesson[] }[] =
+      topics.map((topic) => ({
+        id: topic.id,
+        heading: `${topic.position}. ${topic.name}`,
+        lessons: lessons.filter(({ topicId }) => topicId === topic.id),
+      }));
+    groups.push({
+      id: 'other',
+      heading: null,
+      lessons: lessons.filter(({ topicId }) => !known.has(topicId)),
+    });
+    return groups.filter((group) => group.lessons.length > 0);
+  });
 
   addTopic(): void {
     const name = this.topicName.value.trim();

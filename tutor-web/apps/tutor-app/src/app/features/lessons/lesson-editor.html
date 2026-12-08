@@ -1,12 +1,53 @@
 <tp-page-header
   [title]="editor.hasValue() && editor.value().lesson ? 'Edit lesson' : 'New lesson'"
-/>
+>
+  @if (editor.hasValue()) { @let lesson = editor.value().lesson; @if (canEdit())
+  {
+  <span class="actions">
+    @if (saved() && !form.dirty) {
+    <span class="saved" role="status"
+      ><mat-icon fontIcon="check" aria-hidden="true" />Draft saved</span
+    >
+    } @if (form.dirty && lesson) {
+    <span class="hint">Save changes before submitting.</span>
+    } @if (lesson) {
+    <a matButton="outlined" [routerLink]="['/lessons', lesson.id]"
+      >Back to lesson</a
+    >
+    } @else {
+    <a
+      matButton="outlined"
+      [routerLink]="['/courses', editor.value().course.id]"
+      >Back to {{ editor.value().course.title }}</a
+    >
+    }
+    <button
+      [matButton]="lesson ? 'outlined' : 'filled'"
+      type="submit"
+      form="lesson-form"
+      [disabled]="form.invalid || !form.controls.title.value.trim() || mutation.busy()"
+    >
+      Save draft
+    </button>
+    @if (lesson) {
+    <button
+      matButton="filled"
+      type="button"
+      [disabled]="form.dirty || form.invalid || mutation.busy()"
+      (click)="submit(lesson.id)"
+    >
+      Submit for review
+    </button>
+    }
+  </span>
+  } }
+</tp-page-header>
 @if (editor.isLoading()) {
 <tp-loading variant="skeleton" label="Loading lesson editor…" />
 } @else if (error(editor); as failure) {
 <tp-error-banner [error]="failure" (retry)="editor.reload()" />
 } @else if (editor.hasValue()) { @let course = editor.value().course; @let
-lesson = editor.value().lesson; @if (lesson) {
+lesson = editor.value().lesson; @if (!canEdit()) { @if (lesson) {
 <a matButton [routerLink]="['/lessons', lesson.id]">Back to lesson</a>
 } @else {
 <a matButton [routerLink]="['/courses', course.id]"
@@ -17,18 +58,18 @@ lesson = editor.value().lesson; @if (lesson) {
   title="This lesson cannot be edited"
   message="Only draft lessons can be edited."
 />
-} @else if (course.topics.length === 0) {
+} @else {
 <tp-empty-state
   title="No topics"
   message="Add a course topic before writing a lesson."
 />
-} @else { @if (lesson && 'reviewComment' in lesson && lesson.reviewComment) {
+} } @else { @if (lesson && 'reviewComment' in lesson && lesson.reviewComment) {
 <section class="feedback">
   <h2>Reviewer comment</h2>
   <p>{{ lesson.reviewComment }}</p>
 </section>
 }
-<form [formGroup]="form" (ngSubmit)="save()">
+<form id="lesson-form" [formGroup]="form" (ngSubmit)="save()">
   <fieldset [disabled]="mutation.busy()">
     <div class="fields">
       <mat-form-field
@@ -48,44 +89,32 @@ lesson = editor.value().lesson; @if (lesson) {
       </mat-form-field>
     </div>
     <div class="editor">
-      <mat-form-field
-        ><mat-label>Lesson Markdown</mat-label
-        ><textarea
-          matInput
-          formControlName="bodyMarkdown"
-          rows="14"
-          required
-          maxlength="50000"
-        ></textarea>
-      </mat-form-field>
-      <section aria-labelledby="preview-title" class="preview">
-        <h2 id="preview-title">Preview</h2>
-        <tp-markdown [source]="markdown()" />
+      <section class="panel">
+        <header>
+          <h2 aria-hidden="true">Lesson Markdown</h2>
+          <span>{{ words() }} {{ words() === 1 ? 'word' : 'words' }}</span>
+        </header>
+        <div class="source">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"
+            ><mat-label class="visually-hidden">Lesson Markdown</mat-label
+            ><textarea
+              matInput
+              formControlName="bodyMarkdown"
+              rows="14"
+              required
+              maxlength="50000"
+            ></textarea>
+          </mat-form-field>
+        </div>
+      </section>
+      <section aria-labelledby="preview-title" class="panel">
+        <header><h2 id="preview-title">Preview</h2></header>
+        <div class="preview-body"><tp-markdown [source]="markdown()" /></div>
       </section>
     </div>
     @if (mutation.error(); as failure) {
     <tp-error-banner [error]="failure" (retry)="mutation.retry()" />
     }
-    <div class="actions">
-      <button
-        matButton="filled"
-        type="submit"
-        [disabled]="form.invalid || !form.controls.title.value.trim() || mutation.busy()"
-      >
-        Save draft
-      </button>
-      @if (lesson) {
-      <button
-        matButton="outlined"
-        type="button"
-        [disabled]="form.dirty || form.invalid || mutation.busy()"
-        (click)="submit(lesson.id)"
-      >
-        Submit for review
-      </button>
-      } @if (saved() && !form.dirty) { <span role="status">Draft saved</span> }
-      @if (form.dirty) { <span>Save changes before submitting.</span> }
-    </div>
   </fieldset>
 </form>
 } }

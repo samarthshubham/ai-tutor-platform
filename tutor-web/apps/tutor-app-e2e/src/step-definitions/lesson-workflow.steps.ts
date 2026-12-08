@@ -114,7 +114,7 @@ When('I write and reload the lesson draft', () => {
 
 When('I submit the lesson for review', () => {
   button('Submit for review').click();
-  cy.contains('mat-chip', 'IN_REVIEW').should('be.visible');
+  cy.contains('mat-chip', 'In review').should('be.visible');
 });
 
 When('I send the lesson back for changes', () => {

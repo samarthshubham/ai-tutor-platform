@@ -38,7 +38,11 @@ function render(role: Role) {
       ),
   };
   const lesson = {
-    list: vi.fn().mockReturnValue(of({ content: [], page: 0, totalPages: 0 })),
+    list: vi
+      .fn()
+      .mockReturnValue(
+        of({ content: [], page: 0, totalPages: 0, totalElements: 0 }),
+      ),
   };
   TestBed.configureTestingModule({
     providers: [
@@ -50,7 +54,15 @@ function render(role: Role) {
       { provide: AuthService, useValue: { role: signal(role) } },
       { provide: CourseApi, useValue: api },
       { provide: LessonApi, useValue: lesson },
-      { provide: ContentApi, useValue: { search: vi.fn() } },
+      {
+        provide: ContentApi,
+        useValue: {
+          search: vi.fn(),
+          indexStatus: vi
+            .fn()
+            .mockReturnValue(of({ status: 'NOT_INDEXED', chunkCount: 0 })),
+        },
+      },
     ],
   });
   const fixture = TestBed.createComponent(CourseDetail);
@@ -64,6 +76,63 @@ function render(role: Role) {
 }
 
 describe('CourseDetail', () => {
+  it('groups staff lessons under their topics with status chips and a summary', async () => {
+    const { fixture, api, lesson, element } = render('TEACHER');
+    api.get.mockReturnValue(
+      of({
+        ...course,
+        topics: [
+          { id: 'b', name: 'Roots', position: 2 },
+          { id: 'a', name: 'Leaves', position: 1 },
+        ],
+      }),
+    );
+    lesson.list.mockReturnValue(
+      of({
+        content: [
+          {
+            id: 'l1',
+            title: 'Xylem transport in stems',
+            topicId: 'b',
+            status: 'DRAFT',
+            reviewComment: 'Add an example.',
+            publishedVersion: null,
+            updatedAt: '2026-11-03T10:00:00Z',
+          },
+          {
+            id: 'l2',
+            title: 'Stomata and gas exchange',
+            topicId: 'a',
+            status: 'PUBLISHED',
+            reviewComment: null,
+            publishedVersion: 1,
+            updatedAt: '2026-11-10T10:00:00Z',
+          },
+        ],
+        page: 0,
+        totalPages: 1,
+        totalElements: 2,
+      }),
+    );
+    await fixture.whenStable();
+    const headings = Array.from(
+      element.querySelectorAll('.group-title'),
+      (heading) => heading.textContent?.trim(),
+    ).slice(0, 2);
+    expect(headings).toEqual(['1. Leaves', '2. Roots']);
+    expect(element.textContent).toContain('2 lessons · 2 topics');
+    expect(element.querySelector('a[href="/lessons/l1"]')?.textContent).toBe(
+      'Xylem transport in stems',
+    );
+    expect(element.querySelector('a[href="/lessons/l2"]')?.textContent).toBe(
+      'Stomata and gas exchange',
+    );
+    expect(element.textContent).toContain('Changes requested');
+    expect(element.textContent).toContain('Published');
+    expect(element.querySelectorAll('tp-lesson-index-chip')).toHaveLength(2);
+    expect(element.querySelector('.initials')?.textContent).toBe('SC');
+  });
+
   it('shows lessons and hides enrollment and authoring from students', async () => {
     const { fixture, api, lesson, element } = render('STUDENT');
     lesson.list.mockReturnValue(
@@ -71,6 +140,7 @@ describe('CourseDetail', () => {
         content: [{ id: 'l', title: 'Photosynthesis' }],
         page: 0,
         totalPages: 1,
+        totalElements: 1,
       }),
     );
     await fixture.whenStable();

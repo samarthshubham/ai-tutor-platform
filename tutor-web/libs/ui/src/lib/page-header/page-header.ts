@@ -5,11 +5,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">
-      <div>
-        <h1>{{ title() }}</h1>
-        @if (subtitle(); as subtitle) {
-          <p>{{ subtitle }}</p>
-        }
+      <div class="heading">
+        <ng-content select="[tpLeading]" />
+        <div>
+          <h1>{{ title() }}</h1>
+          @if (subtitle(); as subtitle) {
+            <p>{{ subtitle }}</p>
+          }
+        </div>
       </div>
       <div class="actions"><ng-content /></div>
     </header>
@@ -22,6 +25,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       gap: 12px 16px;
       flex-wrap: wrap;
       margin-bottom: 24px;
+    }
+    .heading {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-inline-size: 0;
     }
     h1 {
       margin: 0;

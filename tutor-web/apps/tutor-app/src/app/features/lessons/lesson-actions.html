@@ -62,6 +62,9 @@
 <ng-template #commentDialog>
   <h2 mat-dialog-title>Request changes</h2>
   <mat-dialog-content>
+    <p class="comment-hint">
+      “{{ lesson().title }}” goes back to the author with your comment.
+    </p>
     <mat-form-field>
       <mat-label>Reviewer comment</mat-label>
       <textarea
@@ -72,6 +75,9 @@
         maxlength="2000"
       ></textarea>
     </mat-form-field>
+    <p class="comment-count" aria-live="polite">
+      {{ comment.value.length }} / 2000
+    </p>
   </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button matButton mat-dialog-close type="button">Cancel</button>

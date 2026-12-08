@@ -5,27 +5,28 @@
 } @else if (lesson.hasValue()) { @let current = lesson.value(); @if (role() ===
 'ADMIN' || role() === 'TEACHER' || role() === 'STUDENT') {
 <a matButton [routerLink]="['/courses', current.courseId]">Back to course</a>
-}
-<tp-page-header [title]="current.title">
-  @if ('status' in current) {
-  <tp-status-chip
-    [tone]="current.status === 'PUBLISHED' ? 'success' : current.status === 'IN_REVIEW' ? 'warning' : 'neutral'"
-    >{{ current.status }}</tp-status-chip
-  >
+} @if ('status' in current) { @let chip = statusChip(current);
+<section class="staff-bar" aria-label="Staff view">
+  <span class="staff-label">Staff only</span>
+  <tp-status-chip [tone]="chip.tone">{{ chip.label }}</tp-status-chip>
   @if (role() === 'ADMIN' || role() === 'TEACHER') {
   <tp-lesson-index-chip
     [lessonId]="current.id"
     [publishedVersion]="current.status === 'ARCHIVED' ? null : current.publishedVersion"
   />
-  } }
-</tp-page-header>
-@if ('status' in current) { @if (current.reviewComment) {
-<section class="feedback">
-  <h2>Reviewer comment</h2>
-  <p>{{ current.reviewComment }}</p>
+  }
+  <tp-lesson-actions [lesson]="current" (changed)="lesson.set($event)" />
 </section>
 }
-<tp-lesson-actions [lesson]="current" (changed)="lesson.set($event)" />
-}
-<article><tp-markdown [source]="current.bodyMarkdown" /></article>
+<div class="column">
+  @if ('status' in current && current.reviewComment) {
+  <section class="feedback">
+    <h2>Reviewer comment</h2>
+    <p>{{ current.reviewComment }}</p>
+  </section>
+  }
+  <p class="eyebrow">{{ minutes(current.bodyMarkdown) }} min read</p>
+  <tp-page-header [title]="current.title" />
+  <article><tp-markdown [source]="current.bodyMarkdown" /></article>
+</div>
 }

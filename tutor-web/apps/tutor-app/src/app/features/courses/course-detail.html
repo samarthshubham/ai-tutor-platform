@@ -4,23 +4,27 @@
 } @else if (error(course); as failure) {
 <tp-error-banner [error]="failure" (retry)="course.reload()" />
 } @else if (course.hasValue()) { @let current = course.value();
-<tp-page-header
-  [title]="current.title"
-  [subtitle]="current.subject + ' · Grade ' + current.gradeLevel + ' · ' + current.teacherName"
-/>
+<tp-page-header [title]="current.title" [subtitle]="summary()">
+  <span tpLeading class="initials" aria-hidden="true">{{ initials() }}</span>
+  @if (canAuthor()) {
+  <a
+    matButton="filled"
+    [routerLink]="['/courses', current.id, 'lessons', 'new']"
+    ><mat-icon fontIcon="add" />New lesson</a
+  >
+  }
+</tp-page-header>
+<p class="meta">
+  {{ current.subject }} · Grade {{ current.gradeLevel }} · {{
+  current.teacherName }}
+</p>
 @if (current.description) {
-<p>{{ current.description }}</p>
+<p class="description">{{ current.description }}</p>
 }
 <mat-tab-group>
   <mat-tab label="Lessons">
     <div class="section">
-      @if (canAuthor()) {
-      <a
-        matButton="filled"
-        [routerLink]="['/courses', current.id, 'lessons', 'new']"
-        >New lesson</a
-      >
-      } @if (lessons.isLoading()) {
+      @if (lessons.isLoading()) {
       <tp-loading variant="skeleton" label="Loading lessons…" />
       } @else if (error(lessons); as failure) {
       <tp-error-banner [error]="failure" (retry)="lessons.reload()" />
@@ -30,21 +34,35 @@
         title="No lessons"
         [message]="staff() && !current.topics.length ? 'Add a topic before creating a lesson.' : 'Available lessons will appear here.'"
       />
-      } @else {
-      <ul class="list">
-        @for (lesson of lessons.value().content; track lesson.id) {
-        <li>
-          <a [routerLink]="['/lessons', lesson.id]">{{ lesson.title }}</a>
-          @if ('status' in lesson) {
-          <tp-status-chip
-            [tone]="lesson.status === 'PUBLISHED' ? 'success' : lesson.status === 'IN_REVIEW' ? 'warning' : 'neutral'"
-            >{{ lesson.status }}</tp-status-chip
-          >
+      } @else { @for (group of lessonGroups(); track group.id) {
+      <section
+        class="topic-group"
+        [attr.aria-label]="group.heading ?? 'Other lessons'"
+      >
+        <h2 class="group-title">{{ group.heading ?? 'Other lessons' }}</h2>
+        <ul class="rows">
+          @for (lesson of group.lessons; track lesson.id) {
+          <li>
+            <mat-icon fontIcon="description" aria-hidden="true" />
+            <a class="row-title" [routerLink]="['/lessons', lesson.id]"
+              >{{ lesson.title }}</a
+            >
+            @if ('status' in lesson) {
+            <span class="edited"
+              >Edited {{ lesson.updatedAt | date: 'd MMM' }}</span
+            >
+            <tp-lesson-index-chip
+              [lessonId]="lesson.id"
+              [publishedVersion]="lesson.status === 'ARCHIVED' ? null : lesson.publishedVersion"
+            />
+            @let chip = statusChip(lesson);
+            <tp-status-chip [tone]="chip.tone">{{ chip.label }}</tp-status-chip>
+            }
+          </li>
           }
-        </li>
-        }
-      </ul>
-      }
+        </ul>
+      </section>
+      } }
       <tp-pagination
         [page]="lessons.value()"
         (navigate)="lessonPage.set($event)"
@@ -56,7 +74,7 @@
     <div class="section">
       @if (writable()) {
       <form
-        class="row"
+        class="toolbar"
         (submit)="$event.preventDefault(); addTopic()"
         aria-label="Add a topic"
       >
@@ -80,7 +98,7 @@
         message="Topics for this course will appear here."
       />
       } @else {
-      <ol class="list" aria-label="Topics in order">
+      <ol class="rows" aria-label="Topics in order">
         @for (topic of current.topics; track topic.id) {
         <li>
           @if (writable() && topicId() === topic.id) {
@@ -154,7 +172,7 @@
     <div class="section">
       @if (writable()) {
       <form
-        class="row"
+        class="toolbar"
         (submit)="$event.preventDefault(); findStudents()"
         aria-label="Find a student"
       >
@@ -184,7 +202,7 @@
         message="Try a different name or username."
       />
       } @else {
-      <ul class="list" aria-label="Matching students">
+      <ul class="rows" aria-label="Matching students">
         @for (student of matches.value(); track student.id) {
         <li>
           {{ student.displayName }}
@@ -203,7 +221,7 @@
       } } } @if (studentsMutation.error(); as failure) {
       <tp-error-banner [error]="failure" (retry)="studentsMutation.retry()" />
       }
-      <h2>Enrolled students</h2>
+      <h2 class="group-title">Enrolled students</h2>
       @if (students.isLoading()) {
       <tp-loading variant="skeleton" label="Loading enrolled students…" />
       } @else if (error(students); as failure) {
@@ -214,7 +232,7 @@
         message="Enrolled students will appear here."
       />
       } @else {
-      <ul class="list" aria-label="Enrolled students">
+      <ul class="rows" aria-label="Enrolled students">
         @for (student of students.value(); track student.id) {
         <li>
           {{ student.displayName }} @if (writable()) {

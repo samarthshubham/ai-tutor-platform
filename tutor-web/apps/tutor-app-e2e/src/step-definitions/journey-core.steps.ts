@@ -75,7 +75,7 @@ When('Tara writes and submits How plants make food', () => {
     journey.lessonId = response?.body.id;
   });
   button('Submit for review').click();
-  cy.contains('mat-chip', 'IN_REVIEW').should('be.visible');
+  cy.contains('mat-chip', 'In review').should('be.visible');
 });
 
 When('Ada publishes the lesson', () => {

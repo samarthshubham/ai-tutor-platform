@@ -78,4 +78,28 @@ describe('LessonActions', () => {
     expect(api.transition).toHaveBeenCalledTimes(2);
     pending.complete();
   });
+
+  it('counts the reviewer comment against the 2000 character limit', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { role: signal('ADMIN') } },
+        { provide: LessonApi, useValue: { transition: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(LessonActions);
+    fixture.componentRef.setInput('lesson', {
+      id: 'l',
+      status: 'IN_REVIEW',
+      title: 'Roots',
+    });
+    await fixture.whenStable();
+    fixture.componentInstance.requestChanges();
+    fixture.componentInstance.comment.setValue('Add an example.');
+    await fixture.whenStable();
+    const dialog = document.querySelector('mat-dialog-container');
+    expect(dialog?.textContent).toContain('15 / 2000');
+    expect(dialog?.textContent).toContain('“Roots” goes back to the author');
+    TestBed.inject(MatDialog).closeAll();
+  });
 });
