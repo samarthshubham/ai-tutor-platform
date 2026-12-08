@@ -95,7 +95,10 @@ lesson = editor.value().lesson; @if (!canEdit()) { @if (lesson) {
           <span>{{ words() }} {{ words() === 1 ? 'word' : 'words' }}</span>
         </header>
         <div class="source">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          <mat-form-field
+            appearance="outline"
+            subscriptSizing="dynamic"
+            hideRequiredMarker
             ><mat-label class="visually-hidden">Lesson Markdown</mat-label
             ><textarea
               matInput

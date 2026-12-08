@@ -263,6 +263,7 @@ Then('I see the class mastery and sortable students', () => {
   cy.contains('caption', 'Mastery by topic', { timeout: waitForPage }).should(
     'be.visible',
   );
+  cy.contains('caption', 'Enrolled students').scrollIntoView();
   cy.contains('caption', 'Enrolled students').should('be.visible');
   cy.contains('th button', 'Average mastery').click();
   cy.get('th[aria-sort="descending"]').should(
