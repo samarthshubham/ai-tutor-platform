@@ -52,7 +52,8 @@
           (click)="select(i)"
         >
           <span class="rail-text">
-            <span class="rail-label">Question {{ question.position }}</span>
+            <span class="rail-label">Question {{ question.position }}</span
+            >&ngsp;
             <span class="rail-stem">{{ excerpt(question) }}</span>
           </span>
           <tp-status-chip [tone]="state.tone">{{ state.label }}</tp-status-chip>

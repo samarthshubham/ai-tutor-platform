@@ -79,6 +79,11 @@ li a {
   overflow-wrap: anywhere;
 }
 
+.conversation-title,
+.conversation-meta {
+  display: block;
+}
+
 .conversation-title {
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-label-large);
