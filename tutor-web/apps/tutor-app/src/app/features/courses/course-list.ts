@@ -14,20 +14,28 @@ import {
   MatCardHeader,
   MatCardTitle,
 } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { CourseApi, UserApi } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
 import { EmptyState, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
+import { openStartPractice } from '../practice/start-practice-dialog';
 import { Mutation } from '../shared/mutation';
 import { Pagination } from '../shared/pagination';
 import { resourceError } from '../shared/resource-error';
+import { ContinuePracticeCard } from './continue-practice-card';
+import { StudentCourseCard } from './student-course-card';
 
 @Component({
   selector: 'tp-course-list',
   imports: [
+    ContinuePracticeCard,
     EmptyState,
+    StudentCourseCard,
+    MatIcon,
     ErrorBanner,
     Loading,
     PageHeader,
@@ -44,13 +52,14 @@ import { resourceError } from '../shared/resource-error';
     Pagination,
   ],
   templateUrl: './course-list.html',
-  styleUrl: './courses.scss',
+  styleUrls: ['./courses.scss', './course-list.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CourseList {
   private readonly api = inject(CourseApi);
   private readonly users = inject(UserApi);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly role = inject(AuthService).role;
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly page = signal(0);
@@ -86,6 +95,10 @@ export class CourseList {
     params: this.query,
     stream: ({ params }) => this.users.list({ role: 'TEACHER', q: params }),
   });
+
+  startPractice(): void {
+    openStartPractice(this.dialog, this.router);
+  }
 
   findTeachers(): void {
     const query = this.teacherQuery.value.trim();

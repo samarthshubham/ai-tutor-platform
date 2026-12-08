@@ -1,4 +1,7 @@
 <h2 mat-dialog-title>Start practice</h2>
+<p class="dialog-subtitle">
+  The tutor writes a fresh set from approved questions.
+</p>
 <form [formGroup]="form" (ngSubmit)="start()">
   <mat-dialog-content>
     @if (courses.isLoading()) {
@@ -23,40 +26,57 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
-        <mat-label>Practice type</mat-label>
-        <mat-select
-          formControlName="mode"
-          (selectionChange)="setMode($event.value)"
-        >
-          <mat-option value="SELF">Choose a topic</mat-option>
-          <mat-option value="ADAPTIVE"
-            >Let the tutor choose (adaptive)</mat-option
+      <fieldset class="mode-cards">
+        <legend>Practice type</legend>
+        <label class="mode-card">
+          <input
+            type="radio"
+            formControlName="mode"
+            value="SELF"
+            (change)="setMode('SELF')"
+          />
+          <span
+            ><strong>Choose a topic</strong
+            ><small>You pick what to work on</small></span
           >
-        </mat-select>
-      </mat-form-field>
-      @if (mode() === 'SELF') {
-      <mat-form-field>
-        <mat-label>Topic</mat-label>
-        <mat-select formControlName="topicId">
-          @for (topic of topics(); track topic.id) {
-          <mat-option [value]="topic.id">{{ topic.name }}</mat-option>
-          } @empty {
-          <mat-option disabled>No topics available</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      }
-      <mat-form-field>
-        <mat-label>Number of questions</mat-label>
-        <input
-          matInput
-          type="number"
-          formControlName="questionCount"
-          min="1"
-          max="10"
-        />
-      </mat-form-field>
+        </label>
+        <label class="mode-card">
+          <input
+            type="radio"
+            formControlName="mode"
+            value="ADAPTIVE"
+            (change)="setMode('ADAPTIVE')"
+          />
+          <span
+            ><strong>Adaptive</strong
+            ><small>The tutor picks your weak spots</small></span
+          >
+        </label>
+      </fieldset>
+      <div class="field-pair">
+        @if (mode() === 'SELF') {
+        <mat-form-field>
+          <mat-label>Topic</mat-label>
+          <mat-select formControlName="topicId">
+            @for (topic of topics(); track topic.id) {
+            <mat-option [value]="topic.id">{{ topic.name }}</mat-option>
+            } @empty {
+            <mat-option disabled>No topics available</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        }
+        <mat-form-field>
+          <mat-label>Number of questions</mat-label>
+          <input
+            matInput
+            type="number"
+            formControlName="questionCount"
+            min="1"
+            max="10"
+          />
+        </mat-form-field>
+      </div>
     </div>
     } } @if (mutation.error(); as failure) {
     <tp-error-banner [error]="failure" (retry)="start()" />

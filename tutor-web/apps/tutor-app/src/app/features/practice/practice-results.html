@@ -3,17 +3,40 @@
 } @else if (error(session); as failure) {
 <tp-error-banner [error]="failure" (retry)="session.reload()" />
 } @else if (session.hasValue()) { @let practice = session.value();
-<tp-page-header [title]="practice.title">
+<tp-page-header
+  [title]="practice.title"
+  [subtitle]="practice.items.length + (practice.items.length === 1 ? ' question' : ' questions')"
+>
   @if (role() === 'STUDENT') {
-  <a matButton routerLink="/practice">Back to practice</a>
+  <a matButton="outlined" routerLink="/practice">Back to practice</a>
   @if (practice.status === 'IN_PROGRESS') {
-  <a matButton [routerLink]="['/practice', practice.id]">Continue practice</a>
+  <a matButton="filled" [routerLink]="['/practice', practice.id]"
+    >Continue practice</a
+  >
   } }
 </tp-page-header>
 @if (practice.averageScore !== null) {
-<p class="grade-heading">
-  <strong>Average score {{ practice.averageScore }}%</strong>
-</p>
+<section class="summary panel" aria-label="Score summary">
+  <div
+    class="ring"
+    [style.--score]="practice.averageScore"
+    role="img"
+    [attr.aria-label]="'Average score ' + practice.averageScore + '%'"
+  >
+    <span>{{ practice.averageScore }}%</span>
+  </div>
+  <div class="summary-text">
+    <p class="grade-heading">
+      <strong>Average score {{ practice.averageScore }}%</strong>
+    </p>
+    <div class="summary-chips">
+      <tp-status-chip tone="success">{{ gradedCount() }} graded</tp-status-chip>
+      @if (gradingCount()) {
+      <tp-status-chip tone="info">{{ gradingCount() }} grading…</tp-status-chip>
+      }
+    </div>
+  </div>
+</section>
 } @if (mutation.error(); as failure) {
 <tp-error-banner [error]="failure" (retry)="mutation.retry()" />
 }
@@ -21,13 +44,14 @@
   @for (item of practice.items; track item.attempt.id) {
   <article class="panel" [attr.aria-label]="'Question ' + item.position">
     <h2>Question {{ item.position }}</h2>
-    <tp-markdown [source]="item.question.stem" />
+    <div class="stem"><tp-markdown [source]="item.question.stem" /></div>
     @if (item.attempt.status !== 'DRAFT') { @if (item.question.type === 'MCQ') {
     @if (staff() || item.attempt.status === 'GRADED') {
     <tp-choice-result [item]="item" />
-    } } @else {
-    <h3>Student answer</h3>
-    <p class="answer">{{ item.attempt.answerText || 'No answer submitted' }}</p>
+    } } @else if (item.attempt.status !== 'GRADED' || !item.attempt.grade) {
+    <ng-container
+      *ngTemplateOutlet="answerBlock; context: { $implicit: item }"
+    />
     } } @if (staff()) { @if (item.question.referenceAnswer; as answer) {
     <h3>Reference answer</h3>
     <tp-markdown [source]="answer" />
@@ -45,7 +69,15 @@
     } @case ('GRADING_FAILED') {
     <p role="status">Grading failed</p>
     } @case ('GRADED') { @if (item.attempt.grade; as grade) {
-    <tp-grade-details [grade]="grade" />
+    <tp-grade-details [grade]="grade">
+      @if (item.question.type !== 'MCQ') {
+      <div answer>
+        <ng-container
+          *ngTemplateOutlet="answerBlock; context: { $implicit: item }"
+        />
+      </div>
+      }
+    </tp-grade-details>
     } } } @if (staff()) {
     <div class="actions">
       @if (item.attempt.status === 'GRADED') {
@@ -73,3 +105,9 @@
   }
 </div>
 }
+<ng-template #answerBlock let-item>
+  <h3 class="eyebrow">{{ staff() ? 'Student answer' : 'Your answer' }}</h3>
+  <p class="answer answer-bubble">
+    {{ item.attempt.answerText || 'No answer submitted' }}
+  </p>
+</ng-template>

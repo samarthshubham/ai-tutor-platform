@@ -28,18 +28,24 @@ import { ProgressSummary } from './progress-summary';
     ProgressSummary,
   ],
   template: `
-    <tp-page-header title="Progress" />
+    <tp-page-header
+      title="Progress"
+      subtitle="How your mastery is growing in each course."
+    >
+      @if (courses.hasValue() && courseId(); as id) {
+        <tp-progress-course-picker
+          [courses]="courses.value()"
+          [courseId]="id"
+          (courseIdChange)="selectCourse($event)"
+        />
+      }
+    </tp-page-header>
     @if (courses.isLoading()) {
       <tp-loading variant="skeleton" />
     } @else if (error(courses); as failure) {
       <tp-error-banner [error]="failure" (retry)="courses.reload()" />
     } @else if (courses.hasValue()) {
       @if (courseId(); as id) {
-        <tp-progress-course-picker
-          [courses]="courses.value()"
-          [courseId]="id"
-          (courseIdChange)="selectCourse($event)"
-        />
         @if (summary.isLoading()) {
           <tp-loading variant="skeleton" label="Loading progress…" />
         } @else if (error(summary); as failure) {
@@ -65,6 +71,8 @@ import { ProgressSummary } from './progress-summary';
       }
     }
   `,
+  styles:
+    ':host { display: block; max-inline-size: 1180px; margin-inline: auto; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgressPage {

@@ -94,4 +94,28 @@ describe('PracticeResults', () => {
     expect(element.textContent).toContain('Average score 75%');
     expect(element.textContent).not.toContain('Retry grading');
   });
+
+  it('summarises the score and puts the answer beside the feedback', async () => {
+    const { element } = await render('STUDENT');
+    expect(element.querySelector('.ring')?.getAttribute('aria-label')).toBe(
+      'Average score 75%',
+    );
+    expect(element.textContent).toContain('1 graded');
+    expect(
+      element.querySelector('tp-grade-details [answer]')?.textContent,
+    ).toContain('Through stomata.');
+  });
+
+  it('shows the answer on its own while a grade is pending', async () => {
+    const { element } = await render('STUDENT', {
+      ...draft,
+      status: 'GRADING',
+      answerText: 'Through stomata.',
+    });
+    expect(element.querySelector('tp-grade-details')).toBeNull();
+    expect(element.querySelector('.answer-bubble')?.textContent).toContain(
+      'Through stomata.',
+    );
+    expect(element.textContent).toContain('Your answer');
+  });
 });

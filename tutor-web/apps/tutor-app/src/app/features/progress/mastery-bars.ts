@@ -9,7 +9,7 @@ import { StatusChip, StatusTone } from '@tutor-web/ui';
   template: `
     <ul aria-label="Mastery by topic">
       @for (topic of topics(); track topic.topicId) {
-        <li>
+        <li [attr.data-band]="topic.band">
           <span>{{ topic.topicName }}</span>
           <span>
             <tp-status-chip [tone]="bandTones[topic.band]">
@@ -31,25 +31,54 @@ import { StatusChip, StatusTone } from '@tutor-web/ui';
       list-style: none;
       padding: 0;
       display: grid;
-      gap: 12px;
+      gap: 16px;
+      margin: 0;
     }
     li {
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 4px 8px;
     }
+    li {
+      --bar-fill: var(--mat-sys-primary);
+    }
+    li[data-band='SECURE'] {
+      --bar-fill: var(--mat-sys-tertiary);
+    }
+    li[data-band='BEGINNING'] {
+      --bar-fill: var(--mat-sys-error);
+    }
     meter {
       grid-column: 1 / -1;
       width: 100%;
-      height: 16px;
-      accent-color: var(--mat-sys-primary);
+      height: 8px;
+      appearance: none;
+      background: var(--mat-sys-surface-container-high);
+      border: 0;
+      border-radius: var(--mat-sys-corner-full);
+    }
+    meter::-webkit-meter-bar {
+      height: 8px;
+      background: var(--mat-sys-surface-container-high);
+      border: 0;
+      border-radius: var(--mat-sys-corner-full);
+    }
+    meter::-webkit-meter-optimum-value,
+    meter::-webkit-meter-suboptimum-value,
+    meter::-webkit-meter-even-less-good-value {
+      background: var(--bar-fill);
+      border-radius: var(--mat-sys-corner-full);
+    }
+    meter::-moz-meter-bar {
+      background: var(--bar-fill);
+      border-radius: var(--mat-sys-corner-full);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MasteryBars {
   protected readonly bandTones: Record<TopicMastery['band'], StatusTone> = {
-    BEGINNING: 'neutral',
+    BEGINNING: 'error',
     DEVELOPING: 'info',
     SECURE: 'success',
   };

@@ -1,9 +1,17 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { CourseApi, Role, UserApi } from '@tutor-web/api';
+import {
+  CourseApi,
+  LessonApi,
+  PracticeApi,
+  ProgressApi,
+  Role,
+  UserApi,
+} from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
 import { NEVER, of, throwError } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
 import { CourseList } from './course-list';
 
 const course = {
@@ -21,6 +29,13 @@ function render(role: Role) {
     list: vi.fn().mockReturnValue(of({ content: [], page: 0, totalPages: 0 })),
     create: vi.fn().mockReturnValue(of(course)),
   };
+  const practice = {
+    list: vi.fn().mockReturnValue(of({ content: [], page: 0, totalPages: 1 })),
+  };
+  const progress = { mastery: vi.fn().mockReturnValue(of([])) };
+  const lessons = {
+    list: vi.fn().mockReturnValue(of({ content: [], totalElements: 0 })),
+  };
   const users = {
     list: vi.fn().mockReturnValue(
       of({
@@ -31,7 +46,13 @@ function render(role: Role) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: AuthService, useValue: { role: signal(role) } },
+      {
+        provide: AuthService,
+        useValue: { role: signal(role), user: signal({ id: 'student' }) },
+      },
+      { provide: PracticeApi, useValue: practice },
+      { provide: ProgressApi, useValue: progress },
+      { provide: LessonApi, useValue: lessons },
       { provide: CourseApi, useValue: api },
       { provide: UserApi, useValue: users },
     ],
@@ -45,6 +66,9 @@ function render(role: Role) {
     component: fixture.componentInstance,
     api,
     users,
+    practice,
+    progress,
+    lessons,
     navigate,
     element: fixture.nativeElement as HTMLElement,
   };
@@ -122,5 +146,84 @@ describe('CourseList', () => {
     expect(api.create).toHaveBeenCalledWith(
       expect.objectContaining({ teacherId: 't', description: 'Living things' }),
     );
+  });
+
+  it('shows initials, mastery, the next lesson and a continue card for a student', async () => {
+    const { fixture, element, api, practice, progress, lessons } =
+      render('STUDENT');
+    api.list.mockReturnValue(
+      of({
+        content: [{ ...course, title: 'Algebra I', topics: [{}, {}] }],
+        page: 0,
+        totalPages: 1,
+        totalElements: 1,
+      }),
+    );
+    practice.list.mockReturnValue(
+      of({
+        content: [
+          {
+            id: 'older',
+            title: 'Old set',
+            status: 'IN_PROGRESS',
+            createdAt: '2026-12-01T10:00:00Z',
+            courseId: 'c',
+            items: [],
+          },
+          {
+            id: 'latest',
+            title: 'Linear equations',
+            status: 'IN_PROGRESS',
+            createdAt: '2026-12-02T10:00:00Z',
+            courseId: 'c',
+            items: [
+              { attempt: { status: 'GRADING' } },
+              { attempt: { status: 'DRAFT' } },
+            ],
+          },
+          { id: 'done', status: 'GRADED', createdAt: '2026-12-03T10:00:00Z' },
+        ],
+      }),
+    );
+    progress.mastery.mockReturnValue(
+      of([
+        { topicId: 'a', mastery: 0.8 },
+        { topicId: 'b', mastery: 0.4 },
+      ]),
+    );
+    lessons.list.mockReturnValue(
+      of({
+        totalElements: 2,
+        content: [
+          { id: 'l1', title: 'Intro', topicId: 'a' },
+          { id: 'l2', title: 'Weak topic lesson', topicId: 'b' },
+        ],
+      }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = element.textContent?.replace(/\s+/g, ' ');
+    expect(text).toContain('Continue');
+    expect(text).toContain('Linear equations');
+    expect(text).toContain('1 of 2 answered');
+    expect(text).not.toContain('Old set');
+    expect(element.querySelector('.initials')?.textContent).toBe('AI');
+    expect(text).toContain('60%');
+    expect(text).toContain('Next: Weak topic lesson');
+    expect(text).toContain('2 lessons · 2 topics');
+  });
+
+  it('opens the start practice dialog from the student header', async () => {
+    const { fixture, element } = render('STUDENT');
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of(undefined) } as never);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    Array.from(element.querySelectorAll('button'))
+      .find((candidate) => candidate.textContent?.trim() === 'Start practice')
+      ?.click();
+    expect(open).toHaveBeenCalled();
   });
 });

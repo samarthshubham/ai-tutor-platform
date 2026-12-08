@@ -1,7 +1,14 @@
-<tp-page-header [title]="canCreate() ? 'Courses' : 'My courses'">
+<tp-page-header
+  [title]="canCreate() ? 'Courses' : 'My courses'"
+  [subtitle]="canCreate() ? undefined : 'Pick up where you left off, or start a new practice session.'"
+>
   @if (canCreate() && !creating()) {
   <button matButton="filled" type="button" (click)="creating.set(true)">
     New course
+  </button>
+  } @else if (!canCreate()) {
+  <button matButton="filled" type="button" (click)="startPractice()">
+    <mat-icon fontIcon="add" />Start practice
   </button>
   }
 </tp-page-header>
@@ -103,6 +110,16 @@
   title="No courses"
   [message]="canCreate() ? 'Create a course to add topics and lessons.' : 'Your enrolled courses will appear here.'"
 />
+} @else if (!canCreate()) {
+<tp-continue-practice-card [courses]="courses.value().content" />
+<h2 class="section-title">
+  Your courses <span class="count">{{ courses.value().totalElements }}</span>
+</h2>
+<div class="cards">
+  @for (course of courses.value().content; track course.id; let i = $index) {
+  <tp-student-course-card [course]="course" [tone]="i" />
+  }
+</div>
 } @else {
 <div class="cards">
   @for (course of courses.value().content; track course.id) {

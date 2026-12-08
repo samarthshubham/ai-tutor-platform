@@ -1,0 +1,51 @@
+<article class="card">
+  <div class="band">
+    <span class="initials" aria-hidden="true">{{ initials() }}</span>
+  </div>
+  <div class="body">
+    <h2>
+      <a [routerLink]="['/courses', course().id]">{{ course().title }}</a>
+    </h2>
+    <p class="meta">
+      {{ course().teacherName }} @if (lessonCount() !== null) { · {{
+      lessonCount() }} {{ lessonCount() === 1 ? 'lesson' : 'lessons' }} } · {{
+      course().topics.length }} {{ course().topics.length === 1 ? 'topic' :
+      'topics' }}
+    </p>
+    @if (mastery() !== null) {
+    <div class="mastery">
+      <span>Mastery</span>
+      <strong>{{ mastery() | percent: '1.0-0' }}</strong>
+      <div
+        class="bar"
+        role="meter"
+        aria-label="Course mastery"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="((mastery() ?? 0) * 100).toFixed(0)"
+      >
+        <span [style.inline-size.%]="(mastery() ?? 0) * 100"></span>
+      </div>
+    </div>
+    }
+  </div>
+  <footer>
+    @if (nextLesson(); as lesson) {
+    <span class="next">Next: {{ lesson.title }}</span>
+    <a
+      [routerLink]="['/lessons', lesson.id]"
+      [attr.aria-label]="'Open ' + lesson.title"
+      >Open</a
+    >
+    } @else {
+    <span class="next"
+      >{{ course().subject }} · Grade {{ course().gradeLevel }}</span
+    >
+    <a
+      [routerLink]="['/courses', course().id]"
+      [attr.aria-label]="'Open ' + course().title"
+      >Open</a
+    >
+    }
+  </footer>
+</article>

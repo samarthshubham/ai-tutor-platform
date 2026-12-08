@@ -1,11 +1,20 @@
 <section class="grade-details" aria-label="Grade">
   <div class="grade-heading">
-    <strong>{{ grade().score }}%</strong>
+    <strong class="score-chip">{{ grade().score }}%</strong>
     <span>{{ label() }}</span>
   </div>
-  @if (grade().feedback; as feedback) {
-  <tp-markdown [source]="feedback" />
-  } @if (grade().perCriterion?.length) {
+  <div class="answer-feedback">
+    <ng-content select="[answer]" />
+    @if (grade().feedback; as feedback) {
+    <div class="feedback">
+      <h3 class="eyebrow">Feedback</h3>
+      <div class="bubble feedback-bubble">
+        <tp-markdown [source]="feedback" />
+      </div>
+    </div>
+    }
+  </div>
+  @if (grade().perCriterion?.length) {
   <div class="table-scroll">
     <table>
       <caption>
@@ -22,7 +31,7 @@
         @for (score of grade().perCriterion; track $index) {
         <tr>
           <th scope="row">{{ score.criterion }}</th>
-          <td>{{ score.points }} / {{ score.maxPoints }}</td>
+          <td class="points">{{ score.points }} / {{ score.maxPoints }}</td>
           <td>{{ score.comment }}</td>
         </tr>
         }
@@ -30,7 +39,7 @@
     </table>
   </div>
   } @if (grade().misconceptions?.length) {
-  <h3>Misconceptions</h3>
+  <h3 class="eyebrow">Misconceptions</h3>
   <ul>
     @for (text of grade().misconceptions; track $index) {
     <li>{{ text }}</li>

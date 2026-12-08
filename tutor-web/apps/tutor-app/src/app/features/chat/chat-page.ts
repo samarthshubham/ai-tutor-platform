@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  DestroyRef,
   inject,
   signal,
-  TemplateRef,
   viewChild,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import {
   rxResource,
   takeUntilDestroyed,
@@ -13,13 +15,8 @@ import {
 } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import {
-  MatDialog,
-  MatDialogActions,
-  MatDialogClose,
-  MatDialogContent,
-  MatDialogTitle,
-} from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import {
@@ -29,8 +26,15 @@ import {
   RouterLink,
   RouterLinkActive,
 } from '@angular/router';
-import { ChatApi, CourseApi } from '@tutor-web/api';
-import { EmptyState, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
+import { ChatApi, ChatConversation, CourseApi } from '@tutor-web/api';
+import {
+  confirmDestructiveAction,
+  EmptyState,
+  ErrorBanner,
+  Loading,
+  PageHeader,
+  StatusChip,
+} from '@tutor-web/ui';
 import { filter, map, startWith } from 'rxjs';
 import { allPages } from '../questions/all-pages';
 import { Mutation } from '../shared/mutation';
@@ -41,20 +45,19 @@ import { ChatThread } from './chat-thread';
   selector: 'tp-chat-page',
   imports: [
     ChatThread,
+    DatePipe,
     EmptyState,
     ErrorBanner,
     Loading,
     MatButton,
-    MatDialogActions,
-    MatDialogClose,
-    MatDialogContent,
-    MatDialogTitle,
     MatFormField,
+    MatIcon,
     MatLabel,
     MatOption,
     MatSelect,
     PageHeader,
     ReactiveFormsModule,
+    StatusChip,
     RouterLink,
     RouterLinkActive,
   ],
@@ -68,9 +71,7 @@ export class ChatPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
-  private readonly untilDestroyed = takeUntilDestroyed<boolean | undefined>();
-  private readonly deleteDialog =
-    viewChild.required<TemplateRef<unknown>>('deleteDialog');
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly conversationId = toSignal(
     this.router.events.pipe(
@@ -88,6 +89,9 @@ export class ChatPage {
   protected readonly courses = rxResource({
     stream: () => allPages((page) => this.courseApi.list(page)),
   });
+  protected readonly selected = computed(() =>
+    this.conversations.value()?.find(({ id }) => id === this.conversationId()),
+  );
   protected readonly courseId = new FormControl('', { nonNullable: true });
   protected readonly choosingCourse = signal(false);
   protected readonly thread = viewChild(ChatThread);
@@ -117,15 +121,22 @@ export class ChatPage {
     );
   }
 
-  protected confirmDelete(id: string): void {
-    this.dialog
-      .open<unknown, unknown, boolean>(this.deleteDialog(), {
-        ariaLabel: 'Delete conversation?',
-      })
-      .afterClosed()
-      .pipe(this.untilDestroyed)
+  protected courseTitle(courseId: string): string | undefined {
+    return this.courses.value()?.find(({ id }) => id === courseId)?.title;
+  }
+
+  protected confirmDelete(conversation: ChatConversation): void {
+    confirmDestructiveAction(this.dialog, {
+      title: 'Delete conversation?',
+      message: `This deletes “${conversation.title}” and its messages. It can't be undone.`,
+      cancelLabel: 'Cancel',
+      confirmLabel: 'Delete',
+      icon: 'delete',
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed) => {
         if (!confirmed) return;
+        const { id } = conversation;
         this.mutation.run(
           () => this.api.delete(id),
           () => {

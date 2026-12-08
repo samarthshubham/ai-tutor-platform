@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +16,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PracticeApi, PracticeAttempt } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
-import { EmptyState, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
+import {
+  EmptyState,
+  ErrorBanner,
+  Loading,
+  PageHeader,
+  StatusChip,
+} from '@tutor-web/ui';
 import { concat, map, of, switchMap } from 'rxjs';
 import { Markdown } from '../lessons/markdown';
 import { Mutation } from '../shared/mutation';
@@ -35,7 +42,9 @@ import { awaitsGrade, pollGrades } from './grade-updates';
     Loading,
     Markdown,
     MatButton,
+    NgTemplateOutlet,
     PageHeader,
+    StatusChip,
     RouterLink,
   ],
   templateUrl: './practice-results.html',
@@ -67,6 +76,20 @@ export class PracticeResults {
   });
   protected readonly staff = computed(
     () => this.role() === 'TEACHER' || this.role() === 'TUTOR',
+  );
+  protected readonly gradedCount = computed(
+    () =>
+      this.session
+        .value()
+        ?.items.filter(({ attempt }) => attempt.status === 'GRADED').length ??
+      0,
+  );
+  protected readonly gradingCount = computed(
+    () =>
+      this.session
+        .value()
+        ?.items.filter(({ attempt }) => attempt.status === 'GRADING').length ??
+      0,
   );
   protected readonly error = resourceError;
   protected readonly mutation = new Mutation();

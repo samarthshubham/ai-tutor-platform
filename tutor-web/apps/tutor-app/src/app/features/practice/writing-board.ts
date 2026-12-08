@@ -35,6 +35,7 @@ import {
   PageHeader,
 } from '@tutor-web/ui';
 import { firstValueFrom, Subscription, switchMap, take } from 'rxjs';
+import { TYPE_LABEL } from '../questions/question-labels';
 import { Markdown } from '../lessons/markdown';
 import { ChoiceResult } from './choice-result';
 import { DraftAutosave } from './draft-autosave';
@@ -81,6 +82,7 @@ export class WritingBoard implements OnInit {
   protected readonly drafts = inject(DraftAutosave);
   protected readonly session = signal<PracticeSession | null>(null);
   protected readonly index = signal(0);
+  protected readonly typeLabel = TYPE_LABEL;
   protected readonly active = computed(
     () => this.session()?.items[this.index()],
   );
@@ -92,6 +94,11 @@ export class WritingBoard implements OnInit {
     () => this.words().trim().split(/\s+/).filter(Boolean).length,
   );
   private readonly words = signal('');
+  protected readonly answeredCount = computed(
+    () =>
+      this.session()?.items.filter(({ attempt }) => attempt.status !== 'DRAFT')
+        .length ?? 0,
+  );
   protected readonly hasDrafts = computed(() =>
     this.session()?.items.some(({ attempt }) => attempt.status === 'DRAFT'),
   );
@@ -141,6 +148,10 @@ export class WritingBoard implements OnInit {
     return attempt.status === 'GRADED'
       ? { label: 'Graded', tone: 'success' }
       : { label: 'Grading failed', tone: 'error' };
+  }
+
+  protected excerpt({ question }: PracticeItem): string {
+    return question.stem.replace(/[*_`#>]/g, '').trim();
   }
 
   protected async submit(item?: PracticeItem): Promise<void> {

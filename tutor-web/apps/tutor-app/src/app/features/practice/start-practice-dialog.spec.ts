@@ -106,4 +106,36 @@ describe('StartPracticeDialog', () => {
     fixture.detectChanges();
     expect(element.querySelector('[formControlName="topicId"]')).not.toBeNull();
   });
+
+  it('picks the practice type from option cards', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CourseApi,
+          useValue: {
+            list: () => of({ page: 0, totalPages: 1, content: [course] }),
+          },
+        },
+        { provide: PracticeApi, useValue: { start: vi.fn() } },
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(StartPracticeDialog);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const cards = element.querySelectorAll<HTMLLabelElement>('.mode-card');
+    expect(cards).toHaveLength(2);
+    expect(cards[0].textContent).toContain('Choose a topic');
+    expect(cards[1].textContent).toContain('Adaptive');
+    expect(element.querySelector('[formControlName="topicId"]')).not.toBeNull();
+    cards[1].querySelector('input')?.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['form'].controls.mode.value).toBe(
+      'ADAPTIVE',
+    );
+    expect(element.querySelector('[formControlName="topicId"]')).toBeNull();
+    cards[0].querySelector('input')?.click();
+    fixture.detectChanges();
+    expect(element.querySelector('[formControlName="topicId"]')).not.toBeNull();
+  });
 });

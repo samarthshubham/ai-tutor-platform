@@ -226,4 +226,25 @@ describe('WritingBoard', () => {
     expect(element.textContent).toContain('The saved answer.');
     expect(element.textContent).toContain('Grading failed');
   });
+
+  it('shows answered progress, the question type and a Previous action', async () => {
+    const initial = practice();
+    initial.items.push({
+      ...item,
+      position: 2,
+      attempt: { ...draft, id: 'second', status: 'GRADED', grade },
+    });
+    const { fixture, element, button } = render(initial);
+    expect(element.textContent).toContain('1 of 2 answered');
+    expect(element.querySelector('.question-type')?.textContent).toContain(
+      'Short answer',
+    );
+    expect(button('Previous')).toBeUndefined();
+    button('Question 2')?.click();
+    fixture.detectChanges();
+    expect(element.querySelector('tp-grade-details')).not.toBeNull();
+    button('Question 1')?.click();
+    fixture.detectChanges();
+    expect(button('Previous')).toBeUndefined();
+  });
 });
