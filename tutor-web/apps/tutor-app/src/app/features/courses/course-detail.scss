@@ -1,0 +1,107 @@
+:host {
+  display: block;
+  max-inline-size: 1180px;
+  margin-inline: auto;
+}
+
+.initials {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  background: var(--mat-sys-primary-container);
+  border-radius: var(--tp-radius-control);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-title-large);
+}
+
+.meta,
+.description {
+  margin: 0 0 var(--tp-space-8);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.section {
+  display: grid;
+  gap: var(--tp-space-24);
+  padding-block: var(--tp-space-24);
+}
+
+.group-title {
+  margin: 0 0 var(--tp-space-8);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--tp-radius-card);
+  list-style: none;
+}
+
+.rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tp-space-8) var(--tp-space-12);
+  min-block-size: 52px;
+  padding: var(--tp-space-8) var(--tp-space-16);
+  border-block-end: 1px solid var(--mat-sys-outline-variant);
+}
+
+.rows > li:last-child {
+  border-block-end: 0;
+}
+
+.rows mat-icon {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.row-title {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  color: var(--mat-sys-on-surface);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.row-title:hover {
+  text-decoration: underline;
+}
+
+.edited {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.row,
+.toolbar {
+  display: flex;
+  flex-flow: row wrap;
+  gap: var(--tp-space-8);
+  align-items: baseline;
+}
+
+.toolbar {
+  padding: var(--tp-space-16) var(--tp-space-16) 0;
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--tp-radius-card);
+}
+
+.toolbar mat-form-field {
+  flex: 1 1 16rem;
+}
+
+.rows > li:has(> form) {
+  display: block;
+}

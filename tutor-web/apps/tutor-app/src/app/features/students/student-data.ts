@@ -1,6 +1,8 @@
 import { ApiError, Course, PracticeSession, ProgressApi } from '@tutor-web/api';
 import { catchError, forkJoin, map, of, throwError } from 'rxjs';
 
+export const DEVELOPING_MASTERY = 0.4;
+
 export function enrolledMastery(
   api: ProgressApi,
   studentId: string,

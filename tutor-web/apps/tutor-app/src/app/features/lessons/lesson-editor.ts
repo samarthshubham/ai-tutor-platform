@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   signal,
@@ -10,6 +11,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import {
@@ -30,6 +32,7 @@ import { map, Observable, of, switchMap } from 'rxjs';
 import { Mutation } from '../shared/mutation';
 import { resourceError } from '../shared/resource-error';
 import { Markdown } from './markdown';
+import { wordCount } from './word-count';
 
 @Component({
   selector: 'tp-lesson-editor',
@@ -40,6 +43,7 @@ import { Markdown } from './markdown';
     PageHeader,
     MatButton,
     MatFormField,
+    MatIcon,
     MatLabel,
     MatInput,
     MatSelect,
@@ -49,7 +53,7 @@ import { Markdown } from './markdown';
     Markdown,
   ],
   templateUrl: './lesson-editor.html',
-  styleUrl: './lessons.scss',
+  styleUrls: ['./lessons.scss', './lesson-page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
@@ -69,6 +73,7 @@ export class LessonEditor {
   readonly markdown = toSignal(this.form.controls.bodyMarkdown.valueChanges, {
     initialValue: '',
   });
+  readonly words = computed(() => wordCount(this.markdown()));
   readonly editor = rxResource({
     params: this.params,
     stream: ({ params }) => {
@@ -84,6 +89,13 @@ export class LessonEditor {
         ),
       );
     },
+  });
+  readonly canEdit = computed(() => {
+    if (!this.editor.hasValue()) return false;
+    const { course, lesson } = this.editor.value();
+    if (lesson && (!('status' in lesson) || lesson.status !== 'DRAFT'))
+      return false;
+    return course.topics.length > 0;
   });
   readonly saved = signal(false);
   readonly mutation = new Mutation();

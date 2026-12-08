@@ -38,19 +38,26 @@ import { CoursePicker } from './course-picker';
     } @else if (course.hasValue()) {
       @let current = course.value();
       <tp-page-header title="Class progress" [subtitle]="current.title">
-        <a matButton [routerLink]="['/courses', current.id]">Back to course</a>
+        <a matButton="outlined" [routerLink]="['/courses', current.id]"
+          >Back to course</a
+        >
       </tp-page-header>
       <tp-class-progress [courseId]="current.id" />
     } @else if (courses.hasValue()) {
-      <tp-page-header title="Class progress" />
       @if (selectedCourse(); as selected) {
-        <tp-progress-course-picker
-          [courses]="courses.value()"
-          [courseId]="selected"
-          (courseIdChange)="selection.set($event)"
-        />
+        <tp-page-header
+          title="Class progress"
+          subtitle="Where the class is strong and who needs help."
+        >
+          <tp-progress-course-picker
+            [courses]="courses.value()"
+            [courseId]="selected"
+            (courseIdChange)="selection.set($event)"
+          />
+        </tp-page-header>
         <tp-class-progress [courseId]="selected" />
       } @else {
+        <tp-page-header title="Class progress" />
         <tp-empty-state
           title="No courses yet"
           message="Class progress appears when courses are available."
@@ -58,6 +65,8 @@ import { CoursePicker } from './course-picker';
       }
     }
   `,
+  styles:
+    ':host { display: block; max-inline-size: 1180px; margin-inline: auto; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassProgressPage {

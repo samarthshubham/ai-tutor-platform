@@ -1,4 +1,18 @@
-<h2 mat-dialog-title>{{ question ? 'Edit question' : 'New question' }}</h2>
+<div class="dialog-head">
+  <h2 mat-dialog-title>{{ question ? 'Edit question' : 'New question' }}</h2>
+  @if (question?.source === 'AI') {
+  <tp-status-chip tone="info">AI generated</tp-status-chip>
+  }
+  <button
+    matIconButton
+    type="button"
+    aria-label="Close"
+    [disabled]="mutation.busy()"
+    (click)="ref.close()"
+  >
+    <mat-icon fontIcon="close" />
+  </button>
+</div>
 <mat-dialog-content>
   <form
     id="question-editor"
@@ -129,42 +143,41 @@
       </p>
     </div>
     @if (type() === 'MCQ') {
-    <fieldset formArrayName="options" aria-describedby="question-options-error">
-      <legend>Answer options</legend>
-      <div class="form-grid">
-        @for (option of form.controls.options.controls; track option) {
-        <mat-form-field appearance="outline">
+    <fieldset
+      formArrayName="options"
+      class="options"
+      aria-describedby="question-options-error question-correct-error"
+    >
+      <legend>Answer options · select the correct one</legend>
+      @for (option of form.controls.options.controls; track option) {
+      <div
+        class="option-row"
+        [class.correct]="form.controls.correctOption.value === $index"
+      >
+        <input
+          type="radio"
+          name="correctOption"
+          [formControl]="form.controls.correctOption"
+          [value]="$index"
+          [attr.aria-label]="'Option ' + ($index + 1) + ' is correct'"
+        />
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Option {{ $index + 1 }}</mat-label>
           <input matInput [formControlName]="$index" />
         </mat-form-field>
-        }
       </div>
+      }
       <p id="question-options-error" class="field-error">
         @if (errors?.['options']; as message) { {{ message }} } @else if
         (form.controls.options.touched && form.controls.options.invalid) { Enter
         four distinct answer options. }
       </p>
-    </fieldset>
-    <div>
-      <mat-form-field appearance="outline">
-        <mat-label>Correct option</mat-label>
-        <select
-          matNativeControl
-          formControlName="correctOption"
-          aria-describedby="question-correct-error"
-        >
-          <option [ngValue]="-1">Choose the correct option</option>
-          @for (option of form.controls.options.controls; track option) {
-          <option [ngValue]="$index">Option {{ $index + 1 }}</option>
-          }
-        </select>
-      </mat-form-field>
       <p id="question-correct-error" class="field-error">
         @if (errors?.['correctOption']; as message) { {{ message }} } @else if
         (form.controls.correctOption.touched &&
         form.controls.correctOption.invalid) { Choose the correct answer. }
       </p>
-    </div>
+    </fieldset>
     }
     <div>
       <mat-form-field appearance="outline">
@@ -188,12 +201,12 @@
     <fieldset formArrayName="rubric" aria-describedby="question-rubric-error">
       <legend>Rubric criteria</legend>
       @for (item of rubric.controls; track item) {
-      <div class="form-grid" [formGroupName]="$index">
-        <mat-form-field appearance="outline">
+      <div class="rubric-row" [formGroupName]="$index">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Criterion {{ $index + 1 }}</mat-label>
           <input matInput formControlName="criterion" required />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Maximum points for criterion {{ $index + 1 }}</mat-label>
           <input
             matInput
@@ -205,13 +218,13 @@
           />
         </mat-form-field>
         <button
-          matButton
+          matIconButton
           type="button"
           [attr.aria-label]="'Remove criterion ' + ($index + 1)"
           [disabled]="rubric.length === 1"
           (click)="removeCriterion($index)"
         >
-          Remove
+          <mat-icon fontIcon="close" />
         </button>
       </div>
       }
@@ -226,7 +239,7 @@
         [disabled]="rubric.length >= 6"
         (click)="addCriterion()"
       >
-        Add criterion
+        <mat-icon fontIcon="add" />Add criterion
       </button>
     </fieldset>
     } @if (mutation.error(); as failure) { @if (!failure.fields) {
@@ -234,7 +247,11 @@
     } }
   </form>
 </mat-dialog-content>
-<mat-dialog-actions align="end">
+<mat-dialog-actions class="dialog-footer">
+  <span class="footer-note">
+    @if (type() !== 'MCQ') { Total {{ marks() }} {{ marks() === 1 ? 'mark' :
+    'marks' }} } @else if (!question) { Saved as approved straight away. }
+  </span>
   <button
     matButton
     type="button"
@@ -249,6 +266,7 @@
     form="question-editor"
     [disabled]="mutation.busy()"
   >
-    {{ mutation.busy() ? 'Saving…' : 'Save question' }}
+    {{ mutation.busy() ? 'Saving…' : question ? 'Save question' : 'Create
+    question' }}
   </button>
 </mat-dialog-actions>

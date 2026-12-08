@@ -1,9 +1,16 @@
-<tp-page-header title="Question bank">
-  @if (teacher()) {
-  <a matButton="filled" routerLink="/questions/generate">Generate questions</a>
-  @if (writableCourses().length) {
-  <button matButton type="button" (click)="newQuestion()">New question</button>
-  } }
+<tp-page-header
+  title="Question bank"
+  [subtitle]="teacher() ? 'Review what the model wrote before students see it.' : 'Questions teachers have written or reviewed.'"
+>
+  @if (teacher()) { @if (writableCourses().length) {
+  <button matButton="outlined" type="button" (click)="newQuestion()">
+    <mat-icon fontIcon="add" />New question
+  </button>
+  }
+  <a matButton="filled" routerLink="/questions/generate"
+    ><mat-icon fontIcon="auto_awesome" />Generate questions</a
+  >
+  }
 </tp-page-header>
 
 @if (error(courses); as failure) {
@@ -11,6 +18,27 @@
 } @else if (courses.isLoading()) {
 <tp-loading variant="skeleton" label="Loading course filters" />
 }
+<div class="status-pills" role="group" aria-label="Status">
+  <button
+    type="button"
+    class="pill"
+    [attr.aria-pressed]="!filters().status"
+    (click)="filter('status', '')"
+  >
+    All
+  </button>
+  @for (value of statuses; track value) {
+  <button
+    type="button"
+    class="pill"
+    [attr.aria-pressed]="filters().status === value"
+    (click)="filter('status', value)"
+  >
+    {{ pillLabel[value] }}@if (bank.hasValue()) { · {{
+    bank.value().counts[$index] }} }
+  </button>
+  }
+</div>
 <div class="filters">
   <mat-form-field appearance="outline">
     <mat-label>Course</mat-label>
@@ -38,23 +66,6 @@
       <option value="">All topics</option>
       @for (item of topics(); track item.id) {
       <option [value]="item.id">{{ item.name }}</option>
-      }
-    </select>
-  </mat-form-field>
-  <mat-form-field appearance="outline">
-    <mat-label>Status</mat-label>
-    <select
-      matNativeControl
-      #status
-      [value]="filters().status ?? ''"
-      (change)="filter('status', status.value)"
-    >
-      <option value="">All statuses</option>
-      @for (value of statuses; track value) {
-      <option [value]="value">
-        {{ statusLabel[value] }}@if (bank.hasValue()) { ({{
-        bank.value().counts[$index] }}) }
-      </option>
       }
     </select>
   </mat-form-field>

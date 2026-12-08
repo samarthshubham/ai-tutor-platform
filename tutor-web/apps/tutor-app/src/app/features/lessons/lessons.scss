@@ -4,37 +4,208 @@ fieldset {
   margin: 0;
   min-width: 0;
 }
-.fields,
-.editor {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+
+.staff-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tp-space-8) var(--tp-space-12);
+  margin-block: var(--tp-space-16) var(--tp-space-32);
+  padding: var(--tp-space-12) var(--tp-space-16);
+  background: var(--mat-sys-surface-container-high);
+  border-radius: var(--tp-radius-card);
 }
-.editor textarea {
-  resize: vertical;
+
+.staff-label,
+.eyebrow {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-.preview,
+
+.staff-bar tp-lesson-actions {
+  margin-inline-start: auto;
+}
+
+.column {
+  max-inline-size: 720px;
+  margin-inline: auto;
+}
+
+.column .eyebrow {
+  margin-block-end: var(--tp-space-8);
+}
+
+.column article {
+  font: var(--mat-sys-body-large);
+  line-height: 1.7;
+}
+
+.column article :is(h2, h3) {
+  margin-block: var(--tp-space-24) var(--tp-space-8);
+}
+
+.column article :is(pre, code) {
+  background: var(--mat-sys-primary-container);
+  border-radius: var(--tp-radius-chip);
+  color: var(--mat-sys-on-primary-container);
+  font-family: ui-monospace, monospace;
+}
+
+.column article code {
+  padding-inline: var(--tp-space-4);
+}
+
+.column article pre {
+  padding: var(--tp-space-16);
+  overflow-x: auto;
+}
+
+.column article pre code {
+  padding: 0;
+}
+
+.column article blockquote {
+  margin-inline: 0;
+  padding-inline: var(--tp-space-16);
+  border-inline-start: 3px solid var(--mat-sys-tertiary);
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .feedback {
-  padding: 16px;
-  margin-bottom: 16px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-medium);
-  overflow: auto;
+  margin-block-end: var(--tp-space-24);
+  padding: var(--tp-space-16) var(--tp-space-20);
+  background: var(--mat-sys-secondary-container);
+  border-radius: var(--tp-radius-card);
+  color: var(--mat-sys-on-secondary-container);
 }
-.preview h2,
+
 .feedback h2 {
-  margin: 0 0 8px;
-  font: var(--mat-sys-title-medium);
+  margin: 0 0 var(--tp-space-4);
+  font: var(--mat-sys-title-small);
 }
+
 .feedback p {
+  margin: 0;
   white-space: pre-wrap;
 }
+
 .actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--tp-space-8);
 }
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tp-space-4);
+  color: var(--mat-sys-tertiary);
+  font: var(--mat-sys-label-large);
+}
+
+.saved mat-icon {
+  inline-size: 18px;
+  block-size: 18px;
+  font-size: 18px;
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--tp-space-16);
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tp-space-16);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--tp-radius-card);
+}
+
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-8);
+  padding: var(--tp-space-8) var(--tp-space-16);
+  background: var(--mat-sys-surface-container-high);
+  font: var(--mat-sys-label-large);
+}
+
+.panel header span {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.panel h2 {
+  margin: 0;
+  font: var(--mat-sys-label-large);
+}
+
+.source {
+  flex: 1;
+  padding: var(--tp-space-16);
+}
+
+.source mat-form-field {
+  inline-size: 100%;
+}
+
+.source textarea {
+  min-block-size: 20rem;
+  font-family: ui-monospace, monospace;
+  resize: vertical;
+}
+
+.preview-body {
+  flex: 1;
+  min-block-size: 20rem;
+  padding: var(--tp-space-16);
+  overflow: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.comment-hint {
+  margin: 0 0 var(--tp-space-16);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.comment-count {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  text-align: end;
+}
+
+mat-form-field {
+  inline-size: 100%;
+}
+
 @media (max-width: 700px) {
   .fields,
   .editor {

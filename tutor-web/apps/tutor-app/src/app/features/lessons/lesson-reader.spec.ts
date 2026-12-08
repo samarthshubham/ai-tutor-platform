@@ -80,7 +80,9 @@ describe('LessonReader', () => {
     revise?.click();
     await fixture.whenStable();
     expect(api.transition).toHaveBeenCalledWith('l', 'revise', undefined);
-    expect(element.querySelector('mat-chip')?.textContent).toContain('DRAFT');
+    expect(element.querySelector('mat-chip')?.textContent).toContain(
+      'Changes requested',
+    );
   });
 
   it('shows loading and retries a failed lesson request', async () => {

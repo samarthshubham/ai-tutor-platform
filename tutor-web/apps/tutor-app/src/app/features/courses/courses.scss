@@ -34,24 +34,6 @@
   gap: 8px;
   align-items: baseline;
 }
-.list {
-  display: grid;
-  margin: 16px 0;
-  padding: 0;
-  list-style: none;
-}
-.list > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 0;
-  gap: 8px;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-.section {
-  padding-top: 16px;
-}
 select {
   color: var(--mat-sys-on-surface);
   background: var(--mat-sys-surface);

@@ -9,6 +9,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { RouterLink } from '@angular/router';
@@ -21,6 +22,7 @@ import {
   QuestionApi,
   QuestionFilters,
   QuestionSource,
+  QuestionStatus,
 } from '@tutor-web/api';
 import { AuthService } from '@tutor-web/auth';
 import { EmptyState, ErrorBanner, Loading, PageHeader } from '@tutor-web/ui';
@@ -41,6 +43,7 @@ import { SOURCE_LABEL, STATUS_LABEL, TYPE_LABEL } from './question-labels';
     PageHeader,
     MatButton,
     MatFormField,
+    MatIcon,
     MatLabel,
     MatInput,
     Pagination,
@@ -48,7 +51,7 @@ import { SOURCE_LABEL, STATUS_LABEL, TYPE_LABEL } from './question-labels';
     RouterLink,
   ],
   templateUrl: './question-bank.html',
-  styleUrl: './questions.scss',
+  styleUrls: ['./questions.scss', './question-bank.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionBank {
@@ -61,7 +64,10 @@ export class QuestionBank {
   protected readonly statuses = QUESTION_STATUSES;
   protected readonly types = QUESTION_TYPES;
   protected readonly sources: QuestionSource[] = ['AI', 'MANUAL'];
-  protected readonly statusLabel = STATUS_LABEL;
+  protected readonly pillLabel: Record<QuestionStatus, string> = {
+    ...STATUS_LABEL,
+    DRAFT: 'Needs review',
+  };
   protected readonly typeLabel = TYPE_LABEL;
   protected readonly sourceLabel = SOURCE_LABEL;
   protected readonly error = resourceError;
@@ -139,6 +145,8 @@ export class QuestionBank {
         { courses: Course[]; courseId: string; topicId: string },
         Question
       >(QuestionDialog, {
+        width: '40rem',
+        maxWidth: '95vw',
         data: {
           courses: this.writableCourses(),
           courseId: canUseFilter ? courseId : '',

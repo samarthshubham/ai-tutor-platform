@@ -2,6 +2,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   afterNextRender,
@@ -45,7 +46,7 @@ import { DIFFICULTY_LABELS, STATUS_LABEL, TYPE_LABEL } from './question-labels';
     RouterLink,
   ],
   templateUrl: './question-card.html',
-  styleUrl: './questions.scss',
+  styleUrl: './question-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionCard {
@@ -73,11 +74,20 @@ export class QuestionCard {
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly typeLabel = TYPE_LABEL;
   protected readonly difficulty = DIFFICULTY_LABELS;
+  protected readonly letters = ['A', 'B', 'C', 'D'];
+  protected readonly marks = computed(() =>
+    (this.question().rubric ?? []).reduce(
+      (total, { maxPoints }) => total + maxPoints,
+      0,
+    ),
+  );
 
   protected edit(): void {
     this.dialogs
       .open<QuestionDialog, { question: Question }, Question>(QuestionDialog, {
         data: { question: this.question() },
+        width: '40rem',
+        maxWidth: '95vw',
       })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))

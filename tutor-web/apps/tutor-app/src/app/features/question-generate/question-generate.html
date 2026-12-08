@@ -1,5 +1,8 @@
-<tp-page-header title="Generate questions">
-  <a matButton routerLink="/questions">Question bank</a>
+<tp-page-header
+  title="Generate questions"
+  subtitle="The model writes questions from a published lesson. You review them before students see them."
+>
+  <a matButton="outlined" routerLink="/questions">Question bank</a>
 </tp-page-header>
 
 @if (error(courses); as failure) {
@@ -12,178 +15,250 @@
   message="Add a course and publish an indexed lesson to generate questions."
 />
 } @else if (courses.hasValue()) {
-<form [formGroup]="form" (ngSubmit)="start()" class="question-form">
-  <fieldset [disabled]="active() || request.busy()" class="generation-fields">
-    <legend>Question settings</legend>
-    <div class="form-grid">
-      <mat-form-field appearance="outline">
-        <mat-label>Course</mat-label>
-        <select
-          matNativeControl
-          formControlName="courseId"
-          (change)="changeCourse()"
-          required
-        >
-          <option value="">Choose a course</option>
-          @for (course of courses.value(); track course.id) {
-          <option [value]="course.id">{{ course.title }}</option>
-          }
-        </select>
-      </mat-form-field>
+<div class="layout">
+  <form [formGroup]="form" (ngSubmit)="start()" class="question-form settings">
+    <fieldset [disabled]="active() || request.busy()" class="generation-fields">
+      <legend>Question settings</legend>
+      <div class="fields">
+        <mat-form-field appearance="outline">
+          <mat-label>Course</mat-label>
+          <select
+            matNativeControl
+            formControlName="courseId"
+            (change)="changeCourse()"
+            required
+          >
+            <option value="">Choose a course</option>
+            @for (course of courses.value(); track course.id) {
+            <option [value]="course.id">{{ course.title }}</option>
+            }
+          </select>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Published lesson</mat-label>
-        <select
-          matNativeControl
-          formControlName="lessonId"
-          (change)="changeLesson()"
-          required
-        >
-          <option value="">Choose a lesson</option>
-          @for (lesson of lessons.hasValue() ? lessons.value() : []; track
-          lesson.id) {
-          <option [value]="lesson.id">{{ lesson.title }}</option>
-          }
-        </select>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Published lesson</mat-label>
+          <select
+            matNativeControl
+            formControlName="lessonId"
+            (change)="changeLesson()"
+            required
+          >
+            <option value="">Choose a lesson</option>
+            @for (lesson of lessons.hasValue() ? lessons.value() : []; track
+            lesson.id) {
+            <option [value]="lesson.id">{{ lesson.title }}</option>
+            }
+          </select>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Topic</mat-label>
-        <select matNativeControl formControlName="topicId" required>
-          <option value="">Choose a topic</option>
-          @for (topic of topics(); track topic.id) {
-          <option [value]="topic.id">{{ topic.name }}</option>
-          }
-        </select>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Topic</mat-label>
+          <select matNativeControl formControlName="topicId" required>
+            <option value="">Choose a topic</option>
+            @for (topic of topics(); track topic.id) {
+            <option [value]="topic.id">{{ topic.name }}</option>
+            }
+          </select>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Question type</mat-label>
-        <select matNativeControl formControlName="type">
-          @for (value of types; track value) {
-          <option [value]="value">{{ typeLabel[value] }}</option>
-          }
-        </select>
-      </mat-form-field>
+        <div class="pair">
+          <mat-form-field appearance="outline">
+            <mat-label>Question type</mat-label>
+            <select matNativeControl formControlName="type">
+              @for (value of types; track value) {
+              <option [value]="value">{{ typeLabel[value] }}</option>
+              }
+            </select>
+          </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Number of questions</mat-label>
-        <input
-          matInput
-          type="number"
-          formControlName="count"
-          min="1"
-          max="10"
-          required
-        />
-        @if (form.controls.count.invalid) {
-        <mat-error>Enter a whole number from 1 to 10.</mat-error>
-        }
-      </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Number</mat-label>
+            <input
+              matInput
+              type="number"
+              formControlName="count"
+              min="1"
+              max="10"
+              required
+            />
+            @if (form.controls.count.invalid) {
+            <mat-error>Enter a whole number from 1 to 10.</mat-error>
+            }
+          </mat-form-field>
+        </div>
 
-      <div class="difficulty">
-        <label for="question-difficulty"
-          >Difficulty · {{ difficultyLabel() }}</label
-        >
-        <mat-slider min="1" max="5" step="1" showTickMarks>
-          <input
-            matSliderThumb
-            id="question-difficulty"
-            formControlName="difficulty"
-            [attr.aria-valuetext]="difficultyLabel()"
-          />
-        </mat-slider>
+        <div class="difficulty">
+          <label for="question-difficulty"
+            >Difficulty · {{ difficultyLabel() }}</label
+          >
+          <mat-slider min="1" max="5" step="1" showTickMarks>
+            <input
+              matSliderThumb
+              id="question-difficulty"
+              formControlName="difficulty"
+              [attr.aria-valuetext]="difficultyLabel()"
+            />
+          </mat-slider>
+        </div>
       </div>
+    </fieldset>
+
+    @if (error(lessons); as failure) {
+    <tp-error-banner [error]="failure" (retry)="lessons.reload()" />
+    } @else if (lessons.isLoading()) {
+    <tp-loading variant="skeleton" label="Loading lessons" />
+    } @else if (lessons.hasValue() && !lessons.value().length) {
+    <p role="status">This course has no published lessons.</p>
+    } @if (error(index); as failure) {
+    <tp-error-banner [error]="failure" (retry)="index.reload()" />
+    } @else if (index.isLoading()) {
+    <tp-loading label="Checking lesson index" />
+    } @else if (index.hasValue() && !indexed()) {
+    <div class="inline-actions">
+      <span role="status"
+        >The selected lesson must finish indexing before you can generate
+        questions.</span
+      >
+      <button matButton type="button" (click)="index.reload()">
+        Check index status
+      </button>
     </div>
-  </fieldset>
+    }
 
-  @if (error(lessons); as failure) {
-  <tp-error-banner [error]="failure" (retry)="lessons.reload()" />
-  } @else if (lessons.isLoading()) {
-  <tp-loading variant="skeleton" label="Loading lessons" />
-  } @else if (lessons.hasValue() && !lessons.value().length) {
-  <p role="status">This course has no published lessons.</p>
-  } @if (error(index); as failure) {
-  <tp-error-banner [error]="failure" (retry)="index.reload()" />
-  } @else if (index.isLoading()) {
-  <tp-loading label="Checking lesson index" />
-  } @else if (index.hasValue() && !indexed()) {
-  <div class="inline-actions">
-    <span role="status"
-      >The selected lesson must finish indexing before you can generate
-      questions.</span
-    >
-    <button matButton type="button" (click)="index.reload()">
-      Check index status
-    </button>
-  </div>
-  }
-
-  <div>
     <button
       matButton="filled"
       type="submit"
       [disabled]="form.invalid || !indexed() || active() || request.busy()"
     >
-      Start
+      <mat-icon fontIcon="auto_awesome" />{{ active() || request.busy() ?
+      'Generating…' : 'Start' }}
     </button>
-  </div>
-</form>
-} @if (request.error(); as failure) {
-<tp-error-banner [error]="failure" (retry)="start()" />
-} @else if (request.busy()) {
-<tp-loading label="Starting generation" />
-} @if (job(); as current) { @if (statusError(); as failure) {
-<tp-error-banner [error]="failure" (retry)="checkStatus()" />
-} @else if (active() && manualCheckNeeded()) {
-<div class="inline-actions">
-  <p role="status">
-    Generation is still in progress. Check its status again when ready.
-  </p>
-  <button matButton type="button" (click)="checkStatus()">
-    Check job status
-  </button>
-</div>
-} @else { @switch (current.status) { @case ('PENDING') {
-<tp-loading label="Generation queued" /> } @case ('RUNNING') {
-<tp-loading label="Generating questions" /> } @case ('FAILED') {
-<div class="inline-actions">
-  <p role="alert">{{ current.error || 'Question generation failed.' }}</p>
-  <button
-    matButton
-    type="button"
-    [disabled]="form.invalid || !indexed() || request.busy()"
-    (click)="start()"
-  >
-    Try again
-  </button>
-</div>
-} @case ('DONE') {
-<section aria-label="Generated questions" class="question-list">
-  <div role="status">
-    <h2>Generation complete</h2>
-    @if (current.skippedDuplicates) {
-    <p>
-      {{ current.skippedDuplicates }} {{ current.skippedDuplicates === 1 ?
-      'duplicate skipped' : 'duplicates skipped' }}.
-    </p>
+  </form>
+  <div class="results" aria-live="polite">
+    @if (request.error(); as failure) {
+    <tp-error-banner [error]="failure" (retry)="start()" />
+    } @else if (request.busy()) {
+    <tp-loading label="Starting generation" />
+    } @if (job(); as current) {
+    <section class="steps" aria-label="Generation progress">
+      <ol>
+        <li class="done">
+          <span class="marker" aria-hidden="true"
+            ><mat-icon fontIcon="check"
+          /></span>
+          <span class="step-name">Checking lesson index</span>
+          <span class="step-note">Indexed</span>
+        </li>
+        <li
+          [class.done]="current.status !== 'PENDING'"
+          [class.active]="current.status === 'PENDING'"
+        >
+          <span class="marker" aria-hidden="true">
+            @if (current.status === 'PENDING') { 2 } @else {
+            <mat-icon fontIcon="check" />
+            }
+          </span>
+          <span class="step-name">Generation queued</span>
+          <span class="step-note"
+            >{{ current.createdAt | date: 'shortTime' }}</span
+          >
+        </li>
+        <li
+          [class.done]="current.status === 'DONE'"
+          [class.active]="current.status === 'RUNNING'"
+          [class.failed]="current.status === 'FAILED'"
+        >
+          <span class="marker" aria-hidden="true">
+            @if (current.status === 'DONE') {
+            <mat-icon fontIcon="check" />
+            } @else if (current.status === 'FAILED') {
+            <mat-icon fontIcon="priority_high" />
+            } @else { 3 }
+          </span>
+          <span class="step-name"
+            >{{ current.status === 'FAILED' ? 'Generation failed' : 'Generating
+            questions' }}</span
+          >
+          <span class="step-note"
+            >{{ current.createdCount }} of {{ current.count }} written</span
+          >
+          @if (current.status === 'RUNNING' || current.status === 'DONE') {
+          <div
+            class="bar"
+            role="progressbar"
+            aria-label="Questions written"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="current.count"
+            [attr.aria-valuenow]="current.createdCount"
+          >
+            <span
+              [style.inline-size.%]="(current.createdCount / current.count) * 100"
+            ></span>
+          </div>
+          }
+        </li>
+      </ol>
+      @if (statusError(); as failure) {
+      <tp-error-banner [error]="failure" (retry)="checkStatus()" />
+      } @else if (active() && manualCheckNeeded()) {
+      <div class="inline-actions">
+        <p role="status">
+          Generation is still in progress. Check its status again when ready.
+        </p>
+        <button matButton type="button" (click)="checkStatus()">
+          Check job status
+        </button>
+      </div>
+      } @else if (current.status === 'FAILED') {
+      <div class="inline-actions">
+        <p role="alert">{{ current.error || 'Question generation failed.' }}</p>
+        <button
+          matButton
+          type="button"
+          [disabled]="form.invalid || !indexed() || request.busy()"
+          (click)="start()"
+        >
+          Try again
+        </button>
+      </div>
+      }
+    </section>
+    @if (current.status === 'DONE' && !statusError()) {
+    <section aria-label="Generated questions" class="question-list">
+      <div class="results-head">
+        <div role="status">
+          <h2>Ready to review</h2>
+          <p>
+            Generation complete. @if (current.skippedDuplicates) { {{
+            current.skippedDuplicates }} {{ current.skippedDuplicates === 1 ?
+            'duplicate skipped' : 'duplicates skipped' }}. }
+          </p>
+        </div>
+        <a matButton routerLink="/questions">Open in question bank</a>
+      </div>
+      @if (error(results); as failure) {
+      <tp-error-banner [error]="failure" (retry)="results.reload()" />
+      } @else if (results.isLoading()) {
+      <tp-loading variant="skeleton" label="Loading generated questions" />
+      } @else { @for (question of questions(); track question.id) {
+      <tp-question-card
+        [question]="question"
+        [editable]="true"
+        (changed)="changed($event)"
+      />
+      } @empty {
+      <tp-empty-state
+        title="No new questions"
+        message="Try generating questions for a different topic or difficulty."
+      />
+      } }
+    </section>
+    } } @else if (!request.busy() && !request.error()) {
+    <tp-empty-state
+      title="Nothing generated yet"
+      message="Choose a published, indexed lesson and start. New questions appear here for review."
+    />
     }
   </div>
-  @if (error(results); as failure) {
-  <tp-error-banner [error]="failure" (retry)="results.reload()" />
-  } @else if (results.isLoading()) {
-  <tp-loading variant="skeleton" label="Loading generated questions" />
-  } @else { @for (question of questions(); track question.id) {
-  <tp-question-card
-    [question]="question"
-    [editable]="true"
-    (changed)="changed($event)"
-  />
-  } @empty {
-  <tp-empty-state
-    title="No new questions"
-    message="Try generating questions for a different topic or difficulty."
-  />
-  } }
-</section>
-} } } }
+</div>
+}

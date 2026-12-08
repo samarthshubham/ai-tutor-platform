@@ -167,4 +167,18 @@ describe('LessonEditor', () => {
     expect(element.textContent).toContain('Only draft lessons can be edited.');
     expect(element.querySelector('form')).toBeNull();
   });
+
+  it('shows the saved state and word count in the editor', async () => {
+    const { fixture, component, element } = render({ lessonId: 'l' });
+    await fixture.whenStable();
+    component.form.controls.bodyMarkdown.setValue('Water and light');
+    component.save();
+    await fixture.whenStable();
+    expect(
+      element.querySelector('tp-page-header [role="status"]')?.textContent,
+    ).toContain('Draft saved');
+    expect(element.querySelector('.panel header span')?.textContent).toContain(
+      '3 words',
+    );
+  });
 });

@@ -40,7 +40,7 @@ describe('QuestionDialog', () => {
   it('blocks duplicate options and shows the returned error beside the stem', () => {
     const { fixture, edit, element, submit, fill } = render();
     fill(
-      'fieldset[formArrayName="options"] mat-form-field:nth-child(2) input',
+      'fieldset[formArrayName="options"] .option-row:nth-of-type(2) mat-form-field input',
       ' Root ',
     );
     submit();
@@ -50,7 +50,7 @@ describe('QuestionDialog', () => {
       element.querySelector('#question-options-error')?.textContent,
     ).toContain('Enter four distinct');
     fill(
-      'fieldset[formArrayName="options"] mat-form-field:nth-child(2) input',
+      'fieldset[formArrayName="options"] .option-row:nth-of-type(2) mat-form-field input',
       'Stem',
     );
     submit();
@@ -87,5 +87,44 @@ describe('QuestionDialog', () => {
         rubric: [{ criterion: 'Names a root', maxPoints: 10 }],
       }),
     );
+  });
+
+  it('shows the total marks and updates it as criteria change', () => {
+    const { fixture, element, fill } = render({
+      ...question,
+      type: 'WRITING',
+      referenceAnswer: 'The root absorbs water.',
+      options: null,
+      correctOption: null,
+      rubric: [
+        { criterion: 'Names a root', maxPoints: 3 },
+        { criterion: 'Explains uptake', maxPoints: 2 },
+      ],
+    });
+    expect(element.querySelector('.footer-note')?.textContent).toContain(
+      'Total 5 marks',
+    );
+    fill('.rubric-row input[type="number"]', '4');
+    fixture.detectChanges();
+    expect(element.querySelector('.footer-note')?.textContent).toContain(
+      'Total 6 marks',
+    );
+    expect(element.querySelector('tp-status-chip')?.textContent).toContain(
+      'AI generated',
+    );
+  });
+
+  it('marks the correct answer with a radio button on its option', () => {
+    const { fixture, element } = render();
+    const radios = element.querySelectorAll<HTMLInputElement>(
+      'fieldset.options input[type="radio"]',
+    );
+    expect(radios).toHaveLength(4);
+    expect(radios[0].checked).toBe(true);
+    radios[2].click();
+    fixture.detectChanges();
+    expect(
+      element.querySelector('.option-row.correct input[type="radio"]'),
+    ).toBe(radios[2]);
   });
 });

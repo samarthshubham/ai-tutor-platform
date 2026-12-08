@@ -17,6 +17,7 @@ import {
 } from '@tutor-web/ui';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { LessonActions } from '../lessons/lesson-actions';
+import { wordCount } from '../lessons/word-count';
 import { Pagination } from '../shared/pagination';
 import { resourceError } from '../shared/resource-error';
 
@@ -74,11 +75,7 @@ export class AdminReview {
       ?.name;
   }
 
-  protected wordCount(markdown: string): number {
-    return (
-      markdown.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)?.length ?? 0
-    );
-  }
+  protected readonly wordCount = wordCount;
 
   refresh(): void {
     if (this.page() > 0) this.page.set(0);

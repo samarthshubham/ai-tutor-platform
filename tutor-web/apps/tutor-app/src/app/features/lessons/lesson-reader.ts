@@ -9,7 +9,9 @@ import { map } from 'rxjs';
 import { resourceError } from '../shared/resource-error';
 import { LessonActions } from './lesson-actions';
 import { LessonIndexChip } from './lesson-index-chip';
+import { lessonStatusChip } from './lesson-status';
 import { Markdown } from './markdown';
+import { readingMinutes } from './word-count';
 
 @Component({
   selector: 'tp-lesson-reader',
@@ -25,7 +27,7 @@ import { Markdown } from './markdown';
     Markdown,
   ],
   templateUrl: './lesson-reader.html',
-  styleUrl: './lessons.scss',
+  styleUrls: ['./lessons.scss', './lesson-page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LessonReader {
@@ -42,4 +44,6 @@ export class LessonReader {
   });
   readonly role = inject(AuthService).role;
   readonly error = resourceError;
+  readonly statusChip = lessonStatusChip;
+  readonly minutes = readingMinutes;
 }
