@@ -10,7 +10,7 @@
 set -euo pipefail
 
 ROADMAP=docs/roadmap/ai-tutor.md
-CODE_PATHS='^tutor-api/|^tutor-web/|^infra/|^scripts/|^dev\.sh$'
+CODE_PATHS='^tutor-api/|^tutor-web/|^tutor-react/|^infra/|^scripts/|^dev\.sh$'
 
 output() {
   echo "$1=$2" >>"${GITHUB_OUTPUT:-/dev/stdout}"
@@ -64,6 +64,11 @@ fi
 if grep -E '^tutor-web/(apps|libs)/.*\.ts$' <<<"$files" | grep -qvE '\.(spec|steps|cy)\.ts$|/(e2e|features|support|step-definitions)/' &&
   ! grep -qE '^tutor-web/.*\.(spec|steps|cy)\.ts$|^tutor-web/.*\.feature$' <<<"$files"; then
   fail "tutor-web source changed without any spec or feature change."
+fi
+
+if grep -E '^tutor-react/src/.*\.tsx?$' <<<"$files" | grep -qvE '\.test\.tsx?$|^tutor-react/src/test/' &&
+  ! grep -qE '^tutor-react/src/.*\.test\.tsx?$' <<<"$files"; then
+  fail "tutor-react source changed without any test change."
 fi
 
 if [[ "$failed" == true ]]; then

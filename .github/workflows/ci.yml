@@ -15,6 +15,7 @@ jobs:
     outputs:
       backend: ${{ steps.areas.outputs.backend }}
       frontend: ${{ steps.areas.outputs.frontend }}
+      react: ${{ steps.areas.outputs.react }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -122,15 +123,59 @@ jobs:
           path: tutor-web/coverage-merged/lcov.info
           if-no-files-found: ignore
 
+  react:
+    needs: changes
+    if: needs.changes.outputs.react == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tutor-react
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tutor-react/package-lock.json
+
+      - run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test with coverage
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Prefix coverage paths
+        if: always()
+        run: |
+          if [ -f coverage/lcov.info ]; then
+            sed -i 's|^SF:|SF:tutor-react/|' coverage/lcov.info
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: react-coverage
+          path: tutor-react/coverage/lcov.info
+          if-no-files-found: ignore
+
   coverage-gate:
     if: github.event_name == 'pull_request' && !cancelled()
-    needs: [changes, scripts, backend, frontend]
+    needs: [changes, scripts, backend, frontend, react]
     runs-on: ubuntu-latest
     steps:
       - name: Upstream jobs must not have failed
         if: contains(needs.*.result, 'failure')
         run: |
-          echo "::error::changes=${{ needs.changes.result }} scripts=${{ needs.scripts.result }} backend=${{ needs.backend.result }} frontend=${{ needs.frontend.result }}"
+          echo "::error::changes=${{ needs.changes.result }} scripts=${{ needs.scripts.result }} backend=${{ needs.backend.result }} frontend=${{ needs.frontend.result }} react=${{ needs.react.result }}"
           exit 1
 
       - uses: actions/checkout@v4
@@ -171,8 +216,25 @@ jobs:
           { echo "## Frontend changed-line coverage"; cat frontend.md; } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
+      - uses: actions/download-artifact@v4
+        if: needs.react.result == 'success'
+        with:
+          name: react-coverage
+          path: reports/react
+
+      - name: React changed lines must be at least 80% covered
+        if: needs.react.result == 'success' && hashFiles('reports/react/lcov.info') != ''
+        run: |
+          status=0
+          diff-cover reports/react/lcov.info \
+            --compare-branch="origin/${{ github.base_ref }}" --fail-under=80 \
+            --format markdown:react.md || status=1
+          { echo "## React changed-line coverage"; cat react.md; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
       - name: Note skipped areas
-        if: needs.backend.result != 'success' || needs.frontend.result != 'success'
+        if: needs.backend.result != 'success' || needs.frontend.result != 'success' || needs.react.result != 'success'
         run: |
           [ "${{ needs.backend.result }}" = success ] || echo "Backend: skipped, no backend changes." >> "$GITHUB_STEP_SUMMARY"
           [ "${{ needs.frontend.result }}" = success ] || echo "Frontend: skipped, no frontend changes." >> "$GITHUB_STEP_SUMMARY"
+          [ "${{ needs.react.result }}" = success ] || echo "React: skipped, no React changes." >> "$GITHUB_STEP_SUMMARY"
