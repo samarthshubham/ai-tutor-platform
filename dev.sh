@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs the whole local stack: the compose services, tutor-api and tutor-app.
+# Runs the whole local stack: the compose services, tutor-api and one frontend (tutor-app or tutor-react).
 # Usage: ./dev.sh [start|stop|status|logs <service>|seed]   (no argument means start)
-# Env:   AI_PROFILE=ollama|cloud|fake-ai  skips the Ollama check
+# Env:   FRONTEND=angular|react           skips the frontend menu (without a terminal: angular)
+#        AI_PROFILE=ollama|cloud|fake-ai  skips the Ollama check
 #        OLLAMA_URL                       Ollama to check and use (default http://localhost:11434)
 # Never run `./dev.sh start` under `timeout`: its signal trap tears the stack down.
 set -euo pipefail
@@ -11,8 +12,11 @@ LOG_DIR="$ROOT/logs"
 PID_FILE="$ROOT/.dev.pids"
 COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml")
 COMPOSE_SERVICES=(postgres keycloak mailpit prometheus grafana)
-APP_SERVICES=(tutor-api tutor-app)
+FRONTEND_SERVICES=(tutor-app tutor-react)
+APP_SERVICES=(tutor-api "${FRONTEND_SERVICES[@]}")
 AI_PROFILES=(ollama cloud fake-ai)
+FRONTENDS=(angular react)
+MENU_ATTEMPTS=3
 API_URL=http://localhost:9190
 WEB_URL=http://localhost:4310
 OLLAMA_URL="${OLLAMA_URL:-http://localhost:11434}"
@@ -67,8 +71,33 @@ api_healthy() {
   curl -fsS --max-time 2 "$API_URL/actuator/health" 2>/dev/null | grep -q '"status":"UP"'
 }
 
+frontend_service() {
+  case $1 in
+    angular) echo tutor-app ;;
+    react) echo tutor-react ;;
+  esac
+}
+
+frontend_dir() {
+  case $1 in
+    tutor-app) echo "$ROOT/tutor-web" ;;
+    tutor-react) echo "$ROOT/tutor-react" ;;
+  esac
+}
+
+frontend_marker() {
+  case $1 in
+    tutor-app) echo '<tp-root' ;;
+    tutor-react) echo 'data-app="tutor-react"' ;;
+  esac
+}
+
+serving() {
+  curl -fsS --max-time 2 "$WEB_URL/" 2>/dev/null | grep -qF "$(frontend_marker "$1")"
+}
+
 web_serving() {
-  curl -fsS --max-time 2 "$WEB_URL/" 2>/dev/null | grep -q '<tp-root'
+  serving "$web_service"
 }
 
 ollama_answers() {
@@ -92,11 +121,18 @@ stop_group() {
 
 teardown() {
   section "Stopping the stack"
-  local app_pid api_pid
-  app_pid=$(recorded tutor-app)
+  local name api_pid
+  local -A frontend_pids=()
+  for name in "${FRONTEND_SERVICES[@]}"; do
+    frontend_pids[$name]=$(recorded "$name")
+  done
   api_pid=$(recorded tutor-api)
   rm -f "$PID_FILE"
-  stop_group tutor-app "$app_pid"
+  for name in "${FRONTEND_SERVICES[@]}"; do
+    if [[ -n "${frontend_pids[$name]}" ]]; then
+      stop_group "$name" "${frontend_pids[$name]}"
+    fi
+  done
   stop_group tutor-api "$api_pid"
   if "${COMPOSE[@]}" down >>"$LOG_DIR/docker.log" 2>&1; then
     ok "containers stopped (data kept)"
@@ -152,6 +188,48 @@ start_in_own_group() {
   echo "$name $!" >>"$PID_FILE"
 }
 
+menu_is_interactive() {
+  [[ -t 0 ]]
+}
+
+frontend_for_choice() {
+  case $1 in
+    '' | 1) echo angular ;;
+    2) echo react ;;
+    *) return 1 ;;
+  esac
+}
+
+choose_frontend() {
+  local choice attempt
+  if [[ -n "${FRONTEND:-}" ]]; then
+    if [[ " ${FRONTENDS[*]} " != *" $FRONTEND "* ]]; then
+      err "FRONTEND must be one of: ${FRONTENDS[*]} (got '$FRONTEND')"
+      exit 1
+    fi
+    chosen_frontend=$FRONTEND
+    return
+  fi
+  if ! menu_is_interactive; then
+    chosen_frontend=angular
+    return
+  fi
+  echo "Select frontend framework:"
+  echo
+  echo "1. Angular"
+  echo "2. React"
+  echo
+  for ((attempt = 1; attempt <= MENU_ATTEMPTS; attempt++)); do
+    read -r -p "Enter your choice [1-2]: " choice || choice=invalid
+    if chosen_frontend=$(frontend_for_choice "$choice"); then
+      return
+    fi
+    err "'$choice' is not a choice; enter 1 for Angular or 2 for React"
+  done
+  err "no valid choice after $MENU_ATTEMPTS attempts; nothing was started"
+  exit 1
+}
+
 choose_ai_profile() {
   if [[ -n "${AI_PROFILE:-}" ]]; then
     [[ " ${AI_PROFILES[*]} " == *" $AI_PROFILE "* ]] ||
@@ -170,9 +248,28 @@ choose_ai_profile() {
   fi
 }
 
+start_frontend() {
+  local dir
+  dir=$(frontend_dir "$web_service")
+  if [[ ! -d "$dir/node_modules" ]]; then
+    note "installing $web_service dependencies (npm ci, logs/npm-ci-$web_service.log)"
+    (cd "$dir" && npm ci --no-audit --no-fund >"$LOG_DIR/npm-ci-$web_service.log" 2>&1) ||
+      die "npm ci failed, see logs/npm-ci-$web_service.log"
+  fi
+  case $web_service in
+    tutor-app)
+      NX_DAEMON=false NX_NO_CLOUD=true NO_COLOR=1 \
+        start_in_own_group tutor-app "$dir" npx nx serve tutor-app
+      ;;
+    tutor-react)
+      NO_COLOR=1 start_in_own_group tutor-react "$dir" npm run dev
+      ;;
+  esac
+}
+
 print_summary() {
   echo
-  echo "${BOLD}The stack is running.${NC} AI profile: ${BOLD}$chosen_profile${NC}"
+  echo "${BOLD}The stack is running.${NC} AI profile: ${BOLD}$chosen_profile${NC}, frontend: ${BOLD}$web_service${NC} ($chosen_frontend)"
   echo "  Web app      $WEB_URL"
   echo "  API          $API_URL   (Swagger UI $API_URL/swagger-ui/index.html)"
   echo "  Keycloak     http://localhost:8180/admin   ${KEYCLOAK_ADMIN_USER:-admin} / ${KEYCLOAK_ADMIN_PASSWORD:-admin}"
@@ -202,12 +299,15 @@ start() {
       exit 1
     fi
   done
+  choose_frontend
+  web_service=$(frontend_service "$chosen_frontend")
   port_in_use 9190 && { err "port 9190 is taken by a process dev.sh did not start; stop it first"; exit 1; }
-  port_in_use 4310 && { err "port 4310 is taken by a process dev.sh did not start; stop it first"; exit 1; }
+  port_in_use 4310 && { err "port 4310 is taken by a process dev.sh did not start; stop it before starting $web_service"; exit 1; }
 
   mkdir -p "$LOG_DIR"
   : >"$PID_FILE"
   : >"$LOG_DIR/docker.log"
+  echo "frontend $web_service" >>"$PID_FILE"
   trap on_signal INT TERM HUP
 
   section "Infrastructure (Postgres, Keycloak, Mailpit, Prometheus, Grafana)"
@@ -225,16 +325,10 @@ start() {
   wait_until tutor-api "$API_WAIT_SECONDS" api_healthy
   ok "tutor-api healthy on $API_URL (logs/tutor-api.log)"
 
-  section "tutor-app on :4310"
-  if [[ ! -d "$ROOT/tutor-web/node_modules" ]]; then
-    note "installing frontend dependencies (npm ci, logs/npm-ci.log)"
-    (cd "$ROOT/tutor-web" && npm ci --no-audit --no-fund >"$LOG_DIR/npm-ci.log" 2>&1) ||
-      die "npm ci failed, see logs/npm-ci.log"
-  fi
-  NX_DAEMON=false NX_NO_CLOUD=true NO_COLOR=1 \
-    start_in_own_group tutor-app "$ROOT/tutor-web" npx nx serve tutor-app
-  wait_until tutor-app "$WEB_WAIT_SECONDS" web_serving
-  ok "tutor-app serving $WEB_URL (logs/tutor-app.log)"
+  section "$web_service on :4310"
+  start_frontend
+  wait_until "$web_service" "$WEB_WAIT_SECONDS" web_serving
+  ok "$web_service serving $WEB_URL (logs/$web_service.log)"
 
   print_summary
   until stop_requested; do
@@ -257,7 +351,7 @@ print_status() {
 }
 
 status() {
-  local service state health pid profile
+  local service state health pid profile frontend
   echo "${BOLD}Containers${NC}"
   for service in "${COMPOSE_SERVICES[@]}"; do
     state=$("${COMPOSE[@]}" ps --format '{{.State}}' "$service" 2>/dev/null || true)
@@ -274,14 +368,19 @@ status() {
   else
     print_status tutor-api stopped
   fi
-  pid=$(recorded tutor-app)
-  if web_serving; then
-    print_status tutor-app "running on $WEB_URL"
-  elif group_alive "$pid"; then
-    print_status tutor-app "starting (PID $pid)"
-  else
-    print_status tutor-app stopped
-  fi
+  frontend=$(recorded frontend)
+  for service in "${FRONTEND_SERVICES[@]}"; do
+    pid=$(recorded "$service")
+    if serving "$service"; then
+      print_status "$service" "running on $WEB_URL"
+    elif group_alive "$pid"; then
+      print_status "$service" "starting (PID $pid)"
+    elif [[ "$service" == "$frontend" ]]; then
+      print_status "$service" "stopped (chosen frontend)"
+    else
+      print_status "$service" stopped
+    fi
+  done
   echo "${BOLD}Model${NC}"
   if ollama_answers; then
     print_status ollama "answers on $OLLAMA_URL"
@@ -306,23 +405,31 @@ logs() {
 
 usage() {
   echo "Usage: ./dev.sh [start|stop|status|logs <service>|seed]"
-  echo "  start            start everything and wait; Ctrl+C stops it (default)"
+  echo "  start            choose Angular or React, start everything and wait; Ctrl+C stops it (default)"
   echo "  stop             stop everything dev.sh started and the containers (data is kept)"
   echo "  status           show each service"
   echo "  seed             prepare the demo school on the running stack"
   echo "  logs <service>   last 200 lines, followed in a terminal; services: ${APP_SERVICES[*]} ${COMPOSE_SERVICES[*]}"
+  echo "Env: FRONTEND=angular|react skips the menu (without a terminal, Angular starts);"
+  echo "     AI_PROFILE=ollama|cloud|fake-ai picks the model profile."
   echo "Evaluation from tutor-api/: ./mvnw verify -Peval -Dspring.profiles.active=test,ollama"
 }
 
-case "${1:-start}" in
-  start) start ;;
-  stop) stop ;;
-  status) status ;;
-  seed) cd "$ROOT/tutor-web" && exec npm exec --no -- nx run seed-demo-data:seed ;;
-  logs) logs "${2:-}" ;;
-  -h | --help | help) usage ;;
-  *)
-    usage >&2
-    exit 1
-    ;;
-esac
+main() {
+  case "${1:-start}" in
+    start) start ;;
+    stop) stop ;;
+    status) status ;;
+    seed) cd "$ROOT/tutor-web" && exec npm exec --no -- nx run seed-demo-data:seed ;;
+    logs) logs "${2:-}" ;;
+    -h | --help | help) usage ;;
+    *)
+      usage >&2
+      exit 1
+      ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

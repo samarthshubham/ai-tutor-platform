@@ -35,6 +35,9 @@ jobs:
       - name: Test the workflow scripts
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
+      - name: Test the dev.sh frontend choice
+        run: bash .github/scripts/test-dev-frontend.sh
+
   backend:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
