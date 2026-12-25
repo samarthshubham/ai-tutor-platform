@@ -16,8 +16,15 @@ export const queryKeys = {
   course: (id: string) => ['courses', id] as const,
   courseStudents: (courseId: string) =>
     ['courses', courseId, 'students'] as const,
+  courseLessons: (courseId: string) =>
+    ['courses', courseId, 'lessons'] as const,
   lessons: (courseId: string, page: number) =>
     ['courses', courseId, 'lessons', { page }] as const,
+  studentSearch: (courseId: string, q: string) =>
+    ['courses', courseId, 'student-search', q] as const,
+  contentSearch: (courseId: string, query: string) =>
+    ['courses', courseId, 'content-search', query] as const,
+  reviewQueueAll: ['lessons', 'review'] as const,
   reviewQueue: (page: number) => ['lessons', 'review', { page }] as const,
   lesson: (id: string) => ['lessons', id] as const,
   indexStatus: (lessonId: string) =>
