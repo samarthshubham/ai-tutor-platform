@@ -1822,6 +1822,8 @@ Labels: `frontend` · Size: S · Blocked by: E10-S2, E10-S3
 
 Goal: a second, standalone React app in `tutor-react/` gives every role the same screens and behaviour as the Angular app, on the same API and Keycloak client, and `./dev.sh` starts either one. Angular stays unchanged and is the default; both serve on port 4310, one at a time, so the realm, proxy and Cypress suite need no change. S1 comes first; S2, S3 and S4 follow in any order; S5 needs S3 and S4; S6 to S8 are the core journey in order; S9 to S12 then come in any order; S13 and S14 close the epic. Each UI story's issue has a "Reference screens (Angular)" comment with the screens to match, and each story adds its section to `docs/study/react/`.
 
+The React app is built the way React is written, not as a translation of the Angular code: feature folders, server state in TanStack Query, form state in react-hook-form with Zod schemas, URL state in search params, local state in components, and no global store because no client state is shared beyond the signed-in user. The React Compiler memoizes components, so hand-written `useMemo`, `useCallback` and `memo` need a Profiler measurement. Every runtime dependency is justified in `docs/09-react-frontend.md` with its alternatives and the Angular equivalent.
+
 #### E11-S1 · React app skeleton, tooling, theme and CI job
 Labels: `react` `ci` · Size: M · Blocked by: none
 - **Priority:** P1
@@ -1932,9 +1934,10 @@ Labels: `react` · Size: M · Blocked by: E11-S1
   - `useConfirm()` returns `(options) => Promise<boolean>`; destructive confirm uses the error colour, Cancel on the left.
   - `Markdown` parses with `marked` with the raw HTML renderer disabled (as in Angular) and sanitises with DOMPurify; it is the only place that sets inner HTML.
   - `useUnsavedChangesBlocker(dirty, message)` asks through `useConfirm` on in-app navigation and sets `beforeunload` while dirty.
+  - The build runs the React Compiler (`babel-plugin-react-compiler`); components have no hand-written `useMemo`, `useCallback` or `memo`.
 - **Data:** n/a
-- **Notes:** a lint rule forbids `dangerouslySetInnerHTML` outside `src/ui/Markdown.tsx`.
-- **Learn:** composition with `children`, controlled vs uncontrolled components, custom hooks, promise-based dialogs, why React escapes by default and what `dangerouslySetInnerHTML` risks.
+- **Notes:** a lint rule forbids `dangerouslySetInnerHTML` outside `src/ui/Markdown.tsx`; `eslint-plugin-react-refresh` keeps component files fast-refresh safe. Hooks avoid effects for derived values (React's "You might not need an effect").
+- **Learn:** composition with `children`, controlled vs uncontrolled components, custom hooks, promise-based dialogs, why React escapes by default and what `dangerouslySetInnerHTML` risks, what the React Compiler memoizes and how that compares with Angular's OnPush and signals.
 - **AC**
   - [ ] Each component and hook has the behaviour and accessible roles of its Angular counterpart
   - [ ] Script tags, event handler attributes and `javascript:` links in Markdown are removed
@@ -1947,6 +1950,7 @@ Labels: `react` · Size: M · Blocked by: E11-S1
   - [ ] Confirm dialog
   - [ ] Markdown
   - [ ] Hooks
+  - [ ] React Compiler and lint rules
   - [ ] Study notes: composition and custom hooks
 
 #### E11-S5 · Sign-in, role routing, app shell and error boundary
@@ -1963,7 +1967,7 @@ Labels: `react` `auth` `security` · Size: L · Blocked by: E11-S3, E11-S4
   - User menu trigger has `data-testid="user-menu"`, role text `data-testid="user-role"`, items "Notification settings" and "Sign out" with `role="menuitem"`.
   - A route a role may not open redirects to `/forbidden`; signed-out access starts sign-in and returns to the requested URL.
 - **Data:** n/a
-- **Notes:** no Keycloak or API change: React serves on 4310 like Angular. Tokens are never logged or put in URLs.
+- **Notes:** no Keycloak or API change: React serves on 4310 like Angular. Tokens are never logged or put in URLs. OIDC settings come from typed Vite environment variables (`VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`) with development defaults in `.env.development`, like Angular's `AuthEnvironment`. Route errors use the router's `errorElement`; a top-level boundary catches the rest. Signing out clears the query cache.
 - **Learn:** Context and provider order, route guards as layout routes, `Suspense` and `lazy`, code splitting, error boundaries (class components), effects that subscribe and clean up.
 - **AC**
   - [ ] All five demo users sign in, land on their first menu item and see only their items with icons
@@ -1972,6 +1976,7 @@ Labels: `react` `auth` `security` · Size: L · Blocked by: E11-S3, E11-S4
   - [ ] The session check shows its error with a working retry when `/api/users/me` fails
   - [ ] At 390 px the side menu opens and closes from the menu button; keyboard only works in both menus
   - [ ] A render error in a page shows the error boundary, not a blank screen
+  - [ ] Signing out clears cached data, so the next user never sees the previous user's data
   - [ ] `sign-in.feature` and `smoke.feature` pass against the React app
 - **Tests:** frontend unit: `AuthProvider.test.tsx`, `RequireRole.test.tsx`, `HomeRedirect.test.tsx`, `navigation.test.ts`, `AppShell.test.tsx`, `ErrorBoundary.test.tsx`; e2e: `sign-in.feature`, `smoke.feature` with `FRONTEND=react`
 - **Demo:** `FRONTEND=react ./dev.sh`; `./dev.sh seed`; sign in as `student1`, then `admin1`; open `/admin/users` as `student1`.
@@ -1992,8 +1997,8 @@ Labels: `react` · Size: L · Blocked by: E11-S5
 - **Out of scope:** question generation from a lesson (E11-S7); API changes.
 - **Contract:** same routes, roles, labels and actions as Angular; request-changes shows the character count against 2000; lesson text renders only through `Markdown`.
 - **Data:** n/a
-- **Notes:** forms use react-hook-form; mutations invalidate the affected queries.
-- **Learn:** `useParams` and search params, react-hook-form vs reactive forms, invalidate-after-mutation vs optimistic updates, debounced search.
+- **Notes:** forms use react-hook-form with Zod schemas through `@hookform/resolvers`; mutations invalidate the affected queries by key prefix; tab and search state that should survive a reload lives in search params.
+- **Learn:** `useParams` and search params, react-hook-form vs reactive forms, schema validation with Zod vs Angular validators, invalidate-after-mutation vs optimistic updates, debounced search.
 - **AC**
   - [ ] Each page and dialog matches its reference screen with the demo data
   - [ ] Create, edit, submit, request changes and publish work, with the same statuses as Angular
@@ -2019,8 +2024,8 @@ Labels: `react` `ai` · Size: L · Blocked by: E11-S6
 - **Out of scope:** API changes.
 - **Contract:** same routes, roles, labels and shortcuts as Angular; job status is polled at the same interval and polling stops when the job ends or the page closes.
 - **Data:** n/a
-- **Notes:** reference answers and rubrics are staff-only, as in Angular.
-- **Learn:** keyboard events and focus management, `useFieldArray`, polling with `refetchInterval`, `useMemo` for derived totals and when not to use it.
+- **Notes:** reference answers and rubrics are staff-only, as in Angular. Filters live in search params so a reload or shared link keeps them. The question dialog's cross-field rules (options and correct option for MCQ, rubric for written types) are one Zod schema.
+- **Learn:** keyboard events and focus management, `useFieldArray`, Zod refinements for cross-field rules, polling with `refetchInterval`, URL state, derived totals without extra state.
 - **AC**
   - [ ] Each page and the dialog match their reference screens with the demo data
   - [ ] Approve, edit, reject and the `A` and `R` shortcuts work on the focused card
@@ -2034,7 +2039,7 @@ Labels: `react` `ai` · Size: L · Blocked by: E11-S6
   - [ ] Question bank and cards
   - [ ] Question dialog
   - [ ] Generate page
-  - [ ] Study notes: forms with arrays, polling and memoization
+  - [ ] Study notes: forms with arrays, polling and URL state
 
 #### E11-S8 · Practice, writing board, live grading and results
 Labels: `react` `ai` · Size: L · Blocked by: E11-S7
@@ -2073,7 +2078,7 @@ Labels: `react` · Size: L · Blocked by: E11-S8
 - **Out of scope:** API changes; a chart library (the trend stays hand-drawn SVG).
 - **Contract:** same routes, roles, labels and bands as Angular; "Needs help" chip below Developing.
 - **Data:** n/a
-- **Learn:** SVG in JSX, `memo` for list items, derived state vs duplicated state.
+- **Learn:** SVG in JSX, what the React Compiler memoizes in list items, derived state vs duplicated state.
 - **AC**
   - [ ] Each page and the dialog match their reference screens with the demo data
   - [ ] `tutor1` assigns practice and the student sees it
@@ -2169,10 +2174,10 @@ Labels: `react` `testing` `ci` · Size: M · Blocked by: E11-S2, E11-S6, E11-S7,
 - **Contract:** initial JavaScript at most 500 kB (Angular's warning budget), checked in the build; the e2e React leg runs the same suites as the Angular leg.
 - **Data:** n/a
 - **Notes:** never weaken or skip a step to pass; a step that depends on Angular-only markup is a React bug.
-- **Learn:** `memo`, `useMemo` and `useCallback` trade-offs, profiling renders, bundle splitting.
+- **Learn:** the React Compiler vs hand-written `memo`, `useMemo` and `useCallback`, profiling renders, bundle splitting.
 - **AC**
   - [ ] The full Cypress suite passes against both apps in CI
-  - [ ] The initial bundle is within budget and each route loads its own chunk
+  - [ ] The initial bundle is within budget, checked in CI, and each route loads its own chunk
   - [ ] Any memoization added is backed by a Profiler measurement noted in the PR
 - **Tests:** e2e: all features with `FRONTEND=react` in CI; frontend unit: bundle budget check in the build
 - **Demo:** `FRONTEND=react AI_PROFILE=fake-ai ./dev.sh`; `cd tutor-web && npx nx e2e tutor-app-e2e`.
