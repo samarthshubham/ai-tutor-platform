@@ -164,7 +164,16 @@ export function AppShell() {
             <Box
               component="nav"
               aria-label="Breadcrumb"
-              sx={{ display: 'flex', gap: 2, flex: 1, minWidth: 0 }}
+              sx={{
+                display: 'flex',
+                gap: 2,
+                flex: 1,
+                minWidth: 0,
+                color: 'text.secondary',
+                '& a': { color: 'inherit', textDecoration: 'none' },
+                '& a:hover': { textDecoration: 'underline' },
+                '& strong': { color: 'text.primary' },
+              }}
             >
               {pageLabel !== 'Home' && (
                 <>
