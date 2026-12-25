@@ -1,4 +1,6 @@
 import { screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { server } from '../test/server';
 import { demoUser, renderRoutes } from '../test/session';
 import { routes } from './routes';
 
@@ -41,12 +43,13 @@ describe('routes', () => {
   });
 
   it('sends unknown paths to the home redirect', async () => {
+    server.use(http.get('*/api/me/students', () => HttpResponse.json([])));
     const { router } = renderRoutes(routes, {
       user: demoUser('PARENT'),
       initialEntries: ['/nowhere'],
     });
 
-    await screen.findByRole('heading', { name: 'Students' });
+    await screen.findByRole('heading', { name: 'My children' });
     expect(router.state.location.pathname).toBe('/students');
   });
 });
