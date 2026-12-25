@@ -1927,7 +1927,7 @@ Labels: `react` · Size: M · Blocked by: E11-S1
 - **Priority:** P1
 - **Goal:** every React screen uses the same page header, loading, empty, error, chip, dialog and Markdown parts as the Angular app.
 - **Context:** `tutor-web/libs/ui` (page header, loading, empty state, error banner, status chip, confirm dialog); `features/lessons/markdown.ts`; `features/shared/pagination.ts`; the leave guards in `lesson-editor.ts` and `writing-board-page.ts`.
-- **Scope:** `PageHeader`, `Loading` (spinner and skeleton), `EmptyState` (optional icon and action), `ErrorBanner` (API message and retry), `StatusChip` (neutral, info, success, warning, error), `ConfirmDialog` with `useConfirm`, `Markdown`, and the hooks `usePagination`, `useUnsavedChangesBlocker`, `usePolling`, `useDebouncedValue`.
+- **Scope:** `PageHeader`, `Loading` (spinner and skeleton), `EmptyState` (optional icon and action), `ErrorBanner` (API message and retry), `StatusChip` (neutral, info, success, warning, error), `ConfirmDialog` with `useConfirm`, `Markdown`, and the hooks `usePagination`, `useUnsavedChangesBlocker`, `useDebouncedValue`. Polling is TanStack Query's `refetchInterval` (E11-S7), not a custom hook.
 - **Out of scope:** feature dialogs (their screen stories); the shell (E11-S5).
 - **Contract:**
   - `ErrorBanner` has `role="alert"`; `Loading` has `role="status"`; same texts as `libs/ui`.
