@@ -37,7 +37,10 @@ export function ChatPage() {
   const [courseId, setCourseId] = useState('');
   const [streaming, setStreaming] = useState(false);
   const reloadConversations = () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.conversations,
+      exact: true,
+    });
 
   const create = useMutation({
     mutationFn: chatApi.create,

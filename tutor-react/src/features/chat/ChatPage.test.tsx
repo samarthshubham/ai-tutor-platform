@@ -105,6 +105,51 @@ describe('ChatPage', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toHaveFocus();
   });
 
+  it('shows a finished exchange once even when the history changes on the server', async () => {
+    let historyReads = 0;
+    serve();
+    server.use(
+      http.get('*/api/chat/conversations/:id/messages', () => {
+        historyReads += 1;
+        return HttpResponse.json(
+          historyReads === 1
+            ? []
+            : [
+                {
+                  role: 'USER',
+                  text: 'Why?',
+                  createdAt: '2026-12-20T10:00:00Z',
+                },
+                {
+                  role: 'ASSISTANT',
+                  text: 'Chlorophyll reflects green light.',
+                  createdAt: '2026-12-20T10:00:01Z',
+                },
+              ],
+        );
+      }),
+    );
+    renderChat();
+
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: 'Message' }),
+      'Why?{Enter}',
+    );
+    const messages = screen.getByRole('region', { name: 'Messages' });
+    await within(messages).findByRole('list', { name: 'Sources' });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('link', { name: /Why are leaves green/ }),
+      ).toBeInTheDocument(),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(
+      within(messages).getAllByText('Chlorophyll reflects green light.'),
+    ).toHaveLength(1);
+    expect(historyReads).toBe(1);
+  });
+
   it('shows history and keeps Shift+Enter as a new line', async () => {
     const api = serve({
       history: [
