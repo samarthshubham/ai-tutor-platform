@@ -22,7 +22,7 @@
 <div class="queue">
   @for (lesson of queue.value().content; track lesson.id) { @let course =
   courseDetails.value()?.[lesson.courseId];
-  <mat-card appearance="outlined">
+  <mat-card appearance="outlined" data-testid="review-card">
     <div class="lesson-details">
       @if (course) {
       <span class="course-icon" aria-hidden="true"

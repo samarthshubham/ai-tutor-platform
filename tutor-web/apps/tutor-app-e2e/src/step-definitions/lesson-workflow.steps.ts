@@ -6,6 +6,7 @@ import {
   When,
 } from '@badeball/cypress-cucumber-preprocessor';
 import { apiRequestAs, createRunPrefix } from '@tutor-web/e2e-support';
+import { chooseOption, fieldLabelled } from './fields';
 
 let courseTitle: string;
 let lessonTitle: string;
@@ -39,15 +40,17 @@ function visit(path: string): void {
 }
 
 function label(name: string, value: string): void {
-  const control = () =>
-    cy.contains('mat-form-field', name).find('input, textarea');
-  control().focus();
-  control().clear();
-  control().type(value);
+  fieldLabelled(name).focus();
+  fieldLabelled(name).clear();
+  fieldLabelled(name).type(value);
 }
 
 function button(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.contains('button', new RegExp(`^\\s*${name}\\s*$`));
+}
+
+function reviewCard(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.contains('[data-testid="review-card"]', lessonTitle);
 }
 
 Given('{string} has registered with the tutor app', (username: string) => {
@@ -90,8 +93,7 @@ When('I add a topic and enroll {string}', (name: string) => {
 When('I write and reload the lesson draft', () => {
   cy.contains('a', 'New lesson').click();
   label('Lesson title', lessonTitle);
-  cy.contains('mat-form-field', 'Topic').find('mat-select').click();
-  cy.contains('mat-option', topic).click();
+  chooseOption(topic);
   label('Lesson Markdown', `## ${preview}`);
   cy.contains('section[aria-labelledby="preview-title"] h2', preview).should(
     'be.visible',
@@ -105,26 +107,21 @@ When('I write and reload the lesson draft', () => {
       cy.location('pathname').should('eq', `/lessons/${id}/edit`);
       visit(`/lessons/${id}/edit`);
     });
-  cy.get('input[formControlName="title"]').should('have.value', lessonTitle);
-  cy.get('textarea[formControlName="bodyMarkdown"]').should(
-    'have.value',
-    `## ${preview}`,
-  );
+  fieldLabelled('Lesson title').should('have.value', lessonTitle);
+  fieldLabelled('Lesson Markdown').should('have.value', `## ${preview}`);
 });
 
 When('I submit the lesson for review', () => {
   button('Submit for review').click();
-  cy.contains('mat-chip', 'In review').should('be.visible');
+  cy.contains('[aria-label="Staff view"]', 'In review').should('be.visible');
 });
 
 When('I send the lesson back for changes', () => {
   visit('/admin/review');
-  cy.contains('mat-card', lessonTitle).within(() =>
-    button('Request changes').click(),
-  );
+  reviewCard().within(() => button('Request changes').click());
   label('Reviewer comment', comment);
   button('Send back').click();
-  cy.contains('mat-card', lessonTitle).should('not.exist');
+  cy.contains('[data-testid="review-card"]', lessonTitle).should('not.exist');
 });
 
 When('I revise the draft using the review comment', () => {
@@ -137,32 +134,33 @@ When('I revise the draft using the review comment', () => {
 
 When('I publish the reviewed lesson', () => {
   visit('/admin/review');
-  cy.contains('mat-card', lessonTitle).within(() => button('Publish').click());
-  cy.contains('mat-card', lessonTitle).should('not.exist');
+  reviewCard().within(() => button('Publish').click());
+  cy.contains('[data-testid="review-card"]', lessonTitle).should('not.exist');
 });
 
 When('I see the indexed lesson and find it in course search', () => {
   cy.then(() => visit(`/lessons/${lessonId}`));
-  cy.contains('tp-lesson-index-chip mat-chip', 'Indexed', {
+  cy.contains('[aria-label="Staff view"] [role="status"]', 'Indexed', {
     timeout: 30_000,
   }).should('contain.text', 'chunk');
   cy.contains('a', 'Back to course').click();
   label('Search published lessons', revision);
   button('Search').click();
-  cy.contains('tp-course-content-search mat-card-title', lessonTitle).should(
-    'be.visible',
-  );
+  cy.contains(
+    'section[aria-labelledby="course-content-search-title"]',
+    lessonTitle,
+  ).should('be.visible');
 });
 
 Then('I can read the published lesson in my course', () => {
   visit('/courses');
   cy.contains('a', courseTitle).click();
   cy.contains('h1', courseTitle).should('be.visible');
-  cy.get('tp-course-content-search').should('not.exist');
+  cy.get('#course-content-search-title').should('not.exist');
   cy.contains('a', lessonTitle).click();
   cy.contains('article h2', revision).should('be.visible');
   cy.contains('button', 'Archive lesson').should('not.exist');
-  cy.get('tp-lesson-index-chip').should('not.exist');
+  cy.get('[aria-label="Staff view"]').should('not.exist');
   cy.then(() => expect(consoleErrors, 'browser console errors').to.be.empty);
 });
 
