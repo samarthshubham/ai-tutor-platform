@@ -125,10 +125,11 @@ npm run dev                                            # :4310, proxies /api and
 npm run lint && npm run format:check && npm test && npm run build
 
 # Whole stack
-./dev.sh            # start; Ctrl+C stops. Never run it under `timeout`.
+./dev.sh            # asks Angular (1) or React (2), then starts; Ctrl+C stops. Never run it under `timeout`.
+FRONTEND=react ./dev.sh   # skip the menu (angular|react); without a terminal Angular starts
 ./dev.sh stop       # stops what dev.sh started and the containers (keeps data); works from another terminal
 ./dev.sh status     # each container, tutor-api (with its AI profile), tutor-app, Ollama
-./dev.sh logs <service>   # tutor-api, tutor-app or a compose service; logs/ holds the files
+./dev.sh logs <service>   # tutor-api, tutor-app, tutor-react or a compose service; logs/ holds the files
 AI_PROFILE=fake-ai ./dev.sh   # force a profile (ollama|cloud|fake-ai); default: ollama if OLLAMA_URL answers, else fake-ai
 ./dev.sh seed       # prepare the demo school on the running stack
 

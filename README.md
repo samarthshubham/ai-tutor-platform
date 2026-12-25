@@ -26,6 +26,8 @@ Install Docker with the Compose plugin, Java 21, Node 22 with npm, Git, Bash, `c
 ./dev.sh
 ```
 
+`dev.sh` asks which frontend to start: 1 for the Angular app (the default, also used when there is no terminal) or 2 for the React app in `tutor-react/`. Both serve on port 4310. `FRONTEND=react ./dev.sh` skips the question.
+
 Wait for “The stack is running.” Keep that terminal open and run this from a second terminal in the clone.
 
 ```sh
