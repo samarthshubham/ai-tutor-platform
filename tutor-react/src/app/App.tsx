@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
+import { radius } from '../ui/theme';
 
 export function App() {
   return (
@@ -17,7 +18,7 @@ export function App() {
             placeItems: 'center',
             width: 56,
             height: 56,
-            borderRadius: 3,
+            borderRadius: `${radius.card}px`,
             bgcolor: 'primary.main',
             color: 'primary.contrastText',
             mb: 4,

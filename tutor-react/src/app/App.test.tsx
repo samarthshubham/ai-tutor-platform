@@ -11,4 +11,10 @@ describe('App', () => {
       screen.getByRole('heading', { level: 1, name: 'AI Tutor' }),
     ).toBeInTheDocument();
   });
+
+  it('draws the brand mark with the card radius', () => {
+    renderWithTheme(<App />);
+
+    expect(screen.getByText('school')).toHaveStyle({ borderRadius: '16px' });
+  });
 });
