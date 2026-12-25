@@ -1,7 +1,9 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createQueryClient } from './api/query-client';
 import { App } from './app/App';
 import { tutorTheme } from './ui/theme';
 
@@ -12,9 +14,11 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <ThemeProvider theme={tutorTheme}>
-      <CssBaseline enableColorScheme />
-      <App />
-    </ThemeProvider>
+    <QueryClientProvider client={createQueryClient()}>
+      <ThemeProvider theme={tutorTheme}>
+        <CssBaseline enableColorScheme />
+        <App />
+      </ThemeProvider>
+    </QueryClientProvider>
   </StrictMode>,
 );
