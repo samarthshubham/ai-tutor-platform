@@ -34,12 +34,32 @@ const pages: PageRoute[] = [
   },
   { path: 'admin/ai-usage', title: 'AI usage', roles: ['ADMIN'] },
   { path: 'admin/users', title: 'Users', roles: ['ADMIN'] },
-  { path: 'admin/review', title: 'Lesson review', roles: ['ADMIN'] },
-  { path: 'courses', title: 'Courses', roles: ['ADMIN', 'TEACHER', 'STUDENT'] },
+  {
+    path: 'admin/review',
+    title: 'Lesson review',
+    roles: ['ADMIN'],
+    lazy: () =>
+      import('../features/admin-review/AdminReviewPage').then((m) => ({
+        Component: m.AdminReviewPage,
+      })),
+  },
+  {
+    path: 'courses',
+    title: 'Courses',
+    roles: ['ADMIN', 'TEACHER', 'STUDENT'],
+    lazy: () =>
+      import('../features/courses/CourseListPage').then((m) => ({
+        Component: m.CourseListPage,
+      })),
+  },
   {
     path: 'courses/:courseId/lessons/new',
     title: 'New lesson',
     roles: ['TEACHER'],
+    lazy: () =>
+      import('../features/lessons/LessonEditorPage').then((m) => ({
+        Component: m.LessonEditorPage,
+      })),
   },
   {
     path: 'courses/:courseId/progress',
@@ -50,9 +70,29 @@ const pages: PageRoute[] = [
     path: 'courses/:courseId',
     title: 'Course',
     roles: ['ADMIN', 'TEACHER', 'STUDENT'],
+    lazy: () =>
+      import('../features/courses/CourseDetailPage').then((m) => ({
+        Component: m.CourseDetailPage,
+      })),
   },
-  { path: 'lessons/:lessonId/edit', title: 'Edit lesson', roles: ['TEACHER'] },
-  { path: 'lessons/:lessonId', title: 'Lesson', roles: ROLES },
+  {
+    path: 'lessons/:lessonId/edit',
+    title: 'Edit lesson',
+    roles: ['TEACHER'],
+    lazy: () =>
+      import('../features/lessons/LessonEditorPage').then((m) => ({
+        Component: m.LessonEditorPage,
+      })),
+  },
+  {
+    path: 'lessons/:lessonId',
+    title: 'Lesson',
+    roles: ROLES,
+    lazy: () =>
+      import('../features/lessons/LessonReaderPage').then((m) => ({
+        Component: m.LessonReaderPage,
+      })),
+  },
   {
     path: 'questions/generate',
     title: 'Generate questions',
