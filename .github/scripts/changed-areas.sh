@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Writes backend= and frontend=true|false to $GITHUB_OUTPUT (or stdout),
+# Writes backend=, frontend= and react=true|false to $GITHUB_OUTPUT (or stdout),
 # so CI skips test jobs whose code a pull request does not touch.
 # Pushes to main always run everything. Changing ci.yml runs everything.
 #
@@ -17,6 +17,7 @@ exists() {
 if [[ "${GITHUB_EVENT_NAME:-}" != "pull_request" && -z "${DIFF_RANGE:-}" ]]; then
   output backend "$(exists tutor-api/pom.xml)"
   output frontend "$(exists tutor-web/package.json)"
+  output react "$(exists tutor-react/package.json)"
   exit 0
 fi
 
@@ -38,4 +39,10 @@ if [[ -f tutor-web/package.json ]] && touches '^tutor-web/' '\.md$'; then
   output frontend true
 else
   output frontend false
+fi
+
+if [[ -f tutor-react/package.json ]] && touches '^tutor-react/' '\.md$'; then
+  output react true
+else
+  output react false
 fi

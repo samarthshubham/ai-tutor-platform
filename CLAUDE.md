@@ -47,6 +47,7 @@ tutor-api is a modular monolith: `common`, `identity`, `course`, `cms`, `practic
 tutor-api/     Spring Boot backend (Maven wrapper)            from E0-S3
 tutor-web/     Angular 21 Nx workspace: apps/tutor-app, apps/tutor-app-e2e,
                apps/seed-demo-data, libs/auth, libs/api, libs/ui, libs/e2e-support   from E0-S4
+tutor-react/   React 19 + TypeScript frontend (Vite, MUI), same API, serves on :4310 instead of tutor-app   from E11-S1
 infra/         docker-compose.yml, keycloak/, postgres/, prometheus/, grafana/      from E0-S2
 scripts/       bench-llm.sh                                    from E0-S6
 dev.sh         start, stop, status, logs, seed                 from E0-S5
@@ -116,6 +117,12 @@ npx nx run-many -t lint test build
 npx nx e2e tutor-app-e2e                               # needs the stack running on fake-ai
 CYPRESS_tags=@journey npx nx e2e tutor-app-e2e         # cross-role journeys with isolated courses
 npx nx run seed-demo-data:seed                         # prepare the demo school on the running stack
+
+# tutor-react (instead of tutor-app; same port 4310)
+cd tutor-react
+npm ci
+npm run dev                                            # :4310, proxies /api and /actuator to :9190
+npm run lint && npm run format:check && npm test && npm run build
 
 # Whole stack
 ./dev.sh            # start; Ctrl+C stops. Never run it under `timeout`.
