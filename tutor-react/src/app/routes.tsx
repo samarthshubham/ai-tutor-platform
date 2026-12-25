@@ -97,8 +97,20 @@ const pages: PageRoute[] = [
     path: 'questions/generate',
     title: 'Generate questions',
     roles: ['TEACHER'],
+    lazy: () =>
+      import('../features/question-generate/QuestionGeneratePage').then(
+        (m) => ({ Component: m.QuestionGeneratePage }),
+      ),
   },
-  { path: 'questions', title: 'Question bank', roles: ['TEACHER', 'TUTOR'] },
+  {
+    path: 'questions',
+    title: 'Question bank',
+    roles: ['TEACHER', 'TUTOR'],
+    lazy: () =>
+      import('../features/questions/QuestionBankPage').then((m) => ({
+        Component: m.QuestionBankPage,
+      })),
+  },
   { path: 'practice', title: 'Practice', roles: ['STUDENT'] },
   {
     path: 'practice/:sessionId/results',
