@@ -1,11 +1,12 @@
 /// <reference types="vitest/config" />
-import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 const api = { target: 'http://localhost:9190', changeOrigin: true };
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   server: {
     port: 4310,
     strictPort: true,

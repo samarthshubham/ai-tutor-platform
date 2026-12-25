@@ -1934,7 +1934,7 @@ Labels: `react` · Size: M · Blocked by: E11-S1
   - `useConfirm()` returns `(options) => Promise<boolean>`; destructive confirm uses the error colour, Cancel on the left.
   - `Markdown` parses with `marked` with the raw HTML renderer disabled (as in Angular) and sanitises with DOMPurify; it is the only place that sets inner HTML.
   - `useUnsavedChangesBlocker(dirty, message)` asks through `useConfirm` on in-app navigation and sets `beforeunload` while dirty.
-  - The build runs the React Compiler (`babel-plugin-react-compiler`); components have no hand-written `useMemo`, `useCallback` or `memo`.
+  - The build runs the React Compiler (`babel-plugin-react-compiler`); components have no hand-written `useMemo`, `useCallback` or `memo` unless a Profiler measurement backs it.
 - **Data:** n/a
 - **Notes:** a lint rule forbids `dangerouslySetInnerHTML` outside `src/ui/Markdown.tsx`; `eslint-plugin-react-refresh` keeps component files fast-refresh safe. Hooks avoid effects for derived values (React's "You might not need an effect").
 - **Learn:** composition with `children`, controlled vs uncontrolled components, custom hooks, promise-based dialogs, why React escapes by default and what `dangerouslySetInnerHTML` risks, what the React Compiler memoizes and how that compares with Angular's OnPush and signals.
