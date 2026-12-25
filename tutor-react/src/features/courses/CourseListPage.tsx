@@ -18,8 +18,8 @@ import { ErrorBanner } from '../../ui/ErrorBanner';
 import { Loading } from '../../ui/Loading';
 import { PageHeader } from '../../ui/PageHeader';
 import { Pagination } from '../../ui/Pagination';
-import { SymbolIcon } from '../../ui/SymbolIcon';
 import { radius } from '../../ui/theme';
+import { StartPracticeButton } from '../practice/StartPracticeDialog';
 import { ContinuePracticeCard } from './ContinuePracticeCard';
 import { NewCourseForm } from './NewCourseForm';
 import { StudentCourseCard } from './StudentCourseCard';
@@ -54,16 +54,7 @@ export function CourseListPage() {
             New course
           </Button>
         )}
-        {!staff && (
-          <Button
-            variant="contained"
-            component={RouterLink}
-            to="/practice"
-            startIcon={<SymbolIcon name="add" />}
-          >
-            Start practice
-          </Button>
-        )}
+        {!staff && <StartPracticeButton />}
       </PageHeader>
       {creating && (
         <NewCourseForm
