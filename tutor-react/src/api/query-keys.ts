@@ -13,6 +13,7 @@ export const queryKeys = {
   myStudents: ['me', 'students'] as const,
   users: (query: UserQuery) => ['users', query] as const,
   courses: (page: number) => ['courses', { page }] as const,
+  allCourses: ['courses', 'all'] as const,
   course: (id: string) => ['courses', id] as const,
   courseStudents: (courseId: string) =>
     ['courses', courseId, 'students'] as const,
