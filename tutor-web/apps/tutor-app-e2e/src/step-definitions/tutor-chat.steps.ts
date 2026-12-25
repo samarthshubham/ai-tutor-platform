@@ -1,5 +1,6 @@
 import { After, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 import { apiRequestAs } from '@tutor-web/e2e-support';
+import { chooseFrom, fieldLabelled } from './fields';
 
 const query =
   'A green plant builds sugar from carbon dioxide and water using energy from light. This process is called photosynthesis. The sugar contains chemical energy.';
@@ -35,9 +36,8 @@ When('I start a Tutor chat conversation for Science', () => {
   cy.intercept('POST', '**/api/chat/conversations').as('createChat');
   cy.contains('button', 'New conversation').click();
   cy.get('body').then(($body) => {
-    if ($body.find('mat-select').length) {
-      cy.get('mat-select').click();
-      cy.contains('mat-option', 'Grade 8 Science').click();
+    if ($body.find('[role="combobox"]').length) {
+      chooseFrom('Course', 'Grade 8 Science');
       cy.contains('button', /^\s*Start\s*$/).click();
     }
   });
@@ -50,7 +50,7 @@ When('I start a Tutor chat conversation for Science', () => {
 });
 
 When('I ask the tutor to search my lessons', () => {
-  cy.get('textarea')
+  fieldLabelled('Message')
     .should('be.enabled')
     .type(`${prompt}{enter}`, { delay: 0 });
   cy.get('[aria-label="Messages"]').should('contain.text', prompt);
@@ -86,7 +86,7 @@ Then('I can delete the conversation after confirming', () => {
       .contains('button', 'Delete')
       .click(),
   );
-  cy.get('mat-dialog-container').contains('button', 'Delete').click();
+  cy.get('[role="dialog"]').contains('button', 'Delete').click();
   cy.wait('@deleteChat').its('response.statusCode').should('eq', 204);
   cy.location('pathname').should('eq', '/chat');
   cy.then(() => {
@@ -96,7 +96,7 @@ Then('I can delete the conversation after confirming', () => {
 });
 
 When('I request an invalid tutor reply', () => {
-  cy.get('textarea')
+  fieldLabelled('Message')
     .should('be.enabled')
     .type('Simulate an invalid tutor reply{enter}', { delay: 0 });
 });
