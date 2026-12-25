@@ -11,6 +11,7 @@ import {
 } from '../../test/fixtures';
 import { server } from '../../test/server';
 import { demoUser, renderRoutes } from '../../test/session';
+import { AUTOSAVE_DELAY } from './use-draft-autosave';
 import { WritingBoardPage } from './WritingBoardPage';
 
 function eventStream(...events: string[]) {
@@ -106,6 +107,7 @@ describe('WritingBoard', () => {
   afterEach(() => vi.useRealTimers());
 
   it('shows the question rail, saves a draft after typing and keeps the answer key hidden', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const api = serve();
     renderBoard();
 
@@ -121,9 +123,11 @@ describe('WritingBoard', () => {
     await userEvent.type(answerBox(), 'Leaves use light');
     expect(screen.getByText('3 words')).toBeInTheDocument();
     expect(screen.getByText('Waiting to save…')).toBeInTheDocument();
-    expect(
-      await screen.findByText(/^Saved /, {}, { timeout: 3_000 }),
-    ).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(api.drafts).toHaveLength(0);
+    await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY));
+    expect(await screen.findByText(/^Saved /)).toBeInTheDocument();
+    expect(api.drafts).toHaveLength(1);
     expect(api.drafts.at(-1)).toEqual({
       draftText: 'Leaves use light',
       selectedOption: null,
