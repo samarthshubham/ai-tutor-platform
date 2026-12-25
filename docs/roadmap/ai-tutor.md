@@ -108,6 +108,7 @@ Sid has no tutor and no parent on purpose: he is the negative case for ownership
 | M8 | E8 Notifications | In-app and email notifications |
 | M9 | E9 Quality and docs | Evaluation, AI metrics, journeys, docs, study guide |
 | M10 | E10 Modern UI | One visual system across all roles: theme, shell, dialogs and every screen restyled |
+| M11 | E11 React frontend | A standalone React app with the same screens for every role, chosen from `./dev.sh` |
 
 The critical path is M0 to M5. E6, E7 and E8 can then be built in any order. Inside an epic, backend stories come first and the screen story last; the `Blocked by` line of each story is exact.
 
@@ -1817,9 +1818,396 @@ Labels: `frontend` · Size: S · Blocked by: E10-S2, E10-S3
   - [ ] Notifications page
   - [ ] Forbidden, home and session check
 
+### E11 · React frontend
+
+Goal: a second, standalone React app in `tutor-react/` gives every role the same screens and behaviour as the Angular app, on the same API and Keycloak client, and `./dev.sh` starts either one. Angular stays unchanged and is the default; both serve on port 4310, one at a time, so the realm, proxy and Cypress suite need no change. S1 comes first; S2, S3 and S4 follow in any order; S5 needs S3 and S4; S6 to S8 are the core journey in order; S9 to S12 then come in any order; S13 and S14 close the epic. Each UI story's issue has a "Reference screens (Angular)" comment with the screens to match, and each story adds its section to `docs/study/react/`.
+
+#### E11-S1 · React app skeleton, tooling, theme and CI job
+Labels: `react` `ci` · Size: M · Blocked by: none
+- **Priority:** P1
+- **Goal:** `tutor-react/` builds, lints, tests and serves a placeholder page on port 4310 with the app's theme, and CI checks it.
+- **Context:** `docs/08-design-system.md` §1 (seeds, Inter, radius and spacing tokens); `tutor-web/apps/tutor-app/proxy.conf.json`; `.github/workflows/ci.yml` (`frontend` job) and `.github/scripts/changed-areas.sh`.
+- **Scope:** Vite + React 19 + TypeScript (strict) app in `tutor-react/` with its own `package.json` and lock file; folder layout `src/app`, `src/auth`, `src/api`, `src/ui`, `src/hooks`, `src/features/<feature>`, `src/test`; ESLint 9 (typescript-eslint, react-hooks, jsx-a11y) and Prettier; Vitest + React Testing Library + MSW; MUI theme from the design tokens in light and dark; dev server on 4310 with `/api` and `/actuator` proxied to 9190; a `react` CI job.
+- **Out of scope:** sign-in and routes (E11-S5), API clients (E11-S3), dev.sh (E11-S2), any change under `tutor-web/` or `tutor-api/`.
+- **Contract:**
+  - `index.html` root element is `<div id="root" data-app="tutor-react">`; the attribute is the readiness marker for dev.sh and e2e.
+  - Scripts: `dev` (port 4310, `strictPort`), `build`, `preview` (port 4310), `lint` (`--max-warnings=0`), `format:check`, `test` (coverage gate 90% lines and statements, 80% branches, like `tutor-app`).
+  - Theme: primary `#4F46E5`, secondary `#0F766E`, Inter 400 to 700, radius 8 chips / 12 controls / 16 cards / 20 dialogs, 44 px buttons and fields, outlined cards, light and dark from `prefers-color-scheme`.
+  - `changed-areas.sh` writes `react=true|false` (true when `tutor-react/` changes outside `*.md`, or `ci.yml` changes, or on pushes to `main`); `ci.yml` gains a `react` job (Node 22, `npm ci`, format check, lint, test with coverage, build) that `coverage-gate` waits for.
+- **Data:** n/a
+- **Notes:** check the current Vite, React Router, MUI and MSW docs before each API; do not copy older examples. Runtime dependencies are limited to react, react-dom, react-router, @tanstack/react-query, @mui/material with @emotion, oidc-client-ts, react-oidc-context, react-hook-form, marked and dompurify; this story adds only what it uses.
+- **Learn:** Vite vs the Angular CLI builder, JSX and TSX, `StrictMode` double rendering in development, feature-folder structure.
+- **AC**
+  - [ ] `npm run dev` in `tutor-react/` serves a themed placeholder on http://localhost:4310 with the readiness marker
+  - [ ] `npm run lint`, `npm run format:check`, `npm test` and `npm run build` pass, with the coverage gate enforced
+  - [ ] The `react` CI job runs when `tutor-react/` changes and is skipped otherwise; `frontend` and `backend` jobs are unaffected
+  - [ ] Light and dark themes use the design tokens
+- **Tests:** frontend unit: `App.test.tsx` renders the placeholder; `theme.test.ts` checks the palette and shape tokens; `.github/scripts` test for the new `react` output of `changed-areas.sh`
+- **Demo:** `cd tutor-react && npm ci && npm run dev`; open http://localhost:4310.
+- **Refs:** NFR-QUAL-1, NFR-A11Y-1
+- **Tasks**
+  - [ ] Vite app, layout and tooling
+  - [ ] Theme
+  - [ ] CI job and changed areas
+  - [ ] Study notes: project setup
+
+#### E11-S2 · dev.sh frontend selection menu
+Labels: `react` `infra` · Size: S · Blocked by: E11-S1
+- **Priority:** P1
+- **Goal:** `./dev.sh` asks whether to start the Angular or the React frontend and runs the whole stack with the chosen one.
+- **Context:** `dev.sh` (`start`, `teardown`, `status`, `logs`, `web_serving`, `wait_until`, `start_in_own_group`); `.github/scripts/test-e2e-suites.sh` for the shell test pattern.
+- **Scope:** a `choose_frontend` step with the menu; a frontend table (name, folder, install, serve command, readiness marker); recording, stopping, status and logs for the chosen frontend; help text, README and `CLAUDE.md`.
+- **Out of scope:** running both frontends at once; e2e against React (E11-S13); changes to the compose services or tutor-api start.
+- **Contract:**
+  - Menu text, shown when stdin is a terminal and `FRONTEND` is unset:
+    ```
+    Select frontend framework:
+
+    1. Angular
+    2. React
+
+    Enter your choice [1-2]:
+    ```
+  - Empty input means 1. Invalid input prints an error and asks again, up to three times, then exits 1 before anything starts.
+  - `FRONTEND=angular|react` skips the menu; any other value fails like a bad `AI_PROFILE`. With no terminal and no `FRONTEND`, Angular starts, so scripts and CI behave as today.
+  - Angular: `tutor-app` in `tutor-web/`, `npx nx serve tutor-app`, ready on `<tp-root`. React: `tutor-react` in `tutor-react/`, `npm run dev`, ready on `data-app="tutor-react"`. Both on 4310; `npm ci` runs first when `node_modules` is missing (log `logs/npm-ci-<name>.log`).
+  - `.dev.pids` records `frontend <name>`; `teardown`, `status`, `logs <name>` and the summary use it. If port 4310 is taken, the message names the chosen frontend and nothing starts.
+- **Data:** n/a
+- **Notes:** reuse the existing backend, compose, trap and wait logic; only the frontend part branches. `./dev.sh stop` from another terminal must stop whichever frontend is recorded.
+- **Learn:** n/a (shell)
+- **AC**
+  - [ ] Running `./dev.sh` in a terminal shows the menu; 1 or Enter starts Angular, 2 starts React, each with the API and containers
+  - [ ] Invalid choices are rejected with a message and a retry; three invalid choices exit without starting anything
+  - [ ] `FRONTEND=react ./dev.sh` starts React without the menu; without a terminal Angular starts as before
+  - [ ] A taken port 4310 or a frontend that fails to start stops the stack with the log tail
+  - [ ] Ctrl+C and `./dev.sh stop` stop the chosen frontend; `./dev.sh status` and `./dev.sh logs tutor-react` work
+- **Tests:** `.github/scripts/test-dev-frontend.sh` covers the choice parsing (1, 2, empty, invalid, three invalid, `FRONTEND` values, no terminal) and runs in the `scripts` CI job
+- **Demo:** `./dev.sh`, choose 2, sign in as `student1`; `./dev.sh status`; Ctrl+C.
+- **Refs:** NFR-QUAL-1
+- **Tasks**
+  - [ ] Menu and FRONTEND
+  - [ ] Start, stop, status and logs per frontend
+  - [ ] Shell test
+  - [ ] README and CLAUDE.md
+
+#### E11-S3 · API layer: models, fetch client, errors, SSE and query setup
+Labels: `react` · Size: M · Blocked by: E11-S1
+- **Priority:** P1
+- **Goal:** React code calls every tutor-api endpoint through typed functions and hooks, with the same error handling as Angular.
+- **Context:** `tutor-web/libs/api/src/lib/*.ts` (models, `api-error.ts`, `sse-client.ts`, `query-params.ts`); `docs/02-api-design.md`; `docs/openapi.yaml`.
+- **Scope:** models ported from `libs/api`; `src/api/http.ts` (JSON requests, Bearer token from a token provider, `toApiError`, `NETWORK_ERROR`, `Retry-After` on 429, 401 calls the sign-in handler); `src/api/sse.ts` (the same SSE parser over `fetch` with `AbortSignal`); one module per domain with plain functions; `QueryClient` defaults and `queryKeys`.
+- **Out of scope:** the OIDC client itself (E11-S5 plugs it into the token provider); feature hooks used by only one screen (their screen stories).
+- **Contract:**
+  - Models match `libs/api` names and nullable fields exactly.
+  - `ApiError` has `status`, `code`, `message`, optional `fields` and `retryAfterSeconds`; non-JSON or unknown bodies map to `INTERNAL_ERROR` with the same message as Angular.
+  - `streamSse<T>(url, init)` yields `{ event, data }` and stops on abort without an error.
+  - Queries do not retry 4xx errors; mutations never retry.
+- **Data:** n/a
+- **Notes:** components never call `fetch`; only `src/api` does.
+- **Learn:** fetch vs `HttpClient`, async iterators vs Observables, server state vs client state, TanStack Query cache, stale time and invalidation, query keys.
+- **AC**
+  - [ ] Every endpoint the Angular clients call has a typed React function
+  - [ ] API errors, network errors and 429 with `Retry-After` produce the same `ApiError` values as Angular
+  - [ ] A 401 starts sign-in once
+  - [ ] An SSE stream parses multi-line data, comments and named events, and stops cleanly on abort
+- **Tests:** frontend unit: `http.test.ts`, `sse.test.ts` (cases mirrored from `api-error.spec.ts` and `sse-client.spec.ts`), one MSW-backed test per domain module
+- **Demo:** `npm test` in `tutor-react/`.
+- **Refs:** NFR-SEC-3, NFR-QUAL-1
+- **Tasks**
+  - [ ] Models
+  - [ ] HTTP client and errors
+  - [ ] SSE
+  - [ ] Domain modules and query setup
+  - [ ] Study notes: data fetching
+
+#### E11-S4 · Shared UI kit, Markdown, confirm dialog and hooks
+Labels: `react` · Size: M · Blocked by: E11-S1
+- **Priority:** P1
+- **Goal:** every React screen uses the same page header, loading, empty, error, chip, dialog and Markdown parts as the Angular app.
+- **Context:** `tutor-web/libs/ui` (page header, loading, empty state, error banner, status chip, confirm dialog); `features/lessons/markdown.ts`; `features/shared/pagination.ts`; the leave guards in `lesson-editor.ts` and `writing-board-page.ts`.
+- **Scope:** `PageHeader`, `Loading` (spinner and skeleton), `EmptyState` (optional icon and action), `ErrorBanner` (API message and retry), `StatusChip` (neutral, info, success, warning, error), `ConfirmDialog` with `useConfirm`, `Markdown`, and the hooks `usePagination`, `useUnsavedChangesBlocker`, `usePolling`, `useDebouncedValue`.
+- **Out of scope:** feature dialogs (their screen stories); the shell (E11-S5).
+- **Contract:**
+  - `ErrorBanner` has `role="alert"`; `Loading` has `role="status"`; same texts as `libs/ui`.
+  - `useConfirm()` returns `(options) => Promise<boolean>`; destructive confirm uses the error colour, Cancel on the left.
+  - `Markdown` parses with `marked` with the raw HTML renderer disabled (as in Angular) and sanitises with DOMPurify; it is the only place that sets inner HTML.
+  - `useUnsavedChangesBlocker(dirty, message)` asks through `useConfirm` on in-app navigation and sets `beforeunload` while dirty.
+- **Data:** n/a
+- **Notes:** a lint rule forbids `dangerouslySetInnerHTML` outside `src/ui/Markdown.tsx`.
+- **Learn:** composition with `children`, controlled vs uncontrolled components, custom hooks, promise-based dialogs, why React escapes by default and what `dangerouslySetInnerHTML` risks.
+- **AC**
+  - [ ] Each component and hook has the behaviour and accessible roles of its Angular counterpart
+  - [ ] Script tags, event handler attributes and `javascript:` links in Markdown are removed
+  - [ ] The confirm dialog works with the keyboard and returns focus to its trigger
+- **Tests:** frontend unit: one test file per component and hook, including `Markdown.test.tsx` with XSS cases and `useUnsavedChangesBlocker.test.tsx` with both choices
+- **Demo:** `npm test` in `tutor-react/`.
+- **Refs:** NFR-A11Y-1
+- **Tasks**
+  - [ ] States and chips
+  - [ ] Confirm dialog
+  - [ ] Markdown
+  - [ ] Hooks
+  - [ ] Study notes: composition and custom hooks
+
+#### E11-S5 · Sign-in, role routing, app shell and error boundary
+Labels: `react` `auth` `security` · Size: L · Blocked by: E11-S3, E11-S4
+- **Priority:** P1
+- **Goal:** every demo user signs in to the React app, lands on their first page and sees only their own menu, in the same shell as Angular.
+- **Context:** `tutor-web/libs/auth` (`AuthService`, `roleGuard`, `authInterceptor`, `auth-config.ts`); `app.routes.ts`, `navigation.ts`, `home-redirect.guard.ts`, `app.html`, `features/home`, `features/forbidden`, `notification-bell`; `docs/08-design-system.md` §2 and §3; `infra/keycloak/tutor-realm.json` client `tutor-web`.
+- **Scope:** OIDC with oidc-client-ts and react-oidc-context; the "Checking your session…" screen with its error and retry; current user from `/api/users/me`; return URL; `RequireRole` and `HomeRedirect` routes; the full route table with lazy routes and page titles (screens added by later stories show a placeholder until then); shell with side menu and icons, top bar, user menu, bell placeholder slot, phone drawer under 768 px; `/home` and `/forbidden`; app and route error boundaries.
+- **Out of scope:** the bell's contents (E11-S11); feature screens (E11-S6 to S12).
+- **Contract:**
+  - OIDC: authority `http://localhost:8180/realms/tutor`, client `tutor-web`, scope `openid profile email`, code flow with PKCE, redirect and post-logout URI = origin, refresh token renewal 60 s before expiry.
+  - Return URL stored under `sessionStorage` key `tp.returnUrl`, accepted only if it starts with one `/`.
+  - Navigation items, icons and landing page per role equal `ROLE_NAVIGATION`; active item has `aria-current="page"`.
+  - User menu trigger has `data-testid="user-menu"`, role text `data-testid="user-role"`, items "Notification settings" and "Sign out" with `role="menuitem"`.
+  - A route a role may not open redirects to `/forbidden`; signed-out access starts sign-in and returns to the requested URL.
+- **Data:** n/a
+- **Notes:** no Keycloak or API change: React serves on 4310 like Angular. Tokens are never logged or put in URLs.
+- **Learn:** Context and provider order, route guards as layout routes, `Suspense` and `lazy`, code splitting, error boundaries (class components), effects that subscribe and clean up.
+- **AC**
+  - [ ] All five demo users sign in, land on their first menu item and see only their items with icons
+  - [ ] Opening another role's page shows `/forbidden`; signing out returns to Keycloak sign-in
+  - [ ] A deep link while signed out returns to that page after sign-in
+  - [ ] The session check shows its error with a working retry when `/api/users/me` fails
+  - [ ] At 390 px the side menu opens and closes from the menu button; keyboard only works in both menus
+  - [ ] A render error in a page shows the error boundary, not a blank screen
+  - [ ] `sign-in.feature` and `smoke.feature` pass against the React app
+- **Tests:** frontend unit: `AuthProvider.test.tsx`, `RequireRole.test.tsx`, `HomeRedirect.test.tsx`, `navigation.test.ts`, `AppShell.test.tsx`, `ErrorBoundary.test.tsx`; e2e: `sign-in.feature`, `smoke.feature` with `FRONTEND=react`
+- **Demo:** `FRONTEND=react ./dev.sh`; `./dev.sh seed`; sign in as `student1`, then `admin1`; open `/admin/users` as `student1`.
+- **Refs:** NFR-SEC-2, NFR-A11Y-1, ADR 0005
+- **Tasks**
+  - [ ] OIDC and session check
+  - [ ] Routes, guards and titles
+  - [ ] Shell and menus
+  - [ ] Error boundaries
+  - [ ] Study notes: auth, routing and error boundaries
+
+#### E11-S6 · Courses, lessons, lesson editor and admin review
+Labels: `react` · Size: L · Blocked by: E11-S5
+- **Priority:** P1
+- **Goal:** teachers write and submit lessons, admins review and publish them, and everyone reads courses and lessons in the React app.
+- **Context:** features `courses`, `lessons`, `admin-review` in `tutor-app`; reference screens on this issue.
+- **Scope:** `/courses` (staff and student views, continue card), `/courses/:courseId` (tabs, topics, status and index chips, content search), `/lessons/:lessonId` (reading column, staff bar and actions), `/courses/:courseId/lessons/new` and `/lessons/:lessonId/edit` (Markdown and preview, word count, draft save, leave confirm), request-changes dialog, `/admin/review`.
+- **Out of scope:** question generation from a lesson (E11-S7); API changes.
+- **Contract:** same routes, roles, labels and actions as Angular; request-changes shows the character count against 2000; lesson text renders only through `Markdown`.
+- **Data:** n/a
+- **Notes:** forms use react-hook-form; mutations invalidate the affected queries.
+- **Learn:** `useParams` and search params, react-hook-form vs reactive forms, invalidate-after-mutation vs optimistic updates, debounced search.
+- **AC**
+  - [ ] Each page and dialog matches its reference screen with the demo data
+  - [ ] Create, edit, submit, request changes and publish work, with the same statuses as Angular
+  - [ ] Leaving the editor with unsaved changes asks first, and both choices work
+  - [ ] Loading, empty and error states exist on every page
+  - [ ] `lesson-workflow.feature` passes against the React app
+- **Tests:** frontend unit: one test file per page and dialog with MSW; e2e: `lesson-workflow.feature` with `FRONTEND=react`
+- **Demo:** `./dev.sh seed`; sign in as `teacher1`, write and submit a lesson; sign in as `admin1` and publish it.
+- **Refs:** NFR-A11Y-1, NFR-SEC-3
+- **Tasks**
+  - [ ] Course list and detail
+  - [ ] Lesson reader and actions
+  - [ ] Lesson editor
+  - [ ] Admin review
+  - [ ] Study notes: forms and mutations
+
+#### E11-S7 · Question bank and question generation
+Labels: `react` `ai` · Size: L · Blocked by: E11-S6
+- **Priority:** P1
+- **Goal:** teachers and tutors review, edit and generate questions in the React app.
+- **Context:** features `questions` and `question-generate` in `tutor-app` (`job-polling.ts`, `question-dialog`, `question-card`); reference screens on this issue.
+- **Scope:** `/questions` (filters, paging, cards with reference answer and rubric, Approve, Edit, Reject with reason, `A` and `R` on the focused card), the question dialog (rubric rows, total marks), `/questions/generate` (settings form, job progress, questions as they arrive).
+- **Out of scope:** API changes.
+- **Contract:** same routes, roles, labels and shortcuts as Angular; job status is polled at the same interval and polling stops when the job ends or the page closes.
+- **Data:** n/a
+- **Notes:** reference answers and rubrics are staff-only, as in Angular.
+- **Learn:** keyboard events and focus management, `useFieldArray`, polling with `refetchInterval`, `useMemo` for derived totals and when not to use it.
+- **AC**
+  - [ ] Each page and the dialog match their reference screens with the demo data
+  - [ ] Approve, edit, reject and the `A` and `R` shortcuts work on the focused card
+  - [ ] A generation job shows its progress and its questions, and polling stops afterwards
+  - [ ] Loading, empty and error states exist on every page
+  - [ ] `question-review.feature` passes against the React app
+- **Tests:** frontend unit: question bank, card, dialog and generate tests with MSW and fake timers; e2e: `question-review.feature` with `FRONTEND=react`
+- **Demo:** `./dev.sh seed`; sign in as `teacher1`; generate questions for a published lesson and review them.
+- **Refs:** NFR-A11Y-1, NFR-SEC-3, NFR-REL-1
+- **Tasks**
+  - [ ] Question bank and cards
+  - [ ] Question dialog
+  - [ ] Generate page
+  - [ ] Study notes: forms with arrays, polling and memoization
+
+#### E11-S8 · Practice, writing board, live grading and results
+Labels: `react` `ai` · Size: L · Blocked by: E11-S7
+- **Priority:** P1
+- **Goal:** students practise and see written answers graded live, and tutors and teachers override grades, in the React app.
+- **Context:** feature `practice` in `tutor-app` (`writing-board`, `draft-autosave.ts`, `grade-updates.ts`, `practice-results`, `grade-details`, `grade-override-dialog`, `start-practice-dialog`); reference screens on this issue.
+- **Scope:** `/practice`, the start-practice dialog (topic and adaptive option cards), `/practice/:sessionId` (question rail, answer panel, draft autosave, submit bar, leave confirm), live grading over SSE, `/practice/:sessionId/results` (score summary, answer and feedback, rubric table), the override-grade dialog.
+- **Out of scope:** API changes; progress pages (E11-S9).
+- **Contract:** same routes, roles, labels and save indicator as Angular; drafts survive a reload; the SSE stream closes when the page closes; students and parents never see a reference answer or rubric.
+- **Data:** n/a
+- **Notes:** keep board state in one reducer; debounce autosave like `draft-autosave.ts`.
+- **Learn:** SSE in effects with cleanup, stale closures and `useRef`, `useReducer`, race conditions between autosave and submit.
+- **AC**
+  - [ ] Each page and dialog matches its reference screen with the demo data
+  - [ ] A draft survives a page reload; leaving with unsaved changes asks first
+  - [ ] Written answers show "Grading…" and then the score and feedback without a reload
+  - [ ] A tutor overrides a grade and the result shows the new score
+  - [ ] Keyboard only works on the writing board; loading, empty and error states exist on every page
+  - [ ] `practice.feature` and `journey-core.feature` pass against the React app
+- **Tests:** frontend unit: practice list, start dialog, writing board (autosave with fake timers, leave confirm), grade updates (SSE mocked), results and override tests; e2e: `practice.feature`, `journey-core.feature` with `FRONTEND=react`
+- **Demo:** `./dev.sh seed`; sign in as `student1`, practise and submit; sign in as `tutor1` and override a grade.
+- **Refs:** NFR-SEC-3, NFR-A11Y-1, NFR-REL-1
+- **Tasks**
+  - [ ] Practice list and start dialog
+  - [ ] Writing board and autosave
+  - [ ] Live grading and results
+  - [ ] Override dialog
+  - [ ] Study notes: effects, reducers and streams
+
+#### E11-S9 · Progress, class progress, students and assign practice
+Labels: `react` · Size: L · Blocked by: E11-S8
+- **Priority:** P2
+- **Goal:** students, teachers, tutors and parents see progress in the React app, and tutors assign practice.
+- **Context:** features `progress` and `students` in `tutor-app` (`score-trend.ts`, `mastery-bars.ts`, `class-tables`, `student-card`, `assign-practice-dialog`); reference screens on this issue.
+- **Scope:** `/progress` (score trend SVG with its table alternative, topic mastery), `/class-progress` and `/courses/:courseId/progress` (summary tiles, topic table, needs attention), `/students` (cards for tutors and parents), `/students/:studentId` (course tabs, mastery, sessions), the assign-practice dialog.
+- **Out of scope:** API changes; a chart library (the trend stays hand-drawn SVG).
+- **Contract:** same routes, roles, labels and bands as Angular; "Needs help" chip below Developing.
+- **Data:** n/a
+- **Learn:** SVG in JSX, `memo` for list items, derived state vs duplicated state.
+- **AC**
+  - [ ] Each page and the dialog match their reference screens with the demo data
+  - [ ] `tutor1` assigns practice and the student sees it
+  - [ ] Parents see only their children; loading, empty and error states exist on every page
+  - [ ] `progress.feature` and `journey-support.feature` pass against the React app
+- **Tests:** frontend unit: progress page, score trend, class progress, student list, student page and assign dialog tests; e2e: `progress.feature`, `journey-support.feature` with `FRONTEND=react`
+- **Demo:** `./dev.sh seed`; sign in as `student1`, `teacher1`, `tutor1`, then `parent1`.
+- **Refs:** NFR-SEC-2, NFR-A11Y-1
+- **Tasks**
+  - [ ] Student progress
+  - [ ] Class progress
+  - [ ] Students and student page
+  - [ ] Assign practice
+  - [ ] Study notes: rendering and memo
+
+#### E11-S10 · Tutor chat with streaming
+Labels: `react` `ai` · Size: M · Blocked by: E11-S5
+- **Priority:** P2
+- **Goal:** students chat with the tutor in the React app and see answers stream in.
+- **Context:** feature `chat` in `tutor-app` (`chat-page`, `chat-thread`); `libs/api` `chat-api.ts`; reference screens on this issue.
+- **Scope:** `/chat` and `/chat/:conversationId`, conversation list, streamed bubbles, sources as chips linking to lessons, Stop while streaming, delete with confirm, the 429 message with its wait time.
+- **Out of scope:** API changes.
+- **Contract:** same routes, labels and behaviour as Angular; model output renders only through `Markdown`; Stop aborts the stream.
+- **Data:** n/a
+- **Learn:** streaming UI state, `AbortController`, batching, `useTransition`, nested routes.
+- **AC**
+  - [ ] The page matches its reference screens with the demo data, on desktop and at 390 px
+  - [ ] An answer streams in, shows its sources and can be stopped
+  - [ ] Deleting a conversation asks first; keyboard only works in chat
+  - [ ] `tutor-chat.feature` passes against the React app
+- **Tests:** frontend unit: chat page and thread tests with a mocked SSE stream; e2e: `tutor-chat.feature` with `FRONTEND=react`
+- **Demo:** `./dev.sh seed`; sign in as `student1`; ask "Why are leaves green?".
+- **Refs:** NFR-A11Y-1, NFR-AI-1
+- **Tasks**
+  - [ ] Conversation list
+  - [ ] Streaming thread and Stop
+  - [ ] Delete and rate limit
+  - [ ] Study notes: streaming
+
+#### E11-S11 · Notifications page, bell and preferences
+Labels: `react` · Size: S · Blocked by: E11-S5
+- **Priority:** P2
+- **Goal:** every role reads notifications and sets preferences in the React app.
+- **Context:** feature `notifications` in `tutor-app` (`notification-bell`, `notification-inbox`, `notification-preferences`); reference screens on this issue.
+- **Scope:** the bell in the top bar (unread count, five newest, unread dots, "See all", error snackbar), `/notifications` (inbox and preferences side by side, stacked under 960 px).
+- **Out of scope:** API changes.
+- **Contract:** same labels and behaviour as Angular; the bell and the page share one cached query so reading on one updates the other.
+- **Data:** n/a
+- **Learn:** sharing server state through the query cache, invalidation across components.
+- **AC**
+  - [ ] The bell and the page match their reference screens
+  - [ ] Opening a notification, "Mark all read" and saving preferences work and update the bell
+  - [ ] Loading, empty and error states exist on the page
+  - [ ] `notifications.feature` passes against the React app
+- **Tests:** frontend unit: bell, inbox and preferences tests; e2e: `notifications.feature` with `FRONTEND=react`
+- **Demo:** `./dev.sh seed`; sign in as `student1`; open the bell and `/notifications`.
+- **Refs:** NFR-A11Y-1
+- **Tasks**
+  - [ ] Bell
+  - [ ] Inbox and preferences
+  - [ ] Study notes: shared server state
+
+#### E11-S12 · Admin users, links and AI usage
+Labels: `react` · Size: M · Blocked by: E11-S5
+- **Priority:** P2
+- **Goal:** admins manage users and links and read AI usage in the React app.
+- **Context:** features `admin-users` and `admin-ai-usage` in `tutor-app`; reference screens on this issue.
+- **Scope:** `/admin/users` (search, role chips, table, links summary, links dialog), `/admin/ai-usage` (filters, usage by feature, recent calls, outcome chips).
+- **Out of scope:** API changes.
+- **Contract:** same routes, labels and behaviour as Angular; filters live in the URL search params; numbers right-aligned in tabular figures.
+- **Data:** n/a
+- **Learn:** URL search params as state, paged tables, controlled filter inputs.
+- **AC**
+  - [ ] Both pages and the links dialog match their reference screens with the demo data
+  - [ ] Filtering, paging and linking work
+  - [ ] Loading, empty and error states exist on every page
+  - [ ] `admin-users.feature` passes against the React app
+- **Tests:** frontend unit: users page, links dialog and AI usage tests; e2e: `admin-users.feature` with `FRONTEND=react`
+- **Demo:** `./dev.sh seed`; sign in as `admin1`.
+- **Refs:** NFR-A11Y-1
+- **Tasks**
+  - [ ] Users and links
+  - [ ] AI usage
+  - [ ] Study notes: URL state
+
+#### E11-S13 · E2E parity on the React app and performance pass
+Labels: `react` `testing` `ci` · Size: M · Blocked by: E11-S2, E11-S6, E11-S7, E11-S8, E11-S9, E11-S10, E11-S11, E11-S12
+- **Priority:** P2
+- **Goal:** the whole Cypress suite passes against the React app in CI, and its bundle and render costs are measured.
+- **Context:** `tutor-web/apps/tutor-app-e2e`; `.github/workflows/e2e.yml`; `.github/scripts/e2e-suites.sh`.
+- **Scope:** run every feature against React; fix gaps in React only; a React leg in `e2e.yml` (build, `npm run preview` on 4310, wait for the marker) when `tutor-react/` changes; route-level code splitting check; a React Profiler pass on the writing board and question bank.
+- **Out of scope:** changes to Angular code or to Cypress steps' meaning.
+- **Contract:** initial JavaScript at most 500 kB (Angular's warning budget), checked in the build; the e2e React leg runs the same suites as the Angular leg.
+- **Data:** n/a
+- **Notes:** never weaken or skip a step to pass; a step that depends on Angular-only markup is a React bug.
+- **Learn:** `memo`, `useMemo` and `useCallback` trade-offs, profiling renders, bundle splitting.
+- **AC**
+  - [ ] The full Cypress suite passes against both apps in CI
+  - [ ] The initial bundle is within budget and each route loads its own chunk
+  - [ ] Any memoization added is backed by a Profiler measurement noted in the PR
+- **Tests:** e2e: all features with `FRONTEND=react` in CI; frontend unit: bundle budget check in the build
+- **Demo:** `FRONTEND=react AI_PROFILE=fake-ai ./dev.sh`; `cd tutor-web && npx nx e2e tutor-app-e2e`.
+- **Refs:** NFR-QUAL-1, NFR-AI-1
+- **Tasks**
+  - [ ] Full suite on React
+  - [ ] CI leg
+  - [ ] Bundle and profiling
+  - [ ] Study notes: performance
+
+#### E11-S14 · React architecture doc and study guide
+Labels: `react` `documentation` · Size: S · Blocked by: E11-S13
+- **Priority:** P3
+- **Goal:** a reader can see why the React app is built the way it is and compare each part with Angular, with links to real code.
+- **Context:** the study notes each E11 story added under `docs/study/react/`; `docs/00-architecture.md`; README; `CLAUDE.md`.
+- **Scope:** `docs/09-react-frontend.md` (architecture, rules, decisions and trade-offs, Angular to React table); `docs/study/react/` consolidated (hooks, lifecycle, rendering, state, composition, performance, error boundaries, pitfalls, questions and answers); README, `docs/00-architecture.md` and `CLAUDE.md` (layout, commands, port note).
+- **Out of scope:** code changes.
+- **Contract:** every question and answer links to a file in `tutor-react/`.
+- **Data:** n/a
+- **Learn:** explaining design trade-offs.
+- **AC**
+  - [ ] `docs/09-react-frontend.md` covers the architecture, rules and each decision with its trade-off
+  - [ ] The study guide covers hooks, lifecycle, rendering, state, composition, performance, lazy loading, error boundaries and pitfalls, each tied to code
+  - [ ] `docs/study/check-links.py` passes
+- **Tests:** `python3 docs/study/check-links.py`
+- **Demo:** open `docs/09-react-frontend.md` and `docs/study/react/`.
+- **Refs:** NFR-QUAL-1
+- **Tasks**
+  - [ ] Architecture doc
+  - [ ] Study guide
+  - [ ] README, architecture and CLAUDE.md
+
 ## 8. GitHub tracking
 
-Each epic is a GitHub issue labelled `epic`, with its stories attached as sub-issues. Milestones M0 to M10 match the epics. Issues are generated from this file by `.github/scripts/create-issues.py`; if they drift, this file wins.
+Each epic is a GitHub issue labelled `epic`, with its stories attached as sub-issues. Milestones M0 to M11 match the epics. Issues are generated from this file by `.github/scripts/create-issues.py`; if they drift, this file wins.
 
 | Epic | Issue | Stories (sub-issues) |
 |---|---|---|
@@ -1834,3 +2222,4 @@ Each epic is a GitHub issue labelled `epic`, with its stories attached as sub-is
 | E8 | #42 | S1 #43, S2 #44, S3 #45 |
 | E9 | #46 | S1 #47, S2 #48, S3 #49, S4 #50, S5 #51 |
 | E10 | #97 | S1 #98, S2 #99, S3 #100, S4 #101, S5 #102, S6 #103, S7 #104, S8 #105 |
+| E11 | #115 | S1 #116, S2 #117, S3 #118, S4 #119, S5 #120, S6 #121, S7 #122, S8 #123, S9 #124, S10 #125, S11 #126, S12 #127, S13 #128, S14 #129 |
