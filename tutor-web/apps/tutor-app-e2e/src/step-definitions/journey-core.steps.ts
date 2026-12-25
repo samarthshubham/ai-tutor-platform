@@ -229,7 +229,7 @@ Then('a choice answer is graded immediately', () => {
 Then('Photosynthesis mastery is Developing', () => {
   cy.visit('/progress');
   select('Course', journey.title);
-  cy.contains('tp-mastery-bars li', photosynthesis, {
+  cy.contains('ul[aria-label="Mastery by topic"] li', photosynthesis, {
     timeout: boardTimeout,
   }).should('contain.text', 'Developing');
 });
