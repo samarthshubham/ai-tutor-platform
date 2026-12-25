@@ -2046,8 +2046,8 @@ Labels: `react` `ai` · Size: L · Blocked by: E11-S7
 - **Priority:** P1
 - **Goal:** students practise and see written answers graded live, and tutors and teachers override grades, in the React app.
 - **Context:** feature `practice` in `tutor-app` (`writing-board`, `draft-autosave.ts`, `grade-updates.ts`, `practice-results`, `grade-details`, `grade-override-dialog`, `start-practice-dialog`); reference screens on this issue.
-- **Scope:** `/practice`, the start-practice dialog (topic and adaptive option cards), `/practice/:sessionId` (question rail, answer panel, draft autosave, submit bar, leave confirm), live grading over SSE, `/practice/:sessionId/results` (score summary, answer and feedback, rubric table), the override-grade dialog.
-- **Out of scope:** API changes; progress pages (E11-S9).
+- **Scope:** `/practice`, the start-practice dialog (topic and adaptive option cards), `/practice/:sessionId` (question rail, answer panel, draft autosave, submit bar, leave confirm), live grading over SSE, `/practice/:sessionId/results` (score summary, answer and feedback, rubric table), the override-grade dialog, and `/progress` for students (totals, topic mastery, score trend SVG with its table alternative, weak topics, recent attempts), where `journey-core.feature` ends.
+- **Out of scope:** API changes; class progress and the students pages (E11-S9).
 - **Contract:** same routes, roles, labels and save indicator as Angular; drafts survive a reload; the SSE stream closes when the page closes; students and parents never see a reference answer or rubric.
 - **Data:** n/a
 - **Notes:** keep board state in one reducer; debounce autosave like `draft-autosave.ts`.
@@ -2067,6 +2067,7 @@ Labels: `react` `ai` · Size: L · Blocked by: E11-S7
   - [ ] Writing board and autosave
   - [ ] Live grading and results
   - [ ] Override dialog
+  - [ ] Student progress page
   - [ ] Study notes: effects, reducers and streams
 
 #### E11-S9 · Progress, class progress, students and assign practice
@@ -2074,7 +2075,7 @@ Labels: `react` · Size: L · Blocked by: E11-S8
 - **Priority:** P2
 - **Goal:** students, teachers, tutors and parents see progress in the React app, and tutors assign practice.
 - **Context:** features `progress` and `students` in `tutor-app` (`score-trend.ts`, `mastery-bars.ts`, `class-tables`, `student-card`, `assign-practice-dialog`); reference screens on this issue.
-- **Scope:** `/progress` (score trend SVG with its table alternative, topic mastery), `/class-progress` and `/courses/:courseId/progress` (summary tiles, topic table, needs attention), `/students` (cards for tutors and parents), `/students/:studentId` (course tabs, mastery, sessions), the assign-practice dialog.
+- **Scope:** `/class-progress` and `/courses/:courseId/progress` (summary tiles, topic table, needs attention), `/students` (cards for tutors and parents), `/students/:studentId` (course tabs, mastery, sessions), the assign-practice dialog, reusing the progress parts built for `/progress` in E11-S8.
 - **Out of scope:** API changes; a chart library (the trend stays hand-drawn SVG).
 - **Contract:** same routes, roles, labels and bands as Angular; "Needs help" chip below Developing.
 - **Data:** n/a
@@ -2088,7 +2089,6 @@ Labels: `react` · Size: L · Blocked by: E11-S8
 - **Demo:** `./dev.sh seed`; sign in as `student1`, `teacher1`, `tutor1`, then `parent1`.
 - **Refs:** NFR-SEC-2, NFR-A11Y-1
 - **Tasks**
-  - [ ] Student progress
   - [ ] Class progress
   - [ ] Students and student page
   - [ ] Assign practice
