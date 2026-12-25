@@ -2,15 +2,21 @@ import { useEffect, useEffectEvent } from 'react';
 import { useBlocker } from 'react-router';
 import { useConfirm, type ConfirmOptions } from '../ui/confirm-context';
 
+export type LeaveDecision = 'leave' | 'ask' | 'stay';
+
 export function useUnsavedChangesBlocker(
   dirty: boolean,
   options: ConfirmOptions,
+  beforeAsking: () => Promise<LeaveDecision> = () => Promise.resolve('ask'),
 ): void {
   const blocker = useBlocker(dirty);
   const confirm = useConfirm();
 
   const askToLeave = useEffectEvent(async () => {
-    if (await confirm(options)) {
+    const decision = await beforeAsking();
+    const leave =
+      decision === 'ask' ? await confirm(options) : decision === 'leave';
+    if (leave) {
       blocker.proceed?.();
     } else {
       blocker.reset?.();
