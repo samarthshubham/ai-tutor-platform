@@ -14,6 +14,7 @@
 | Live grades | [`use-grade-updates.ts`](../../../tutor-react/src/features/practice/use-grade-updates.ts) | `grade-updates.ts` |
 | Results and grade details | [`PracticeResultsPage.tsx`](../../../tutor-react/src/features/practice/PracticeResultsPage.tsx), [`GradeDetails.tsx`](../../../tutor-react/src/features/practice/GradeDetails.tsx) | `practice-results.ts`, `grade-details.ts` |
 | Override dialog | [`GradeOverrideDialog.tsx`](../../../tutor-react/src/features/practice/GradeOverrideDialog.tsx) | `grade-override-dialog.ts` |
+| Student progress, mastery bands, score trend | [`ProgressPage.tsx`](../../../tutor-react/src/features/progress/ProgressPage.tsx), [`ProgressSummary.tsx`](../../../tutor-react/src/features/progress/ProgressSummary.tsx), [`ScoreTrend.tsx`](../../../tutor-react/src/features/progress/ScoreTrend.tsx) | `progress-page.ts`, `progress-summary.ts`, `score-trend.ts` |
 | Leave guard that saves first | [`use-unsaved-changes-blocker.ts`](../../../tutor-react/src/hooks/use-unsaved-changes-blocker.ts) | `canLeaveBoard` (`CanDeactivateFn`) |
 
 ## Decisions and trade-offs
@@ -25,6 +26,7 @@
 - **The leave guard tries to save before it asks.** `useUnsavedChangesBlocker` takes an optional `beforeAsking` step that returns `leave`, `ask` or `stay`. The board flushes every draft: if all saves succeed it leaves without a dialog, if one fails it asks "Leave without saving?", and while a submit runs it stays. The lesson editor keeps the default, which always asks.
 - **The board copies the session once.** `WritingBoardPage` loads the session with TanStack Query and mounts `<WritingBoard key={id} initial={session} />`. After that the board owns its copy in the reducer, because drafts and grades change it locally. The query is set to `staleTime: Infinity` so a background refetch cannot replace the board's copy mid-edit, and `refetchOnMount: 'always'` so each visit starts from the server.
 - **Results poll with `refetchInterval`.** The results page has nothing to edit, so it keeps the session in the query cache and refetches every 5 s while an answer is grading. A grade override invalidates the query so the new score and grader name show.
+- **The progress page comes with practice.** The core journey ends by checking mastery on `/progress`, so the student page is built here. The score trend stays hand-drawn SVG: points are computed during render from the daily scores, and a `<details>` table carries the same numbers for screen readers.
 - **Dialog state lives in the parent.** The list page opens the start dialog from the header button and from the empty state. One `starting` flag in the page renders one dialog, so the header button can disappear without closing it.
 
 ## Concepts to explain
