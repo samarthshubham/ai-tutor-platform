@@ -15,6 +15,7 @@ export interface StudentCardData {
 
 @Component({
   selector: 'tp-student-card',
+  host: { 'data-testid': 'student-card' },
   imports: [DatePipe, PercentPipe, RouterLink, StatusChip],
   template: `
     @let data = student();

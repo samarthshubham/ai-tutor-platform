@@ -1,4 +1,4 @@
-@ui @smoke @area-progress
+@ui @smoke @area-progress @react
 Feature: Practice progress
 
   Scenario: A parent sees only their own child
