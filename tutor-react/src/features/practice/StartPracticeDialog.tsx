@@ -132,6 +132,7 @@ export function StartPracticeDialog({ onClose }: { onClose: () => void }) {
                 render={({ field: { ref, onChange, ...field } }) => (
                   <TextField
                     select
+                    id="practice-course"
                     label="Course"
                     inputRef={ref}
                     {...field}
@@ -208,7 +209,13 @@ export function StartPracticeDialog({ onClose }: { onClose: () => void }) {
                     control={control}
                     name="topicId"
                     render={({ field: { ref, ...field } }) => (
-                      <TextField select label="Topic" inputRef={ref} {...field}>
+                      <TextField
+                        select
+                        id="practice-topic"
+                        label="Topic"
+                        inputRef={ref}
+                        {...field}
+                      >
                         {topics.length === 0 ? (
                           <MenuItem disabled value="">
                             No topics available

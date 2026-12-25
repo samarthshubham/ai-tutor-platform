@@ -4,6 +4,7 @@ import type {
   Question,
   QuestionGenerationJob,
 } from './journey-model';
+import { fieldLabelled } from './fields';
 import {
   boardTimeout,
   button,
@@ -53,7 +54,8 @@ const sections = [
 const markdown = sections
   .map(([heading, body]) => `## ${heading}\n\n${body}`)
   .join('\n\n');
-const cards = 'section[aria-label="Generated questions"] tp-question-card';
+const cards =
+  'section[aria-label="Generated questions"] [data-testid="question-card"]';
 let choiceJobId: string;
 let writingJobId: string;
 
@@ -75,7 +77,7 @@ When('Tara writes and submits How plants make food', () => {
     journey.lessonId = response?.body.id;
   });
   button('Submit for review').click();
-  cy.contains('mat-chip', 'In review').should('be.visible');
+  cy.contains('[data-tone]', 'In review').should('be.visible');
 });
 
 When('Ada publishes the lesson', () => {
@@ -84,7 +86,7 @@ When('Ada publishes the lesson', () => {
   cy.intercept('POST', '/api/lessons/*/publish').as('journeyPublish');
   cy.then(() => {
     cy.get(`a[href="/lessons/${journey.lessonId}"]`)
-      .closest('mat-card')
+      .closest('[data-testid="review-card"]')
       .within(() => button('Publish').click());
   });
   cy.wait('@journeyPublish').then(({ response }) => {
@@ -100,12 +102,12 @@ Then('the lesson is indexed in 14 chunks', () => {
 
 function generate(type: 'MCQ' | 'WRITING', count: number) {
   cy.visit('/questions/generate');
-  cy.get('select[formControlName="courseId"]').select(journey.title);
-  cy.get('select[formControlName="lessonId"]').select(lessonTitle);
-  cy.get('select[formControlName="topicId"]').select(photosynthesis);
-  cy.get('select[formControlName="type"]').select(type);
-  cy.get('input[formControlName="count"]').clear();
-  cy.get('input[formControlName="count"]').type(String(count));
+  fieldLabelled('Course').select(journey.title);
+  fieldLabelled('Published lesson').select(lessonTitle);
+  fieldLabelled('Topic').select(photosynthesis);
+  fieldLabelled('Question type').select(type);
+  fieldLabelled('Number').clear();
+  fieldLabelled('Number').type(String(count));
   const alias = `journey${type}`;
   cy.intercept('POST', '**/api/question-generation-jobs').as(alias);
   button('Start').click();
@@ -159,7 +161,8 @@ When(
       });
       cy.get(cards).each((card) => {
         cy.wrap(card).within(() => button('Approve').click());
-        const approved = () => cy.wrap(card).contains('mat-chip', 'Approved');
+        const approved = () =>
+          cy.wrap(card).contains('[data-tone]', 'Approved');
         approved().scrollIntoView();
         approved().should('be.visible');
       });
@@ -186,20 +189,20 @@ When('Sam starts Photosynthesis practice', () => {
 });
 
 Then("Sam's written draft is restored after a reload", () => {
-  cy.get('textarea').type(longAnswer, { delay: 0 });
+  fieldLabelled('Your answer').type(longAnswer, { delay: 0 });
   cy.contains('[aria-live="polite"]', 'Saved', {
     timeout: boardTimeout,
   }).should('be.visible');
   cy.reload();
   cy.then(() => openQuestion(journey.writtenPosition));
-  cy.get('textarea').should('have.value', longAnswer);
+  fieldLabelled('Your answer').should('have.value', longAnswer);
 });
 
 When('Sam submits the written answer', submitWrittenAnswer);
 
 Then('the board shows the written grade and rubric without reloading', () => {
   confirmWrittenGrade(100);
-  cy.get('tp-grade-details').should(
+  cy.get('section[aria-label="Grade"]').should(
     'contain.text',
     'Oxygen is released by photosynthesis.',
   );
@@ -218,7 +221,9 @@ Then('a choice answer is graded immediately', () => {
   cy.intercept('POST', '**/api/attempts/*/submit').as('journeyChoice');
   button('Submit answer').click();
   cy.wait('@journeyChoice').its('response.body.status').should('eq', 'GRADED');
-  cy.contains('tp-choice-result strong', 'Incorrect').should('be.visible');
+  cy.contains('[data-testid="choice-result"] strong', 'Incorrect').should(
+    'be.visible',
+  );
 });
 
 Then('Photosynthesis mastery is Developing', () => {

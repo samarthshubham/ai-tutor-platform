@@ -1,4 +1,5 @@
 import { Then, When } from '@badeball/cypress-cucumber-preprocessor';
+import { chooseFrom, fieldLabelled } from './fields';
 interface PracticeItem {
   position: number;
   question: { type: string };
@@ -10,8 +11,9 @@ interface PracticeSession {
 }
 
 const timeout = 20_000;
-const selectedAnswer = () =>
-  cy.get<HTMLTextAreaElement>('textarea[aria-invalid], textarea[matinput]');
+const selectedAnswer = () => fieldLabelled('Your answer');
+const gradeDetails = 'section[aria-label="Grade"]';
+const choiceResult = '[data-testid="choice-result"]';
 const resultArticle = (position: number) =>
   cy.get(`article[aria-label="Question ${position}"]`);
 const startButton = (name: string) =>
@@ -32,12 +34,10 @@ When('I start a Photosynthesis practice session', () => {
   cy.intercept('POST', '**/api/practice-sessions').as('startPractice');
   cy.visit('/practice');
   startButton('Start practice').click();
-  cy.contains('mat-form-field', 'Course').find('mat-select').click();
-  cy.contains('mat-option', 'Grade 8 Science').click();
-  cy.contains('mat-form-field', 'Topic').find('mat-select').click();
-  cy.contains('mat-option', 'Photosynthesis').click();
-  cy.get('input[type="number"]').clear();
-  cy.get('input[type="number"]').type('4');
+  chooseFrom('Course', 'Grade 8 Science');
+  chooseFrom('Topic', 'Photosynthesis');
+  fieldLabelled('Number of questions').clear();
+  fieldLabelled('Number of questions').type('4');
   startButton('Start').click();
   cy.wait<unknown, PracticeSession>('@startPractice').then(({ response }) => {
     expect(response?.statusCode).to.eq(201);
@@ -89,11 +89,9 @@ When('I submit the practice answer', () => {
 });
 
 Then('the written grade and feedback appear without reloading', () => {
-  cy.contains('tp-grade-details', 'AI graded', { timeout }).should(
-    'be.visible',
-  );
-  cy.contains('tp-grade-details caption', 'Rubric scores').should('be.visible');
-  cy.get('tp-grade-details tp-markdown').should('not.be.empty');
+  cy.contains(gradeDetails, 'AI graded', { timeout }).should('be.visible');
+  cy.contains(`${gradeDetails} caption`, 'Rubric scores').should('be.visible');
+  cy.contains(`${gradeDetails} h3`, 'Feedback').next().should('not.be.empty');
   cy.contains('p', answer).should('be.visible');
 });
 
@@ -111,10 +109,10 @@ When('I answer a multiple choice question', () => {
 });
 
 Then('the board immediately tells me whether the choice was correct', () => {
-  cy.contains('tp-choice-result strong', /^(Correct|Incorrect)$/).should(
+  cy.contains(`${choiceResult} strong`, /^(Correct|Incorrect)$/).should(
     'be.visible',
   );
-  cy.contains('tp-choice-result p', 'Correct option:').should('be.visible');
+  cy.contains(`${choiceResult} p`, 'Correct option:').should('be.visible');
 });
 
 When('the tutor overrides the written grade', () => {
@@ -127,10 +125,10 @@ When('the tutor overrides the written grade', () => {
       startButton('Override grade').click();
     });
   });
-  cy.get('mat-dialog-container').within(() => {
-    cy.get('input[type="number"]').clear();
-    cy.get('input[type="number"]').type('84');
-    cy.get('textarea').type(
+  cy.get('[role="dialog"]').within(() => {
+    fieldLabelled('Score').clear();
+    fieldLabelled('Score').type('84');
+    fieldLabelled('Feedback').type(
       'The explanation clearly connects pores and diffusion.',
     );
     startButton('Save grade').click();
