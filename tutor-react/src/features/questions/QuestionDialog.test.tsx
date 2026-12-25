@@ -217,6 +217,33 @@ describe('QuestionDialog', () => {
     });
   });
 
+  it('explains an empty maximum points field instead of ignoring the save', async () => {
+    const save = vi.fn();
+    server.use(
+      http.put('*/api/questions/q-2', () => {
+        save();
+        return HttpResponse.json(writtenQuestion());
+      }),
+    );
+    const { dialog } = renderEdit(writtenQuestion());
+
+    await userEvent.clear(
+      within(dialog).getByRole('spinbutton', {
+        name: /Maximum points for criterion 1/,
+      }),
+    );
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Save question' }),
+    );
+
+    expect(
+      await within(dialog).findByText(
+        'Enter a criterion and a whole number from 1 to 10 for each row.',
+      ),
+    ).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('limits the rubric to six rows and keeps at least one', async () => {
     const { dialog } = renderEdit(
       writtenQuestion({ rubric: [{ criterion: 'Only', maxPoints: 1 }] }),

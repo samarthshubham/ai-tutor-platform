@@ -29,7 +29,10 @@ export function questionSchema(creating: boolean) {
       correctOption: z.number(),
       referenceAnswer: z.string(),
       rubric: z.array(
-        z.object({ criterion: z.string(), maxPoints: z.number() }),
+        z.object({
+          criterion: z.string(),
+          maxPoints: z.union([z.number(), z.nan()]),
+        }),
       ),
     })
     .superRefine((value, context) => {
