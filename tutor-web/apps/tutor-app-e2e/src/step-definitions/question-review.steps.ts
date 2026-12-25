@@ -125,7 +125,9 @@ When('I approve one draft and reject the other', () => {
     .last()
     .within(() => {
       cy.contains('button', /^\s*Reject\s*$/).click();
-      cy.get('textarea').type('The options need to be more specific.');
+      fieldLabelled('Rejection reason').type(
+        'The options need to be more specific.',
+      );
       cy.contains('button', /^\s*Reject question\s*$/).click();
     });
 });
