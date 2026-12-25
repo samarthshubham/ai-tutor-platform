@@ -29,7 +29,7 @@ export function useGradeUpdates(
       timer = setTimeout(() => {
         read()
           .then((session) => {
-            if (awaitsGrade(session)) {
+            if (!controller.signal.aborted && awaitsGrade(session)) {
               poll();
             }
           })

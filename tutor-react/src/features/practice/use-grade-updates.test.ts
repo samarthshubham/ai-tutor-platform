@@ -84,6 +84,33 @@ describe('useGradeUpdates', () => {
     unmount();
   });
 
+  it('stops polling when unmounted while a poll read is in flight', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let release: () => void = () => undefined;
+    let reads = 0;
+    server.use(
+      http.get('*/api/practice-sessions/s-1/events', () =>
+        HttpResponse.error(),
+      ),
+      http.get('*/api/practice-sessions/s-1', async () => {
+        reads += 1;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json(grading);
+      }),
+    );
+    const { unmount } = renderHook(() => useGradeUpdates('s-1', true, vi.fn()));
+
+    await act(() => vi.advanceTimersByTimeAsync(GRADE_POLL_INTERVAL));
+    await waitFor(() => expect(reads).toBe(1));
+    unmount();
+    release();
+    await act(() => vi.advanceTimersByTimeAsync(GRADE_POLL_INTERVAL * 3));
+
+    expect(reads).toBe(1);
+  });
+
   it('keeps polling after a failed read', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let reads = 0;
