@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
 import { AuthProvider as OidcProvider, useAuth } from 'react-oidc-context';
-import { isApiError, toApiError, type ApiError } from '../api/errors';
+import { asApiError, toApiError } from '../api/errors';
 import { queryKeys } from '../api/query-keys';
 import { userApi } from '../api/user-api';
 import { SessionCheck } from './SessionCheck';
@@ -80,15 +80,8 @@ function SessionGate({ children }: { children: ReactNode }) {
   }
   return (
     <SessionCheck
-      error={sessionError(me.error)}
+      error={me.error === null ? null : asApiError(me.error)}
       onRetry={() => void me.refetch()}
     />
   );
-}
-
-function sessionError(error: unknown): ApiError | null {
-  if (error === null) {
-    return null;
-  }
-  return isApiError(error) ? error : toApiError(500, null);
 }

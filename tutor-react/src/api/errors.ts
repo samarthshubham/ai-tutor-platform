@@ -44,6 +44,10 @@ export function isApiError(value: unknown): value is ApiError {
   );
 }
 
+export function asApiError(error: unknown): ApiError {
+  return isApiError(error) ? error : toApiError(500, null);
+}
+
 export async function errorFromResponse(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const error = toApiError(response.status, body);
