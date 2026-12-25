@@ -27,7 +27,7 @@ def check_links(document, repository):
 def main():
     study = Path(__file__).resolve().parent
     repository = study.parents[1]
-    documents = sorted(study.glob("*.md")) + [repository / "README.md"]
+    documents = sorted(study.rglob("*.md")) + [repository / "README.md"]
     count = 0
     broken = []
     for document in documents:
