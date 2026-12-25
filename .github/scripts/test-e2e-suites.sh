@@ -32,6 +32,8 @@ assert_selection pull_request $'stack=true\ntags=@smoke or (@ui and @area-practi
   tutor-web/apps/tutor-app/src/app/features/notifications/inbox.ts \
   tutor-web/apps/tutor-app/src/app/features/practice/board.ts
 assert_selection pull_request $'stack=true\ntags=' tutor-web/libs/api/src/index.ts
+assert_selection pull_request $'stack=true\ntags=@smoke' tutor-react/src/app/AppShell.tsx
+assert_selection pull_request $'stack=false\ntags=' tutor-react/README.md
 assert_selection pull_request $'stack=true\ntags=' tutor-api/src/main/resources/application.yml
 assert_selection pull_request $'stack=true\ntags=' .github/scripts/e2e-suites.sh
 assert_selection pull_request $'stack=true\ntags=' tutor-web/apps/tutor-app-e2e/src/features/journey-core.feature
