@@ -29,6 +29,8 @@ Integration tests share one container through a base class `IntegrationTest` in 
 
 The CI workflow verifies that demo data can be seeded twice with no writes on the second pass. The cross-role journeys create their own courses with a unique prefix, and the cleanup helper archives the courses and lessons. **Changed during build.** Pull requests that change only recognized feature folders select smoke checks and the affected browser scenarios. Shared stack or test code changes and pushes to `main` run the full suite, including both journeys. Docs-only changes skip the browser stack.
 
+The same features run against the Angular app and the React app (`FRONTEND=react ./dev.sh`), so step definitions select by role, accessible name or `data-testid`, never by a framework's tag or class names.
+
 ## 3. Gates
 
 | Gate | Rule |

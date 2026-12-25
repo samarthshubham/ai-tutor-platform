@@ -116,6 +116,7 @@ npx nx serve tutor-app                                 # :4310, proxies /api and
 npx nx run-many -t lint test build
 npx nx e2e tutor-app-e2e                               # needs the stack running on fake-ai
 CYPRESS_tags=@journey npx nx e2e tutor-app-e2e         # cross-role journeys with isolated courses
+# the same suite runs against React: start ./dev.sh with FRONTEND=react first
 npx nx run seed-demo-data:seed                         # prepare the demo school on the running stack
 
 # tutor-react (instead of tutor-app; same port 4310)

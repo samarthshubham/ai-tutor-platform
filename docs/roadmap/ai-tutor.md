@@ -1820,7 +1820,7 @@ Labels: `frontend` · Size: S · Blocked by: E10-S2, E10-S3
 
 ### E11 · React frontend
 
-Goal: a second, standalone React app in `tutor-react/` gives every role the same screens and behaviour as the Angular app, on the same API and Keycloak client, and `./dev.sh` starts either one. Angular stays unchanged and is the default; both serve on port 4310, one at a time, so the realm, proxy and Cypress suite need no change. S1 comes first; S2, S3 and S4 follow in any order; S5 needs S3 and S4; S6 to S8 are the core journey in order; S9 to S12 then come in any order; S13 and S14 close the epic. Each UI story's issue has a "Reference screens (Angular)" comment with the screens to match, and each story adds its section to `docs/study/react/`.
+Goal: a second, standalone React app in `tutor-react/` gives every role the same screens and behaviour as the Angular app, on the same API and Keycloak client, and `./dev.sh` starts either one. Angular stays unchanged and is the default; both serve on port 4310, one at a time, so the realm and proxy need no change. The Cypress suite is shared: each story moves its feature's steps to framework-neutral selectors (roles, accessible names, `data-testid`), adds a `data-testid` to Angular only where no role fits, and keeps the Angular run green. S1 comes first; S2, S3 and S4 follow in any order; S5 needs S3 and S4; S6 to S8 are the core journey in order; S9 to S12 then come in any order; S13 and S14 close the epic. Each UI story's issue has a "Reference screens (Angular)" comment with the screens to match, and each story adds its section to `docs/study/react/`.
 
 The React app is built the way React is written, not as a translation of the Angular code: feature folders, server state in TanStack Query, form state in react-hook-form with Zod schemas, URL state in search params, local state in components, and no global store because no client state is shared beyond the signed-in user. The React Compiler memoizes components, so hand-written `useMemo`, `useCallback` and `memo` need a Profiler measurement. Every runtime dependency is justified in `docs/09-react-frontend.md` with its alternatives and the Angular equivalent.
 
@@ -1958,7 +1958,7 @@ Labels: `react` `auth` `security` · Size: L · Blocked by: E11-S3, E11-S4
 - **Priority:** P1
 - **Goal:** every demo user signs in to the React app, lands on their first page and sees only their own menu, in the same shell as Angular.
 - **Context:** `tutor-web/libs/auth` (`AuthService`, `roleGuard`, `authInterceptor`, `auth-config.ts`); `app.routes.ts`, `navigation.ts`, `home-redirect.guard.ts`, `app.html`, `features/home`, `features/forbidden`, `notification-bell`; `docs/08-design-system.md` §2 and §3; `infra/keycloak/tutor-realm.json` client `tutor-web`.
-- **Scope:** OIDC with oidc-client-ts and react-oidc-context; the "Checking your session…" screen with its error and retry; current user from `/api/users/me`; return URL; `RequireRole` and `HomeRedirect` routes; the full route table with lazy routes and page titles (screens added by later stories show a placeholder until then); shell with side menu and icons, top bar, user menu, bell placeholder slot, phone drawer under 768 px; `/home` and `/forbidden`; app and route error boundaries.
+- **Scope:** OIDC with oidc-client-ts and react-oidc-context; the "Checking your session…" screen with its error and retry; current user from `/api/me`; return URL; `RequireRole` and `HomeRedirect` routes; the full route table with lazy routes and page titles (screens added by later stories show a placeholder until then); shell with side menu and icons, top bar, user menu, bell placeholder slot, phone drawer under 768 px; `/home` and `/forbidden`; app and route error boundaries.
 - **Out of scope:** the bell's contents (E11-S11); feature screens (E11-S6 to S12).
 - **Contract:**
   - OIDC: authority `http://localhost:8180/realms/tutor`, client `tutor-web`, scope `openid profile email`, code flow with PKCE, redirect and post-logout URI = origin, refresh token renewal 60 s before expiry.
@@ -1967,13 +1967,13 @@ Labels: `react` `auth` `security` · Size: L · Blocked by: E11-S3, E11-S4
   - User menu trigger has `data-testid="user-menu"`, role text `data-testid="user-role"`, items "Notification settings" and "Sign out" with `role="menuitem"`.
   - A route a role may not open redirects to `/forbidden`; signed-out access starts sign-in and returns to the requested URL.
 - **Data:** n/a
-- **Notes:** no Keycloak or API change: React serves on 4310 like Angular. Tokens are never logged or put in URLs. OIDC settings come from typed Vite environment variables (`VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`) with development defaults in `.env.development`, like Angular's `AuthEnvironment`. Route errors use the router's `errorElement`; a top-level boundary catches the rest. Signing out clears the query cache.
+- **Notes:** no Keycloak or API change: React serves on 4310 like Angular. Tokens are never logged or put in URLs. OIDC settings come from typed Vite environment variables (`VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`) with local defaults in `.env` (read in every mode, so the preview build used by e2e has them too), like Angular's `AuthEnvironment`. Route errors use the router's `errorElement`; a top-level boundary catches the rest. Signing out clears the query cache.
 - **Learn:** Context and provider order, route guards as layout routes, `Suspense` and `lazy`, code splitting, error boundaries (class components), effects that subscribe and clean up.
 - **AC**
   - [ ] All five demo users sign in, land on their first menu item and see only their items with icons
   - [ ] Opening another role's page shows `/forbidden`; signing out returns to Keycloak sign-in
   - [ ] A deep link while signed out returns to that page after sign-in
-  - [ ] The session check shows its error with a working retry when `/api/users/me` fails
+  - [ ] The session check shows its error with a working retry when `/api/me` fails
   - [ ] At 390 px the side menu opens and closes from the menu button; keyboard only works in both menus
   - [ ] A render error in a page shows the error boundary, not a blank screen
   - [ ] Signing out clears cached data, so the next user never sees the previous user's data
@@ -2170,10 +2170,10 @@ Labels: `react` `testing` `ci` · Size: M · Blocked by: E11-S2, E11-S6, E11-S7,
 - **Goal:** the whole Cypress suite passes against the React app in CI, and its bundle and render costs are measured.
 - **Context:** `tutor-web/apps/tutor-app-e2e`; `.github/workflows/e2e.yml`; `.github/scripts/e2e-suites.sh`.
 - **Scope:** run every feature against React; fix gaps in React only; a React leg in `e2e.yml` (build, `npm run preview` on 4310, wait for the marker) when `tutor-react/` changes; route-level code splitting check; a React Profiler pass on the writing board and question bank.
-- **Out of scope:** changes to Angular code or to Cypress steps' meaning.
+- **Out of scope:** changes to Angular behaviour or to what a Cypress step checks (selectors may change, and Angular may gain `data-testid`s).
 - **Contract:** initial JavaScript at most 500 kB (Angular's warning budget), checked in the build; the e2e React leg runs the same suites as the Angular leg.
 - **Data:** n/a
-- **Notes:** never weaken or skip a step to pass; a step that depends on Angular-only markup is a React bug.
+- **Notes:** never weaken or skip a step to pass; a step that still depends on Angular-only markup is moved to a neutral selector.
 - **Learn:** the React Compiler vs hand-written `memo`, `useMemo` and `useCallback`, profiling renders, bundle splitting.
 - **AC**
   - [ ] The full Cypress suite passes against both apps in CI
