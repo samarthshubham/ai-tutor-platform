@@ -85,6 +85,7 @@ async function* readEvents<T>(
       }
     }
   } finally {
+    await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
 }

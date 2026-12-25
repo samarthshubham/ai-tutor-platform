@@ -142,6 +142,32 @@ describe('streamSse', () => {
     expect(received).toEqual([1]);
   });
 
+  it('cancels the response body when the reader leaves the loop early', async () => {
+    let cancelled = false;
+    server.use(
+      http.all('*/api/stream', () => {
+        const encoder = new TextEncoder();
+        return new HttpResponse(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(encoder.encode('data: 1\n\ndata: 2\n\n'));
+            },
+            cancel() {
+              cancelled = true;
+            },
+          }),
+        );
+      }),
+    );
+
+    for await (const event of streamSse('/api/stream')) {
+      expect(event.data).toBe(1);
+      break;
+    }
+
+    await vi.waitFor(() => expect(cancelled).toBe(true));
+  });
+
   it('does not report an error when aborted before the response', async () => {
     recordRequests(() => new HttpResponse(streamOf()));
     const controller = new AbortController();
