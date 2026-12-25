@@ -53,6 +53,7 @@ dist/
 npm-debug.log*
 yarn-error.log*
 .env
+!tutor-react/.env
 .env.local
 
 # ===========================

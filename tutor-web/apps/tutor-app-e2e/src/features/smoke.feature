@@ -1,4 +1,4 @@
-@api @smoke
+@api @smoke @react
 Feature: Smoke test of the running stack
   The stack started by dev.sh or the e2e workflow answers on every port,
   sign-in works and the model seam replies.
@@ -20,4 +20,4 @@ Feature: Smoke test of the running stack
   Scenario: The web app root returns the shell
     When I request the web app root
     Then the response status is 200
-    And the response body contains "<tp-root>"
+    And the response body is the web app shell

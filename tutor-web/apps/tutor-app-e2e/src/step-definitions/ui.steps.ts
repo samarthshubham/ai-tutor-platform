@@ -32,7 +32,7 @@ When('I sign in as {string} on the Keycloak page', (username: string) => {
 
 When('I sign out', () => {
   cy.get('[data-testid="user-menu"]').click();
-  cy.contains('button[role="menuitem"]', 'Sign out').click();
+  cy.contains('[role="menuitem"]', 'Sign out').click();
 });
 
 When('I go back in the browser', () => {
@@ -61,7 +61,7 @@ Then(
 
 Then('the navigation lists {string}', (items: string) => {
   const expected = items.split(',').map((item) => item.trim());
-  cy.get('mat-nav-list[aria-label="Main navigation"] a').should(($links) => {
+  cy.get('[aria-label="Main navigation"] a').should(($links) => {
     expect($links.toArray().map((link) => link.textContent?.trim())).to.deep.eq(
       expected,
     );
@@ -76,7 +76,7 @@ Then('no protected content is shown', () => {
   cy.location('origin').then((origin) => {
     if (origin === stackUrl('webUrl')) {
       cy.get('[data-testid="user-menu"]').should('not.exist');
-      cy.get('mat-nav-list').should('not.exist');
+      cy.get('[aria-label="Main navigation"]').should('not.exist');
     }
   });
 });

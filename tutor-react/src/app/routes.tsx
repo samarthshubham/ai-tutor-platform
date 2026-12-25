@@ -1,0 +1,111 @@
+import { Navigate, type RouteObject } from 'react-router';
+import { ROLES, type Role } from '../api/models';
+import { HomeRedirect } from '../auth/HomeRedirect';
+import { RequireRole } from '../auth/RequireRole';
+import { AppShell } from './AppShell';
+import { PlannedPage } from './PlannedPage';
+import { RouteError } from './RouteError';
+
+interface PageRoute {
+  path: string;
+  title: string;
+  roles: readonly Role[];
+  lazy?: RouteObject['lazy'];
+}
+
+const pages: PageRoute[] = [
+  {
+    path: 'home',
+    title: 'Home',
+    roles: ROLES,
+    lazy: () =>
+      import('../features/home/HomePage').then((m) => ({
+        Component: m.HomePage,
+      })),
+  },
+  {
+    path: 'forbidden',
+    title: 'No access',
+    roles: ROLES,
+    lazy: () =>
+      import('../features/forbidden/ForbiddenPage').then((m) => ({
+        Component: m.ForbiddenPage,
+      })),
+  },
+  { path: 'admin/ai-usage', title: 'AI usage', roles: ['ADMIN'] },
+  { path: 'admin/users', title: 'Users', roles: ['ADMIN'] },
+  { path: 'admin/review', title: 'Lesson review', roles: ['ADMIN'] },
+  { path: 'courses', title: 'Courses', roles: ['ADMIN', 'TEACHER', 'STUDENT'] },
+  {
+    path: 'courses/:courseId/lessons/new',
+    title: 'New lesson',
+    roles: ['TEACHER'],
+  },
+  {
+    path: 'courses/:courseId/progress',
+    title: 'Class progress',
+    roles: ['TEACHER', 'ADMIN'],
+  },
+  {
+    path: 'courses/:courseId',
+    title: 'Course',
+    roles: ['ADMIN', 'TEACHER', 'STUDENT'],
+  },
+  { path: 'lessons/:lessonId/edit', title: 'Edit lesson', roles: ['TEACHER'] },
+  { path: 'lessons/:lessonId', title: 'Lesson', roles: ROLES },
+  {
+    path: 'questions/generate',
+    title: 'Generate questions',
+    roles: ['TEACHER'],
+  },
+  { path: 'questions', title: 'Question bank', roles: ['TEACHER', 'TUTOR'] },
+  { path: 'practice', title: 'Practice', roles: ['STUDENT'] },
+  {
+    path: 'practice/:sessionId/results',
+    title: 'Practice results',
+    roles: ['STUDENT', 'TUTOR', 'TEACHER', 'PARENT'],
+  },
+  { path: 'practice/:sessionId', title: 'Writing board', roles: ['STUDENT'] },
+  { path: 'progress', title: 'Progress', roles: ['STUDENT'] },
+  { path: 'students', title: 'Students', roles: ['TUTOR', 'PARENT'] },
+  {
+    path: 'students/:studentId',
+    title: 'Student progress',
+    roles: ['TUTOR', 'PARENT', 'TEACHER'],
+  },
+  {
+    path: 'class-progress',
+    title: 'Class progress',
+    roles: ['TEACHER', 'ADMIN'],
+  },
+  { path: 'chat/:conversationId?', title: 'Tutor chat', roles: ['STUDENT'] },
+  { path: 'notifications', title: 'Notifications', roles: ROLES },
+];
+
+function toRoute({ path, title, roles, lazy }: PageRoute): RouteObject {
+  const page: RouteObject = lazy
+    ? { index: true, lazy }
+    : { index: true, element: <PlannedPage /> };
+  return {
+    path,
+    handle: { title },
+    element: <RequireRole roles={roles} />,
+    children: [page],
+  };
+}
+
+export const routes: RouteObject[] = [
+  {
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <HomeRedirect /> },
+      {
+        element: <AppShell />,
+        children: [
+          { errorElement: <RouteError />, children: pages.map(toRoute) },
+        ],
+      },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+];

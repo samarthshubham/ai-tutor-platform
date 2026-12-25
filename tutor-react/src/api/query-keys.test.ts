@@ -28,6 +28,7 @@ describe('queryKeys', () => {
 
   it('gives every resource its own key', () => {
     const keys = [
+      queryKeys.health,
       queryKeys.me,
       queryKeys.myStudents,
       queryKeys.users({}),

@@ -8,6 +8,7 @@ import type {
 import type { PracticeSessionFilters } from './practice-api';
 
 export const queryKeys = {
+  health: ['health'] as const,
   me: ['me'] as const,
   myStudents: ['me', 'students'] as const,
   users: (query: UserQuery) => ['users', query] as const,

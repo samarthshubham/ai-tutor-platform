@@ -89,6 +89,8 @@ Then('the response field {string} is not empty', (field: string) => {
   expect((value as string).trim(), field).to.have.length.greaterThan(0);
 });
 
-Then('the response body contains {string}', (text: string) => {
-  expect(String(lastResponse().body), 'response body').to.contain(text);
+Then('the response body is the web app shell', () => {
+  expect(String(lastResponse().body), 'response body').to.match(
+    /<tp-root>|data-app="tutor-react"/,
+  );
 });

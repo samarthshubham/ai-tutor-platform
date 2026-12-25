@@ -25,7 +25,7 @@ The React app lives in [`tutor-react/`](../../../tutor-react/). It is a second f
 
 - **JSX** compiles to `jsx()` calls (the automatic runtime, `"jsx": "react-jsx"`). Angular templates compile to instructions at build time too; both are declarative views over state.
 - **`StrictMode`** renders components twice and runs effects twice in development to expose impure renders and missing cleanups. It has no effect in production builds. Angular has no direct equivalent; the closest is development-mode change detection checks.
-- **Function components** are plain functions of props. There is no class, decorator or module: [`App`](../../../tutor-react/src/app/App.tsx) is a function that returns markup.
+- **Function components** are plain functions of props. There is no class, decorator or module: [`ForbiddenPage`](../../../tutor-react/src/features/forbidden/ForbiddenPage.tsx) is a function that returns markup.
 - **Providers at the root** (`ThemeProvider`, later the query client and auth) play the role of Angular's `ApplicationConfig.providers`, but through React context instead of dependency injection.
 
 ## Questions
