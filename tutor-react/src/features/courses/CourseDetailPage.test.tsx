@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { Course, Lesson, Role, UserSummary } from '../../api/models';
 import {
+  courseProgress,
   course,
   indexStatus,
   pageOf,
@@ -177,6 +178,23 @@ describe('CourseDetailPage', () => {
     expect(router.state.location.search).toBe('');
     await openTab('Topics');
     expect(router.state.location.search).toBe('?tab=topics');
+  });
+
+  it('shows class progress in the Progress tab', async () => {
+    serve();
+    server.use(
+      http.get('*/api/courses/c-1/progress', () =>
+        HttpResponse.json(courseProgress()),
+      ),
+    );
+    renderDetail('TEACHER', '/courses/c-1?tab=progress');
+
+    expect(
+      await screen.findByRole('tab', { name: 'Progress' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(
+      await screen.findByRole('table', { name: 'Mastery by topic' }),
+    ).toBeInTheDocument();
   });
 
   it('adds, edits and deletes topics', async () => {

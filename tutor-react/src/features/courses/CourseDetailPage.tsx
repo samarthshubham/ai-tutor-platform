@@ -18,12 +18,14 @@ import { SymbolIcon } from '../../ui/SymbolIcon';
 import { radius } from '../../ui/theme';
 import { plural } from '../lessons/word-count';
 import { CourseContentSearch } from './CourseContentSearch';
+import { ClassProgress } from '../progress/ClassProgress';
 import { LessonsTab } from './LessonsTab';
 import { StudentsTab } from './StudentsTab';
 import { TopicsTab } from './TopicsTab';
 import { courseInitials } from './course-initials';
 
-const TABS = ['lessons', 'topics', 'students'] as const;
+const TABS = ['lessons', 'topics', 'students', 'progress'] as const;
+const STAFF_TABS: readonly CourseTab[] = ['students', 'progress'];
 type CourseTab = (typeof TABS)[number];
 
 export function CourseDetailPage() {
@@ -60,7 +62,7 @@ function CourseDetail({ course }: { course: Course }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [page] = usePagination();
   const requested = searchParams.get('tab');
-  const tabs = staff ? TABS : TABS.filter((tab) => tab !== 'students');
+  const tabs = staff ? TABS : TABS.filter((tab) => !STAFF_TABS.includes(tab));
   const tab: CourseTab = tabs.find((name) => name === requested) ?? 'lessons';
   const lessons = useQuery({
     queryKey: queryKeys.lessons(course.id, page),
@@ -164,6 +166,14 @@ function CourseDetail({ course }: { course: Course }) {
             aria-controls="panel"
           />
         )}
+        {staff && (
+          <Tab
+            label="Progress"
+            value="progress"
+            id="tab-progress"
+            aria-controls="panel"
+          />
+        )}
       </Tabs>
       <Box
         role="tabpanel"
@@ -176,6 +186,7 @@ function CourseDetail({ course }: { course: Course }) {
         {tab === 'students' && (
           <StudentsTab courseId={course.id} writable={writable} />
         )}
+        {tab === 'progress' && <ClassProgress courseId={course.id} />}
       </Box>
       {staff && <CourseContentSearch courseId={course.id} />}
     </>

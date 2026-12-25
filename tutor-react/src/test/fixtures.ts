@@ -1,5 +1,6 @@
 import type {
   Course,
+  CourseProgress,
   Question,
   QuestionGenerationJob,
   LessonIndexStatus,
@@ -286,6 +287,53 @@ export function studentProgress(
         topicName: 'Light',
         score: 75,
         gradedAt: '2026-12-20T11:00:00Z',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export function courseProgress(
+  overrides: Partial<CourseProgress> = {},
+): CourseProgress {
+  return {
+    courseId: 'c-1',
+    students: 3,
+    topics: [
+      {
+        topicId: 'tp-1',
+        topicName: 'Light',
+        averageMastery: 0.3,
+        studentsBelowDeveloping: 2,
+      },
+      {
+        topicId: 'tp-2',
+        topicName: 'Roots',
+        averageMastery: 0.8,
+        studentsBelowDeveloping: 0,
+      },
+    ],
+    studentSummaries: [
+      {
+        studentId: 'st-1',
+        displayName: 'Sam Student',
+        averageMastery: 0.2,
+        attemptsGraded: 4,
+        lastActiveAt: '2026-12-20T10:00:00Z',
+      },
+      {
+        studentId: 'st-2',
+        displayName: 'Ada Able',
+        averageMastery: 0.9,
+        attemptsGraded: 6,
+        lastActiveAt: '2026-12-21T10:00:00Z',
+      },
+      {
+        studentId: 'st-3',
+        displayName: 'Ben New',
+        averageMastery: 0,
+        attemptsGraded: 0,
+        lastActiveAt: null,
       },
     ],
     ...overrides,

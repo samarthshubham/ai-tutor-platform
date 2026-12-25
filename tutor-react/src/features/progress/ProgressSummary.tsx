@@ -8,21 +8,12 @@ import type {
 } from '../../api/models';
 import { EmptyState } from '../../ui/EmptyState';
 import { Markdown } from '../../ui/Markdown';
-import { radius } from '../../ui/theme';
 import { MasteryBars } from './MasteryBars';
 import { ScoreTrend } from './ScoreTrend';
 import { decimal, percent } from './mastery-bands';
+import { panel, tile, tiles } from './progress-styles';
 
 const mediumDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
-
-const panel = {
-  p: 5,
-  bgcolor: 'background.paper',
-  border: 1,
-  borderColor: 'divider',
-  borderRadius: `${radius.card}px`,
-  '& h2': { m: 0, mb: 4, fontSize: 16, fontWeight: 600 },
-} as const;
 
 interface ProgressSummaryProps {
   progress: StudentProgress;
@@ -69,29 +60,15 @@ export function ProgressSummary({
 
   return (
     <Box sx={{ display: 'grid', gap: 6 }}>
-      <Box
-        component="dl"
-        aria-label="Practice totals"
-        sx={{
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
-          gap: 4,
-          m: 0,
-        }}
-      >
+      <Box component="dl" aria-label="Practice totals" sx={tiles}>
         {[
           ['Completed sessions', progress.sessionsCompleted],
           ['Graded attempts', progress.attemptsGraded],
           ['Average score', `${decimal.format(progress.averageScore)}%`],
         ].map(([label, value]) => (
-          <Box key={label} sx={{ ...panel, display: 'grid', gap: 1 }}>
-            <Box component="dt" sx={{ color: 'text.secondary' }}>
-              {label}
-            </Box>
-            <Box component="dd" sx={{ m: 0, fontSize: 36 }}>
-              {value}
-            </Box>
+          <Box key={label} sx={tile}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
           </Box>
         ))}
       </Box>
