@@ -2207,7 +2207,7 @@ Labels: `react` `documentation` · Size: S · Blocked by: E11-S13
 
 ## 8. GitHub tracking
 
-Each epic is a GitHub issue labelled `epic`, with its stories attached as sub-issues. Milestones M0 to M10 match the epics. Issues are generated from this file by `.github/scripts/create-issues.py`; if they drift, this file wins.
+Each epic is a GitHub issue labelled `epic`, with its stories attached as sub-issues. Milestones M0 to M11 match the epics. Issues are generated from this file by `.github/scripts/create-issues.py`; if they drift, this file wins.
 
 | Epic | Issue | Stories (sub-issues) |
 |---|---|---|
