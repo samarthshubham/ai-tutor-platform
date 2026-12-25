@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { isApiError, toApiError } from '../../api/errors';
+import { asApiError } from '../../api/errors';
 import { healthApi } from '../../api/health-api';
 import { queryKeys } from '../../api/query-keys';
 import { useSession } from '../../auth/session-context';
@@ -25,9 +25,7 @@ export function HomePage() {
       />
       {health.error ? (
         <ErrorBanner
-          error={
-            isApiError(health.error) ? health.error : toApiError(500, null)
-          }
+          error={asApiError(health.error)}
           onRetry={() => void health.refetch()}
         />
       ) : health.data ? (
