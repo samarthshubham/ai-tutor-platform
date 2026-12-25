@@ -1,4 +1,4 @@
-@ui @smoke
+@ui @smoke @react
 Feature: Sign in and the role-based shell
   People sign in on the Keycloak page and see the navigation of their role.
 

@@ -26,6 +26,7 @@ Integration tests share one container through a base class `IntegrationTest` in 
 | `@journey` | Crosses roles end to end (roadmap §3) |
 | `@smoke` | Main-path checks for the stack and app |
 | `@area-*` | Selects browser scenarios for a feature area |
+| `@react` | Also runs against the React app; a React story adds it to its feature once that feature passes there |
 
 The CI workflow verifies that demo data can be seeded twice with no writes on the second pass. The cross-role journeys create their own courses with a unique prefix, and the cleanup helper archives the courses and lessons. **Changed during build.** Pull requests that change only recognized feature folders select smoke checks and the affected browser scenarios. Shared stack or test code changes and pushes to `main` run the full suite, including both journeys. Docs-only changes skip the browser stack.
 

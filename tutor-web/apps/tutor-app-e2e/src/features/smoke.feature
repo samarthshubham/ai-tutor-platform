@@ -1,4 +1,4 @@
-@api @smoke
+@api @smoke @react
 Feature: Smoke test of the running stack
   The stack started by dev.sh or the e2e workflow answers on every port,
   sign-in works and the model seam replies.

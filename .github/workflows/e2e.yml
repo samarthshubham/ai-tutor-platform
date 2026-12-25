@@ -97,7 +97,8 @@ jobs:
           NX_DAEMON: 'false'
           NX_NO_CLOUD: 'true'
         run: |
-          nohup npx nx serve tutor-app --configuration=production >"$LOGS/tutor-app.log" 2>&1 &
+          setsid nohup npx nx serve tutor-app --configuration=production >"$LOGS/tutor-app.log" 2>&1 &
+          echo $! >"$LOGS/tutor-app.pid"
           for _ in $(seq 1 90); do
             curl -fsS http://localhost:4310/ | grep -q '<tp-root' && exit 0
             sleep 2
@@ -116,11 +117,15 @@ jobs:
       - name: Build and serve tutor-react on the same port
         working-directory: tutor-react
         run: |
-          pkill -f 'nx serve tutor-app' || true
+          kill -- "-$(cat "$LOGS/tutor-app.pid")" || true
           for _ in $(seq 1 30); do
-            curl -fsS http://localhost:4310/ >/dev/null 2>&1 || break
+            ss -ltn | grep -q ':4310 ' || break
             sleep 1
           done
+          if ss -ltn | grep -q ':4310 '; then
+            echo 'Port 4310 is still in use after stopping tutor-app' >&2
+            exit 1
+          fi
           npm ci
           npm run build
           nohup npm run preview >"$LOGS/tutor-react.log" 2>&1 &
@@ -131,10 +136,10 @@ jobs:
           cat "$LOGS/tutor-react.log"
           exit 1
 
-      - name: Run the smoke scenarios against tutor-react
+      - name: Run the React-ready scenarios against tutor-react
         working-directory: tutor-web
         env:
-          CYPRESS_tags: '@smoke'
+          CYPRESS_tags: '@react'
           NX_DAEMON: 'false'
           NX_NO_CLOUD: 'true'
         run: npx nx e2e tutor-app-e2e
