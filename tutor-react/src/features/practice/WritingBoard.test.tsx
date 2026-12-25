@@ -333,6 +333,48 @@ describe('WritingBoard', () => {
     expect(api.submitted).toEqual([{ answerText: null, selectedOption: 0 }]);
   });
 
+  it('works with the keyboard alone', async () => {
+    const api = serve({
+      sessions: [
+        practiceSession(),
+        practiceSession({
+          items: [
+            writtenItem(),
+            choiceItem({
+              status: 'GRADED',
+              selectedOption: 0,
+              grade: grade({ source: 'AUTO', score: 100 }),
+            }),
+          ],
+        }),
+      ],
+    });
+    renderBoard();
+    const tabTo = async (target: HTMLElement) => {
+      for (
+        let step = 0;
+        step < 30 && document.activeElement !== target;
+        step += 1
+      ) {
+        await userEvent.tab();
+      }
+      expect(target).toHaveFocus();
+    };
+
+    await tabTo(await screen.findByRole('button', { name: /Question 2/ }));
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { name: /Question 2/ })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('radio', { name: 'Light' })).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+    await tabTo(screen.getByRole('button', { name: 'Submit answer' }));
+    await userEvent.keyboard('{Enter}');
+
+    expect(await screen.findByTestId('choice-result')).toBeInTheDocument();
+    expect(api.submitted).toEqual([{ answerText: null, selectedOption: 0 }]);
+  });
+
   it('submits every draft at once', async () => {
     const submitted: string[] = [];
     serve();
