@@ -31,6 +31,7 @@ LABELS = {
     "ci": ("5319e7", "CI and automation"),
     "observability": ("fbca04", "Metrics, logs and dashboards"),
     "documentation": ("0075ca", "Docs and study material"),
+    "react": ("61dafb", "React app"),
     "size:S": ("ededed", "Up to 1 day"),
     "size:M": ("ededed", "2-3 days"),
     "size:L": ("ededed", "4-5 days"),
