@@ -1,5 +1,7 @@
 import type {
   Course,
+  Question,
+  QuestionGenerationJob,
   LessonIndexStatus,
   Page,
   PublishedLesson,
@@ -90,4 +92,65 @@ export function itemAt<T>(items: T[], index: number): T {
     throw new Error(`No item at ${index}`);
   }
   return item;
+}
+
+export function question(overrides: Partial<Question> = {}): Question {
+  return {
+    id: 'q-1',
+    courseId: 'c-1',
+    topicId: 'tp-1',
+    lessonId: 'l-1',
+    type: 'MCQ',
+    difficulty: 3,
+    stem: 'What do plants need to make sugar?',
+    options: ['Light', 'Salt', 'Sand', 'Iron'],
+    correctOption: 0,
+    referenceAnswer: null,
+    rubric: null,
+    source: 'AI',
+    status: 'DRAFT',
+    promptVersion: 'v1',
+    sourceChunkIds: null,
+    rejectReason: null,
+    createdAt: '2026-12-20T10:00:00Z',
+    ...overrides,
+  };
+}
+
+export function writtenQuestion(overrides: Partial<Question> = {}): Question {
+  return question({
+    id: 'q-2',
+    type: 'WRITING',
+    stem: 'Explain how leaves make food.',
+    options: null,
+    correctOption: null,
+    referenceAnswer:
+      'Leaves use light to turn water and carbon dioxide into sugar.',
+    rubric: [
+      { criterion: 'Names light', maxPoints: 2 },
+      { criterion: 'Names sugar', maxPoints: 1 },
+    ],
+    source: 'MANUAL',
+    ...overrides,
+  });
+}
+
+export function generationJob(
+  overrides: Partial<QuestionGenerationJob> = {},
+): QuestionGenerationJob {
+  return {
+    id: 'j-1',
+    lessonId: 'l-1',
+    topicId: 'tp-1',
+    type: 'MCQ',
+    difficulty: 3,
+    count: 2,
+    status: 'PENDING',
+    createdCount: 0,
+    skippedDuplicates: 0,
+    error: null,
+    createdAt: '2026-12-20T10:00:00Z',
+    finishedAt: null,
+    ...overrides,
+  };
 }

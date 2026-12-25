@@ -1,5 +1,6 @@
 @let item = question();
 <mat-card
+  data-testid="question-card"
   appearance="outlined"
   class="question-card"
   [attr.tabindex]="editable() && item.status === 'DRAFT' ? 0 : null"
