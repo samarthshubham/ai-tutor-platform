@@ -1,14 +1,10 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { allPages } from '../../api/all-pages';
 import { asApiError } from '../../api/errors';
 import type { PracticeSession } from '../../api/models';
-import { practiceApi } from '../../api/practice-api';
-import { queryKeys } from '../../api/query-keys';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorBanner } from '../../ui/ErrorBanner';
 import { Loading } from '../../ui/Loading';
@@ -17,6 +13,7 @@ import { StatusChip } from '../../ui/StatusChip';
 import { SymbolIcon } from '../../ui/SymbolIcon';
 import { radius } from '../../ui/theme';
 import { StartPracticeDialog } from './StartPracticeDialog';
+import { useMySessions } from './use-my-sessions';
 import { ProgressBar } from './ProgressBar';
 import {
   SESSION_GROUPS,
@@ -46,10 +43,7 @@ function sessionMeta(session: PracticeSession): string {
 
 export function PracticeListPage() {
   const [starting, setStarting] = useState(false);
-  const sessions = useQuery({
-    queryKey: [...queryKeys.practiceSessions({}), 'all'],
-    queryFn: () => allPages((page) => practiceApi.list({ page })),
-  });
+  const sessions = useMySessions();
 
   return (
     <Box sx={{ maxWidth: 1180, mx: 'auto' }}>

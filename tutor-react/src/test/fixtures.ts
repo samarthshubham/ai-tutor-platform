@@ -8,6 +8,8 @@ import type {
   PracticeGrade,
   PracticeItem,
   PracticeSession,
+  StudentProgress,
+  TopicMastery,
   PublishedLesson,
   StaffLesson,
 } from '../api/models';
@@ -245,6 +247,47 @@ export function practiceSession(
     completedAt: null,
     averageScore: null,
     items: [writtenItem(), choiceItem()],
+    ...overrides,
+  };
+}
+
+export function topicMastery(
+  overrides: Partial<TopicMastery> = {},
+): TopicMastery {
+  return {
+    topicId: 'tp-1',
+    topicName: 'Light',
+    mastery: 0.45,
+    band: 'DEVELOPING',
+    attempts: 3,
+    updatedAt: '2026-12-20T11:00:00Z',
+    ...overrides,
+  };
+}
+
+export function studentProgress(
+  overrides: Partial<StudentProgress> = {},
+): StudentProgress {
+  return {
+    studentId: 'u-1',
+    courseId: 'c-1',
+    sessionsCompleted: 2,
+    attemptsGraded: 5,
+    averageScore: 72.5,
+    scoreByDay: [
+      { date: '2026-12-20', averageScore: 80, attempts: 2 },
+      { date: '2026-12-18', averageScore: 60, attempts: 3 },
+    ],
+    weakTopics: [{ topicId: 'tp-2', topicName: 'Roots', mastery: 0.2 }],
+    recentAttempts: [
+      {
+        attemptId: 'a-1',
+        questionStem: 'Explain how leaves make food.',
+        topicName: 'Light',
+        score: 75,
+        gradedAt: '2026-12-20T11:00:00Z',
+      },
+    ],
     ...overrides,
   };
 }

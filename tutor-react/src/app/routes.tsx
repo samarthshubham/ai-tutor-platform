@@ -138,7 +138,15 @@ const pages: PageRoute[] = [
         Component: m.WritingBoardPage,
       })),
   },
-  { path: 'progress', title: 'Progress', roles: ['STUDENT'] },
+  {
+    path: 'progress',
+    title: 'Progress',
+    roles: ['STUDENT'],
+    lazy: () =>
+      import('../features/progress/ProgressPage').then((m) => ({
+        Component: m.ProgressPage,
+      })),
+  },
   { path: 'students', title: 'Students', roles: ['TUTOR', 'PARENT'] },
   {
     path: 'students/:studentId',
