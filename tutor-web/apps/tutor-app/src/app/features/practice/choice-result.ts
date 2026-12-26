@@ -3,6 +3,7 @@ import { PracticeItem } from '@tutor-web/api';
 
 @Component({
   selector: 'tp-choice-result',
+  host: { 'data-testid': 'choice-result' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (item().question.options; as options) {

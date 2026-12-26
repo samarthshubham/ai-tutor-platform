@@ -111,14 +111,42 @@ const pages: PageRoute[] = [
         Component: m.QuestionBankPage,
       })),
   },
-  { path: 'practice', title: 'Practice', roles: ['STUDENT'] },
+  {
+    path: 'practice',
+    title: 'Practice',
+    roles: ['STUDENT'],
+    lazy: () =>
+      import('../features/practice/PracticeListPage').then((m) => ({
+        Component: m.PracticeListPage,
+      })),
+  },
   {
     path: 'practice/:sessionId/results',
     title: 'Practice results',
     roles: ['STUDENT', 'TUTOR', 'TEACHER', 'PARENT'],
+    lazy: () =>
+      import('../features/practice/PracticeResultsPage').then((m) => ({
+        Component: m.PracticeResultsPage,
+      })),
   },
-  { path: 'practice/:sessionId', title: 'Writing board', roles: ['STUDENT'] },
-  { path: 'progress', title: 'Progress', roles: ['STUDENT'] },
+  {
+    path: 'practice/:sessionId',
+    title: 'Writing board',
+    roles: ['STUDENT'],
+    lazy: () =>
+      import('../features/practice/WritingBoardPage').then((m) => ({
+        Component: m.WritingBoardPage,
+      })),
+  },
+  {
+    path: 'progress',
+    title: 'Progress',
+    roles: ['STUDENT'],
+    lazy: () =>
+      import('../features/progress/ProgressPage').then((m) => ({
+        Component: m.ProgressPage,
+      })),
+  },
   { path: 'students', title: 'Students', roles: ['TUTOR', 'PARENT'] },
   {
     path: 'students/:studentId',

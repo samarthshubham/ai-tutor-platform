@@ -4,6 +4,12 @@ import type {
   QuestionGenerationJob,
   LessonIndexStatus,
   Page,
+  PracticeAttempt,
+  PracticeGrade,
+  PracticeItem,
+  PracticeSession,
+  StudentProgress,
+  TopicMastery,
   PublishedLesson,
   StaffLesson,
 } from '../api/models';
@@ -151,6 +157,137 @@ export function generationJob(
     error: null,
     createdAt: '2026-12-20T10:00:00Z',
     finishedAt: null,
+    ...overrides,
+  };
+}
+
+export function attempt(
+  overrides: Partial<PracticeAttempt> = {},
+): PracticeAttempt {
+  return {
+    id: 'a-1',
+    status: 'DRAFT',
+    draftText: null,
+    selectedOption: null,
+    answerText: null,
+    draftSavedAt: null,
+    submittedAt: null,
+    grade: null,
+    ...overrides,
+  };
+}
+
+export function grade(overrides: Partial<PracticeGrade> = {}): PracticeGrade {
+  return {
+    id: 'g-1',
+    source: 'AI',
+    score: 75,
+    feedback: 'Name the **gas** that enters.',
+    perCriterion: [
+      { criterion: 'Names light', maxPoints: 2, points: 2, comment: 'Clear.' },
+    ],
+    misconceptions: ['Thinks roots make sugar'],
+    gradedAt: '2026-12-20T11:00:00Z',
+    graderName: null,
+    ...overrides,
+  };
+}
+
+export function writtenItem(
+  overrides: Partial<PracticeAttempt> = {},
+): PracticeItem {
+  return {
+    position: 1,
+    question: {
+      id: 'q-2',
+      type: 'WRITING',
+      difficulty: 3,
+      stem: 'Explain how leaves make food.',
+      options: null,
+      topicId: 'tp-1',
+      aiGenerated: false,
+      awaitingReview: false,
+    },
+    attempt: attempt(overrides),
+  };
+}
+
+export function choiceItem(
+  overrides: Partial<PracticeAttempt> = {},
+): PracticeItem {
+  return {
+    position: 2,
+    question: {
+      id: 'q-1',
+      type: 'MCQ',
+      difficulty: 3,
+      stem: 'What do plants need to make sugar?',
+      options: ['Light', 'Salt', 'Sand', 'Iron'],
+      topicId: 'tp-1',
+      aiGenerated: true,
+      awaitingReview: true,
+    },
+    attempt: attempt({ id: 'a-2', ...overrides }),
+  };
+}
+
+export function practiceSession(
+  overrides: Partial<PracticeSession> = {},
+): PracticeSession {
+  return {
+    id: 's-1',
+    studentId: 'u-student',
+    courseId: 'c-1',
+    mode: 'SELF',
+    title: 'Photosynthesis practice',
+    status: 'IN_PROGRESS',
+    assignedBy: null,
+    dueAt: null,
+    createdAt: '2026-12-20T10:00:00Z',
+    completedAt: null,
+    averageScore: null,
+    items: [writtenItem(), choiceItem()],
+    ...overrides,
+  };
+}
+
+export function topicMastery(
+  overrides: Partial<TopicMastery> = {},
+): TopicMastery {
+  return {
+    topicId: 'tp-1',
+    topicName: 'Light',
+    mastery: 0.45,
+    band: 'DEVELOPING',
+    attempts: 3,
+    updatedAt: '2026-12-20T11:00:00Z',
+    ...overrides,
+  };
+}
+
+export function studentProgress(
+  overrides: Partial<StudentProgress> = {},
+): StudentProgress {
+  return {
+    studentId: 'u-1',
+    courseId: 'c-1',
+    sessionsCompleted: 2,
+    attemptsGraded: 5,
+    averageScore: 72.5,
+    scoreByDay: [
+      { date: '2026-12-20', averageScore: 80, attempts: 2 },
+      { date: '2026-12-18', averageScore: 60, attempts: 3 },
+    ],
+    weakTopics: [{ topicId: 'tp-2', topicName: 'Roots', mastery: 0.2 }],
+    recentAttempts: [
+      {
+        attemptId: 'a-1',
+        questionStem: 'Explain how leaves make food.',
+        topicName: 'Light',
+        score: 75,
+        gradedAt: '2026-12-20T11:00:00Z',
+      },
+    ],
     ...overrides,
   };
 }

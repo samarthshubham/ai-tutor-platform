@@ -313,9 +313,13 @@ describe('CourseListPage for students', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'My courses' }),
     ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Start practice' }),
+    );
     expect(
-      screen.getByRole('link', { name: 'Start practice' }),
-    ).toHaveAttribute('href', '/practice');
+      await screen.findByRole('dialog', { name: 'Start practice' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(
       await screen.findByRole('heading', { name: /Your courses/ }),
     ).toHaveTextContent('21');

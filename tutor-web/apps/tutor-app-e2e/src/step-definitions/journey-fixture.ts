@@ -4,6 +4,7 @@ import {
   createRunPrefix,
   purgeJourneyCourse,
 } from '@tutor-web/e2e-support';
+import { chooseFrom, fieldLabelled } from './fields';
 import type { PracticeSession } from './journey-model';
 
 interface Identified {
@@ -92,15 +93,12 @@ export function button(name: string) {
 }
 
 export function select(field: string, value: string) {
-  cy.contains('mat-form-field', field).find('mat-select').click();
-  cy.contains('mat-option', value).click();
+  chooseFrom(field, value);
 }
 
 export function label(field: string, value: string) {
-  const control = () =>
-    cy.contains('mat-form-field', field).find('input, textarea');
-  control().clear();
-  control().type(value, { delay: 0 });
+  fieldLabelled(field).clear();
+  fieldLabelled(field).type(value, { delay: 0 });
 }
 
 export function startCourse(name: string) {
@@ -198,7 +196,7 @@ export function createPublishedLesson(
 export function confirmIndexed(chunks?: number) {
   cy.then(() => cy.visit(`/lessons/${journey.lessonId}`));
   const text = chunks ? `Indexed · ${chunks} chunks` : 'Indexed';
-  cy.contains('tp-lesson-index-chip mat-chip', text, {
+  cy.contains('[aria-label="Staff view"] [role="status"]', text, {
     timeout: boardTimeout,
   }).should('be.visible');
 }
@@ -210,9 +208,9 @@ export function startPractice(mode: 'SELF' | 'ADAPTIVE', count: number) {
   button('Start practice').click();
   select('Course', journey.title);
   if (mode === 'SELF') select('Topic', photosynthesis);
-  else cy.contains('label.mode-card', 'Adaptive').click();
-  cy.get('input[formControlName="questionCount"]').clear();
-  cy.get('input[formControlName="questionCount"]').type(String(count));
+  else cy.contains('label', 'Adaptive').click();
+  fieldLabelled('Number of questions').clear();
+  fieldLabelled('Number of questions').type(String(count));
   button('Start').click();
   cy.wait<unknown, PracticeSession>('@journeyPractice', {
     responseTimeout: 40_000,
@@ -256,7 +254,7 @@ export function confirmWrittenGrade(score: number) {
       'written grade should arrive on the writing board',
     ).to.include('AI graded');
   });
-  cy.get('tp-grade-details')
+  cy.get('section[aria-label="Grade"]')
     .should('contain.text', `${score}%`)
     .and('contain.text', 'Rubric scores')
     .and('contain.text', rubric[0].criterion);

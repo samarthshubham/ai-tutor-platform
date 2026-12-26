@@ -1,4 +1,4 @@
-@ui @smoke @area-practice
+@ui @smoke @area-practice @react
 Feature: Practice and grading
   Scenario: A student keeps a saved draft and a tutor can override its grade
     Given I am signed in as "student1"
