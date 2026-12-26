@@ -1,5 +1,6 @@
 import { After, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 import { apiRequestAs, createRunPrefix } from '@tutor-web/e2e-support';
+import { chooseFrom, fieldLabelled } from './fields';
 
 const science = 'Grade 8 Science';
 const waitForPage = 20_000;
@@ -69,7 +70,7 @@ function prepareAdaptiveCourse(title: string) {
     .should('eq', 200);
   cy.loginAs('teacher1');
   cy.then(() => cy.visit(`/lessons/${adaptiveLessonId}`));
-  cy.contains('tp-lesson-index-chip mat-chip', 'Indexed', {
+  cy.contains('[aria-label="Staff view"] [role="status"]', 'Indexed', {
     timeout: waitForPage,
   }).should('be.visible');
   cy.loginAs('student1');
@@ -90,11 +91,12 @@ After({ tags: '@adaptive-progress' }, () => {
   }
 });
 
+const studentCard = '[data-testid="student-card"]';
+const masteryBars = 'ul[aria-label="Mastery by topic"]';
+
 function selectOption(field: string, value: string) {
-  cy.contains('mat-form-field', field, { timeout: waitForPage })
-    .find('mat-select')
-    .click();
-  cy.contains('mat-option', value).click();
+  cy.contains('label[id], div[id]', field, { timeout: waitForPage });
+  chooseFrom(field, value);
 }
 
 When('I open the linked students page', () => {
@@ -102,17 +104,17 @@ When('I open the linked students page', () => {
 });
 
 Then('only Sam appears on the parent page', () => {
-  cy.get('tp-student-card', { timeout: waitForPage }).should('have.length', 1);
-  cy.contains('tp-student-card a', 'Sam Student').should('be.visible');
-  cy.contains('tp-student-card', 'Average mastery').should('be.visible');
-  cy.contains('tp-student-card', 'Last practice').should('be.visible');
+  cy.get(studentCard, { timeout: waitForPage }).should('have.length', 1);
+  cy.contains(`${studentCard} a`, 'Sam Student').should('be.visible');
+  cy.contains(studentCard, 'Average mastery').should('be.visible');
+  cy.contains(studentCard, 'Last practice').should('be.visible');
 });
 
 Then('Sam and Sara appear on the tutor page', () => {
-  cy.contains('tp-student-card a', 'Sam Student', {
+  cy.contains(`${studentCard} a`, 'Sam Student', {
     timeout: waitForPage,
   }).should('be.visible');
-  cy.contains('tp-student-card a', 'Sara Student').should('be.visible');
+  cy.contains(`${studentCard} a`, 'Sara Student').should('be.visible');
 });
 
 When("I open Sam's progress", () => {
@@ -130,13 +132,13 @@ When("I open Sam's progress", () => {
 });
 
 Then("I see Sam's topic mastery and score trend", () => {
-  cy.get('tp-mastery-bars', { timeout: waitForPage })
+  cy.get(masteryBars, { timeout: waitForPage })
     .should('contain.text', 'Photosynthesis')
     .and('contain.text', 'Respiration');
-  cy.get('tp-mastery-bars meter[aria-label="Photosynthesis mastery"]').should(
+  cy.get(`${masteryBars} [aria-label="Photosynthesis mastery"]`).should(
     'be.visible',
   );
-  cy.get('tp-score-trend [role="img"]')
+  cy.get('section[aria-label="Score trend"] [role="img"]')
     .should('have.attr', 'aria-label')
     .and('contain', 'Average score');
   cy.contains('summary', 'Show score trend data').click();
@@ -157,12 +159,12 @@ When(
     );
     cy.contains('button', /^\s*Assign practice\s*$/).click();
     selectOption('Filter by topic', 'Respiration');
-    cy.get('mat-dialog-container').within(() => {
-      cy.get('mat-checkbox input[type="checkbox"]', { timeout: waitForPage })
+    cy.get('[role="dialog"]').within(() => {
+      cy.get('input[type="checkbox"]', { timeout: waitForPage })
         .first()
         .check();
-      cy.get('input[formControlName="title"]').type(title);
-      cy.get('input[formControlName="title"]').should('have.value', title);
+      fieldLabelled('Title').type(title);
+      fieldLabelled('Title').should('have.value', title);
       cy.contains('button', /^\s*Assign practice\s*$/).click();
     });
     cy.wait('@assignProgressPractice')
@@ -211,10 +213,10 @@ When('I ask the tutor to choose adaptive questions', () => {
     timeout: waitForPage,
   }).click();
   selectOption('Course', title);
-  cy.contains('label.mode-card', 'Adaptive').click();
-  cy.get('mat-select[formControlName="topicId"]').should('not.exist');
-  cy.get('input[formControlName="questionCount"]').clear();
-  cy.get('input[formControlName="questionCount"]').type('1');
+  cy.contains('label', 'Adaptive').click();
+  cy.contains('label[id], div[id]', /^\s*Topic\s*$/).should('not.exist');
+  fieldLabelled('Number of questions').clear();
+  fieldLabelled('Number of questions').type('1');
   cy.contains('button', /^\s*Start\s*$/).click();
 });
 
@@ -235,7 +237,7 @@ Then('generated questions are labelled on the writing board', () => {
         'nav[aria-label="Questions"] button',
         new RegExp(`^\\s*Question ${generated?.position}\\b`),
       ).click();
-      cy.contains('mat-chip', 'AI generated, not yet reviewed').should(
+      cy.contains('[data-tone]', 'AI generated, not yet reviewed').should(
         'be.visible',
       );
       apiRequestAs('teacher1', {
@@ -246,7 +248,7 @@ Then('generated questions are labelled on the writing board', () => {
         .should('eq', 200);
       cy.reload();
       cy.get('nav[aria-label="Questions"]').should('be.visible');
-      cy.contains('mat-chip', 'AI generated, not yet reviewed').should(
+      cy.contains('[data-tone]', 'AI generated, not yet reviewed').should(
         'not.exist',
       );
     },

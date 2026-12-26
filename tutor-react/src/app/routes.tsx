@@ -65,6 +65,10 @@ const pages: PageRoute[] = [
     path: 'courses/:courseId/progress',
     title: 'Class progress',
     roles: ['TEACHER', 'ADMIN'],
+    lazy: () =>
+      import('../features/progress/ClassProgressPage').then((m) => ({
+        Component: m.ClassProgressPage,
+      })),
   },
   {
     path: 'courses/:courseId',
@@ -147,16 +151,32 @@ const pages: PageRoute[] = [
         Component: m.ProgressPage,
       })),
   },
-  { path: 'students', title: 'Students', roles: ['TUTOR', 'PARENT'] },
+  {
+    path: 'students',
+    title: 'Students',
+    roles: ['TUTOR', 'PARENT'],
+    lazy: () =>
+      import('../features/students/StudentListPage').then((m) => ({
+        Component: m.StudentListPage,
+      })),
+  },
   {
     path: 'students/:studentId',
     title: 'Student progress',
     roles: ['TUTOR', 'PARENT', 'TEACHER'],
+    lazy: () =>
+      import('../features/students/StudentPage').then((m) => ({
+        Component: m.StudentPage,
+      })),
   },
   {
     path: 'class-progress',
     title: 'Class progress',
     roles: ['TEACHER', 'ADMIN'],
+    lazy: () =>
+      import('../features/progress/ClassProgressPage').then((m) => ({
+        Component: m.ClassProgressPage,
+      })),
   },
   {
     path: 'chat/:conversationId?',
