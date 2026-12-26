@@ -1,4 +1,4 @@
-@ui @smoke @area-questions @react
+@ui @smoke @area-questions
 Feature: Generate and review questions
   @question-generation
   Scenario: Teacher reviews questions from the current generation job

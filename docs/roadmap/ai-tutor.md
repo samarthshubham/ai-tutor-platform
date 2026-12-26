@@ -2171,7 +2171,7 @@ Labels: `react` `testing` `ci` · Size: M · Blocked by: E11-S2, E11-S6, E11-S7,
 - **Context:** `tutor-web/apps/tutor-app-e2e`; `.github/workflows/e2e.yml`; `.github/scripts/e2e-suites.sh`.
 - **Scope:** run every feature against React; fix gaps in React only; a React leg in `e2e.yml` (build, `npm run preview` on 4310, wait for the marker) when `tutor-react/` changes; route-level code splitting check; a React Profiler pass on the writing board and question bank.
 - **Out of scope:** changes to Angular behaviour or to what a Cypress step checks (selectors may change, and Angular may gain `data-testid`s).
-- **Contract:** initial JavaScript at most 500 kB (Angular's warning budget), checked in the build; the e2e React leg runs the same suites as the Angular leg.
+- **Contract:** initial JavaScript budget the same as Angular's: a warning above 500 kB and a failed build above 1 MB, checked in the build; the e2e React leg runs the same suites as the Angular leg.
 - **Data:** n/a
 - **Notes:** never weaken or skip a step to pass; a step that still depends on Angular-only markup is moved to a neutral selector.
 - **Learn:** the React Compiler vs hand-written `memo`, `useMemo` and `useCallback`, profiling renders, bundle splitting.

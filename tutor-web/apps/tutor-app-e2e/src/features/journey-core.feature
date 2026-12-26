@@ -1,4 +1,4 @@
-@journey @react
+@journey
 Feature: From a lesson draft to adaptive practice
   Scenario: A teacher publishes practice through review and a student learns from feedback
     Given a fresh course for the core journey

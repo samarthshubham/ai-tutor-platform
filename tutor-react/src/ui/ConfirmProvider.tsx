@@ -1,13 +1,36 @@
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
-import Icon from '@mui/material/Icon';
-import { useRef, useState, type ReactNode } from 'react';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ConfirmContext, type ConfirmOptions } from './confirm-context';
-import { radius } from './theme';
+
+const ConfirmDialog = lazy(() =>
+  import('./ConfirmDialog').then((m) => ({ default: m.ConfirmDialog })),
+);
+
+class DialogLoadBoundary extends Component<{
+  children: ReactNode;
+  onError: () => void;
+}> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override componentDidCatch(error: Error) {
+    console.error(error);
+    this.props.onError();
+  }
+
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 interface PendingConfirm extends ConfirmOptions {
   resolve: (confirmed: boolean) => void;
@@ -36,43 +59,23 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext value={confirm}>
       {children}
-      <Dialog
-        open={open}
-        onClose={() => close(false)}
-        aria-labelledby="confirm-title"
-        aria-describedby="confirm-message"
-        slotProps={{
-          paper: { sx: { width: 420, maxWidth: 'calc(100vw - 32px)' } },
-          transition: { onExited: () => setPending(null) },
-        }}
-      >
-        {pending?.icon && (
-          <Box
-            aria-hidden="true"
-            sx={{
-              display: 'grid',
-              placeItems: 'center',
-              width: 44,
-              height: 44,
-              mt: 6,
-              mx: 6,
-              borderRadius: `${radius.control}px`,
-              bgcolor: 'rgba(var(--mui-palette-error-mainChannel) / 0.16)',
-              color: 'error.main',
-            }}
-          >
-            <Icon>{pending.icon}</Icon>
-          </Box>
-        )}
-        <DialogTitle id="confirm-title">{pending?.title}</DialogTitle>
-        <DialogContent id="confirm-message">{pending?.message}</DialogContent>
-        <DialogActions>
-          <Button onClick={() => close(false)}>{pending?.cancelLabel}</Button>
-          <Button variant="contained" color="error" onClick={() => close(true)}>
-            {pending?.confirmLabel}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {pending && (
+        <DialogLoadBoundary
+          onError={() => {
+            close(false);
+            setPending(null);
+          }}
+        >
+          <Suspense fallback={null}>
+            <ConfirmDialog
+              open={open}
+              options={pending}
+              onClose={close}
+              onExited={() => setPending(null)}
+            />
+          </Suspense>
+        </DialogLoadBoundary>
+      )}
     </ConfirmContext>
   );
 }

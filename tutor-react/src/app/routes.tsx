@@ -2,7 +2,6 @@ import { Navigate, type RouteObject } from 'react-router';
 import { ROLES, type Role } from '../api/models';
 import { HomeRedirect } from '../auth/HomeRedirect';
 import { RequireRole } from '../auth/RequireRole';
-import { AppShell } from './AppShell';
 import { RouteError } from './RouteError';
 
 interface PageRoute {
@@ -228,7 +227,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomeRedirect /> },
       {
-        element: <AppShell />,
+        lazy: () =>
+          import('./AppShell').then((m) => ({ Component: m.AppShell })),
         children: [
           { errorElement: <RouteError />, children: pages.map(toRoute) },
         ],
