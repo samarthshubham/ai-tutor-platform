@@ -86,7 +86,9 @@ Then('I can delete the conversation after confirming', () => {
       .contains('button', 'Delete')
       .click(),
   );
-  cy.get('[role="dialog"]').contains('button', 'Delete').click();
+  cy.get('[role="dialog"]', { timeout: 10_000 })
+    .contains('button', 'Delete')
+    .click();
   cy.wait('@deleteChat').its('response.statusCode').should('eq', 204);
   cy.location('pathname').should('eq', '/chat');
   cy.then(() => {
