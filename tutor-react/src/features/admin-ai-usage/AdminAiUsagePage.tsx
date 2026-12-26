@@ -115,6 +115,12 @@ export function AdminAiUsagePage() {
   const outcome = oneOf(AI_OUTCOMES, searchParams.get('outcome'));
   const [draft, setDraft] = useState({ from, to });
   const [dateError, setDateError] = useState(false);
+  const [syncedRange, setSyncedRange] = useState({ from, to });
+  if (from !== syncedRange.from || to !== syncedRange.to) {
+    setSyncedRange({ from, to });
+    setDraft({ from, to });
+    setDateError(false);
+  }
 
   const range: AiUsageRange = {
     ...(from && { from: `${from}T00:00:00Z` }),
@@ -160,6 +166,7 @@ export function AdminAiUsagePage() {
     if (draft.from === from && draft.to === to) {
       void usage.refetch();
     } else {
+      setSyncedRange(draft);
       setParams({ from: draft.from, to: draft.to }, false);
     }
   };

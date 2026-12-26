@@ -4,7 +4,7 @@ import Icon from '@mui/material/Icon';
 import InputAdornment from '@mui/material/InputAdornment';
 import TextField from '@mui/material/TextField';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { asApiError } from '../../api/errors';
 import {
@@ -16,7 +16,6 @@ import {
 } from '../../api/models';
 import { queryKeys } from '../../api/query-keys';
 import { userApi } from '../../api/user-api';
-import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { usePagination } from '../../hooks/use-pagination';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorBanner } from '../../ui/ErrorBanner';
@@ -45,7 +44,12 @@ export function AdminUsersPage() {
   const role = roleParam(searchParams.get('role'));
   const q = searchParams.get('q') ?? '';
   const [search, setSearch] = useState(q);
-  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const [syncedQ, setSyncedQ] = useState(q);
+  if (q !== syncedQ) {
+    setSyncedQ(q);
+    setSearch(q);
+  }
+  const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [linking, setLinking] = useState<User | null>(null);
 
   const setFilter = (name: 'role' | 'q', value: string) =>
@@ -59,13 +63,19 @@ export function AdminUsersPage() {
       return params;
     });
 
-  const applySearch = useEffectEvent((value: string) => {
-    if (value.trim() !== q) {
-      setFilter('q', value.trim());
-    }
-  });
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
 
-  useEffect(() => applySearch(debouncedSearch), [debouncedSearch]);
+  const changeSearch = (value: string) => {
+    setSearch(value);
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => {
+      const trimmed = value.trim();
+      if (trimmed !== q) {
+        setSyncedQ(trimmed);
+        setFilter('q', trimmed);
+      }
+    }, SEARCH_DEBOUNCE_MS);
+  };
 
   const query: UserQuery = { q, page, size: PAGE_SIZE, ...(role && { role }) };
   const users = useQuery({
@@ -119,7 +129,7 @@ export function AdminUsersPage() {
           type="search"
           label="Search name or username"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => changeSearch(event.target.value)}
           sx={{ minWidth: 280, flex: '1 1 280px', maxWidth: 420 }}
           slotProps={{
             input: {

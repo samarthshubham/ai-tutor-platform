@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { User } from '../../api/models';
@@ -141,6 +141,24 @@ describe('AdminUsersPage', () => {
       within(await findUsersTable()).getByText('Sid Student'),
     ).toBeInTheDocument();
     expect(api.queries.at(-1)?.get('q')).toBe('sid');
+  });
+
+  it('follows the URL when the user goes back', async () => {
+    serve();
+    const { router } = renderPage();
+
+    await screen.findByText('Sam Student');
+    const search = screen.getByRole('searchbox', {
+      name: 'Search name or username',
+    });
+    await userEvent.type(search, 'sid');
+    await waitFor(() => expect(router.state.location.search).toBe('?q=sid'));
+    await act(() => router.navigate(-1));
+
+    await waitFor(() => expect(search).toHaveValue(''));
+    expect(await screen.findByText('Sam Student')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(router.state.location.search).toBe('');
   });
 
   it('reads the filters from the URL', async () => {

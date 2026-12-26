@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { AiCall, AiUsageRow } from '../../api/models';
@@ -146,6 +146,25 @@ describe('AdminAiUsagePage', () => {
     );
     expect(api.usageQueries.at(-1)?.get('to')).toBe(
       '2026-12-20T23:59:59.999999Z',
+    );
+  });
+
+  it('resets the date inputs when the user goes back', async () => {
+    serve();
+    const { router } = renderPage();
+
+    await screen.findByRole('table', { name: 'Usage by feature' });
+    await userEvent.type(screen.getByLabelText('From (UTC)'), '2026-12-10');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Apply date range' }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.search).toBe('?from=2026-12-10'),
+    );
+    await act(() => router.navigate(-1));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('From (UTC)')).toHaveValue(''),
     );
   });
 
