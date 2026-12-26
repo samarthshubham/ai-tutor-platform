@@ -187,7 +187,15 @@ const pages: PageRoute[] = [
         Component: m.ChatPage,
       })),
   },
-  { path: 'notifications', title: 'Notifications', roles: ROLES },
+  {
+    path: 'notifications',
+    title: 'Notifications',
+    roles: ROLES,
+    lazy: () =>
+      import('../features/notifications/NotificationsPage').then((m) => ({
+        Component: m.NotificationsPage,
+      })),
+  },
 ];
 
 function toRoute({ path, title, roles, lazy }: PageRoute): RouteObject {

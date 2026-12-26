@@ -4,6 +4,7 @@ import Button from '@mui/material/Button';
 import Drawer from '@mui/material/Drawer';
 import Icon from '@mui/material/Icon';
 import IconButton from '@mui/material/IconButton';
+import { NotificationBell } from '../features/notifications/NotificationBell';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -183,6 +184,7 @@ export function AppShell() {
               )}
               <strong aria-current="page">{pageLabel}</strong>
             </Box>
+            <NotificationBell />
             <Button
               variant="outlined"
               color="inherit"

@@ -4,6 +4,7 @@ import type {
   Question,
   QuestionGenerationJob,
   LessonIndexStatus,
+  Notification,
   Page,
   PracticeAttempt,
   PracticeGrade,
@@ -336,6 +337,21 @@ export function courseProgress(
         lastActiveAt: null,
       },
     ],
+    ...overrides,
+  };
+}
+
+export function notification(
+  overrides: Partial<Notification> = {},
+): Notification {
+  return {
+    id: 'n-1',
+    type: 'PRACTICE_ASSIGNED',
+    title: 'New practice assigned',
+    body: 'Your tutor assigned Photosynthesis practice.',
+    link: '/practice/s-1',
+    readAt: null,
+    createdAt: '2026-12-20T10:00:00Z',
     ...overrides,
   };
 }

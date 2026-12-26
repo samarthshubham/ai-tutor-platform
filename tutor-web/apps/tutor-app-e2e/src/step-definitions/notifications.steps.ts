@@ -5,6 +5,7 @@ import {
   When,
 } from '@badeball/cypress-cucumber-preprocessor';
 import { apiRequestAs } from '@tutor-web/e2e-support';
+import { checkboxLabelled } from './fields';
 
 const preferencesPath = '/api/notification-preferences';
 const waitForPage = 20_000;
@@ -67,10 +68,10 @@ Given('the parent has default notification preferences', () => {
 When('I switch off notification email and mute practice grades', () => {
   cy.contains('h2', 'Inbox', { timeout: waitForPage }).should('be.visible');
   cy.contains('h2', 'Preferences').should('be.visible');
-  cy.get('button[role="switch"][aria-labelledby="email-notifications-label"]', {
+  cy.get('[role="switch"][aria-labelledby="email-notifications-label"]', {
     timeout: waitForPage,
   }).click();
-  cy.contains('mat-checkbox', 'Practice graded').find('input').check();
+  checkboxLabelled('Practice graded').check();
   cy.contains('button', 'Save preferences').click();
   cy.contains('[role="status"]', 'Preferences saved.').should('be.visible');
 });
@@ -79,13 +80,16 @@ Then('the notification preferences survive a reload', () => {
   cy.reload();
   cy.contains('h2', 'Inbox', { timeout: waitForPage }).should('be.visible');
   cy.contains('h2', 'Preferences').should('be.visible');
-  cy.get('button[role="switch"][aria-labelledby="email-notifications-label"]', {
+  cy.get('[role="switch"][aria-labelledby="email-notifications-label"]', {
     timeout: waitForPage,
-  }).should('have.attr', 'aria-checked', 'false');
-  cy.contains('mat-checkbox', 'Practice graded')
-    .find('input')
-    .should('be.checked');
-  cy.contains('mat-checkbox', 'Practice assigned').should('not.exist');
+  }).should(($switch) => {
+    const on = $switch.is('input')
+      ? $switch.prop('checked')
+      : $switch.attr('aria-checked') === 'true';
+    expect(on, 'email notifications on').to.equal(false);
+  });
+  checkboxLabelled('Practice graded').should('be.checked');
+  cy.contains('label', /^\s*Practice assigned\s*$/).should('not.exist');
 });
 
 After({ tags: '@parent-preferences' }, () => {
