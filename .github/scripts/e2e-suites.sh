@@ -24,6 +24,13 @@ while IFS= read -r path; do
     tutor-web/apps/tutor-app/src/app/features/chat/*) areas[chat]=1 ;;
     tutor-web/apps/tutor-app/src/app/features/notifications/*) areas[notifications]=1 ;;
     tutor-react/*.md) ;;
+    tutor-react/src/features/admin-users/*) areas[users]=1; react=1 ;;
+    tutor-react/src/features/courses/*|tutor-react/src/features/lessons/*|tutor-react/src/features/admin-review/*) areas[lessons]=1; react=1 ;;
+    tutor-react/src/features/question*/*) areas[questions]=1; react=1 ;;
+    tutor-react/src/features/practice/*) areas[practice]=1; react=1 ;;
+    tutor-react/src/features/progress/*|tutor-react/src/features/students/*) areas[progress]=1; react=1 ;;
+    tutor-react/src/features/chat/*) areas[chat]=1; react=1 ;;
+    tutor-react/src/features/notifications/*) areas[notifications]=1; react=1 ;;
     tutor-react/*) react=1 ;;
     tutor-api/*|tutor-web/*|infra/*|dev.sh|.github/workflows/e2e.yml|.github/scripts/*e2e-suites.sh)
       output true ''

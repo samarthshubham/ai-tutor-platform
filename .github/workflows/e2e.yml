@@ -136,9 +136,11 @@ jobs:
           cat "$LOGS/tutor-react.log"
           exit 1
 
-      - name: Run the React-ready scenarios against tutor-react
+      - name: Run the same scenarios against tutor-react
         working-directory: tutor-web/apps/tutor-app-e2e
-        run: npx cypress run --expose tags=@react
+        env:
+          CYPRESS_tags: ${{ needs.changes.outputs.tags }}
+        run: npx cypress run
 
       - name: Collect container logs
         if: failure()
