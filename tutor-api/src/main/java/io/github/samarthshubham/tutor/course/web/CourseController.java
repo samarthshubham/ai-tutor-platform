@@ -1,6 +1,7 @@
 package io.github.samarthshubham.tutor.course.web;
 
 import io.github.samarthshubham.tutor.common.api.PageResponse;
+import io.github.samarthshubham.tutor.course.service.CourseDeletion;
 import io.github.samarthshubham.tutor.course.service.CourseResponse;
 import io.github.samarthshubham.tutor.course.service.CourseService;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
@@ -13,6 +14,7 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,9 +44,11 @@ public class CourseController {
       @Size(max = 2000) String description) {}
 
   private final CourseService courses;
+  private final CourseDeletion deletion;
 
-  public CourseController(CourseService courses) {
+  public CourseController(CourseService courses, CourseDeletion deletion) {
     this.courses = courses;
+    this.deletion = deletion;
   }
 
   @GetMapping
@@ -90,5 +94,13 @@ public class CourseController {
   @Operation(summary = "Archive a course")
   public CourseResponse archive(CurrentUser user, @PathVariable UUID id) {
     return courses.archive(user, id);
+  }
+
+  @DeleteMapping("/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(summary = "Delete an archived course and everything in it")
+  public void delete(CurrentUser user, @PathVariable UUID id) {
+    deletion.delete(user, id);
   }
 }

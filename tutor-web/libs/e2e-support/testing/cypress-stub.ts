@@ -30,7 +30,14 @@ export function stubCypress(env: Record<string, unknown> = {}) {
     return chainable({ status: 200, body: {} as unknown });
   });
   const wrap = vi.fn(<T>(value: T) => chainable(value));
-  vi.stubGlobal('cy', { request, wrap });
+  const task = vi.fn((name: string, arg?: unknown, options?: unknown) => {
+    void name;
+    void arg;
+    void options;
+    return chainable(null);
+  });
+  const intercept = vi.fn();
+  vi.stubGlobal('cy', { request, wrap, task, intercept });
   vi.stubGlobal('Cypress', { env: (name: string) => env[name] });
-  return { request, wrap };
+  return { request, wrap, task, intercept };
 }

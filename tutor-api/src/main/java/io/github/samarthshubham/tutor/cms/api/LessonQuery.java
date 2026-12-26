@@ -11,4 +11,6 @@ public interface LessonQuery {
   Optional<LessonRef> findLesson(UUID lessonId);
 
   List<LessonRef> publishedSources(UUID courseId);
+
+  List<UUID> lessonIdsOf(UUID courseId);
 }

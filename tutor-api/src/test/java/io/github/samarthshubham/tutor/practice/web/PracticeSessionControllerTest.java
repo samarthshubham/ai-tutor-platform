@@ -2,6 +2,7 @@ package io.github.samarthshubham.tutor.practice.web;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -12,6 +13,7 @@ import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.identity.api.CurrentUserProvider;
 import io.github.samarthshubham.tutor.identity.api.Role;
 import io.github.samarthshubham.tutor.practice.service.AdaptiveSessionService;
+import io.github.samarthshubham.tutor.practice.service.PracticeDeletion;
 import io.github.samarthshubham.tutor.practice.service.SessionEventPublisher;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SubmitService;
@@ -40,6 +42,15 @@ class PracticeSessionControllerTest {
   @MockitoBean AdaptiveSessionService adaptive;
   @MockitoBean SubmitService submissions;
   @MockitoBean SessionEventPublisher events;
+  @MockitoBean PracticeDeletion deletion;
+
+  @Test
+  void onlyAdminsCanDeleteSession() {
+    new AuthorizationMatrix(mvc, () -> delete(PATH + "/" + ID))
+        .expect(204, Role.ADMIN)
+        .expect(403, Role.TEACHER, Role.TUTOR, Role.STUDENT, Role.PARENT)
+        .verify(401);
+  }
 
   @Test
   void onlyStudentsCanSubmitSession() {

@@ -1,9 +1,4 @@
-import {
-  After,
-  Given,
-  Then,
-  When,
-} from '@badeball/cypress-cucumber-preprocessor';
+import { Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 import { apiRequestAs, createRunPrefix } from '@tutor-web/e2e-support';
 import { fieldLabelled } from './fields';
 
@@ -64,21 +59,6 @@ Given(
       .should('equal', 200);
   },
 );
-
-After({ tags: '@question-generation' }, () => {
-  if (lessonId) {
-    apiRequestAs('teacher1', {
-      method: 'POST',
-      path: `/api/lessons/${lessonId}/archive`,
-    });
-  }
-  if (courseId) {
-    apiRequestAs('teacher1', {
-      method: 'POST',
-      path: `/api/courses/${courseId}/archive`,
-    });
-  }
-});
 
 function generated() {
   return cy.get(

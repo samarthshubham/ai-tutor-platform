@@ -5,4 +5,9 @@ export { stackUrl, type StackUrl } from './lib/stack-url';
 export { clearTokenCache, demoTokenRequest, tokenFor } from './lib/token';
 export { registerCommands } from './lib/commands';
 export { loginAs, signInOnKeycloakPage } from './lib/login';
-export { purgeJourneyCourse } from './lib/purge-course';
+export {
+  flushCreatedTestData,
+  ownTestData,
+  trackTestData,
+} from './lib/test-data';
+export type { TestResource } from './lib/test-resources';

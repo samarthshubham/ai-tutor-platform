@@ -1,5 +1,4 @@
 import {
-  After,
   Before,
   Given,
   Then,
@@ -10,9 +9,7 @@ import { chooseOption, fieldLabelled } from './fields';
 
 let courseTitle: string;
 let lessonTitle: string;
-let courseId: string | undefined;
 let lessonId: string | undefined;
-let studentId: string | undefined;
 const topic = 'Plant growth';
 const preview = 'A plant needs light';
 const revision = 'Plants use light to make sugars';
@@ -23,7 +20,7 @@ Before({ tags: '@ui' }, () => {
   const prefix = createRunPrefix();
   courseTitle = `${prefix} Science`;
   lessonTitle = `${prefix} Plant lesson`;
-  courseId = lessonId = studentId = undefined;
+  lessonId = undefined;
   consoleErrors = [];
 });
 
@@ -54,11 +51,9 @@ function reviewCard(): Cypress.Chainable<JQuery<HTMLElement>> {
 }
 
 Given('{string} has registered with the tutor app', (username: string) => {
-  apiRequestAs<{ id: string }>(username, { method: 'GET', path: '/api/me' })
-    .its('body.id')
-    .then((id) => {
-      studentId = id;
-    });
+  apiRequestAs(username, { method: 'GET', path: '/api/me' })
+    .its('status')
+    .should('eq', 200);
 });
 
 When('I create a course for this lesson', () => {
@@ -69,11 +64,7 @@ When('I create a course for this lesson', () => {
   label('Subject', 'Science');
   label('Grade level', '8');
   button('Create course').click();
-  cy.wait('@createCourse')
-    .its('response.body.id')
-    .then((id: string) => {
-      courseId = id;
-    });
+  cy.wait('@createCourse').its('response.statusCode').should('eq', 201);
   cy.contains('h1', courseTitle).should('be.visible');
 });
 
@@ -162,22 +153,4 @@ Then('I can read the published lesson in my course', () => {
   cy.contains('button', 'Archive lesson').should('not.exist');
   cy.get('[aria-label="Staff view"]').should('not.exist');
   cy.then(() => expect(consoleErrors, 'browser console errors').to.be.empty);
-});
-
-After({ tags: '@ui' }, () => {
-  if (lessonId)
-    apiRequestAs('teacher1', {
-      method: 'POST',
-      path: `/api/lessons/${lessonId}/archive`,
-    });
-  if (courseId && studentId)
-    apiRequestAs('teacher1', {
-      method: 'DELETE',
-      path: `/api/courses/${courseId}/enrollments/${studentId}`,
-    });
-  if (courseId)
-    apiRequestAs('teacher1', {
-      method: 'POST',
-      path: `/api/courses/${courseId}/archive`,
-    });
 });

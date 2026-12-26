@@ -1435,7 +1435,7 @@ Labels: `frontend` · Size: S · Blocked by: E8-S2, E1-S4
 
 ### E9 · Quality and docs
 
-Goal: the AI features are measured, observable and limited, the whole journey is automated, and the repository explains itself. S1, S2 and S4 can start once their dependencies are merged; S3 and S5 close the project.
+Goal: the AI features are measured, observable and limited, the whole journey is automated, and the repository explains itself. S1, S2 and S4 can start once their dependencies are merged; S3 and S5 close the project. S6 was added later so local e2e runs clean up after themselves.
 
 #### E9-S1 · Evaluation harness with golden sets
 Labels: `backend` `ai` `testing` · Size: M · Blocked by: E5-S2, E7-S3
@@ -1604,6 +1604,45 @@ Labels: `documentation` · Size: M · Blocked by: E9-S1, E9-S4
   - [ ] Guides for E1 to E4
   - [ ] Guides for E5 to E9
   - [ ] Link check
+
+#### E9-S6 · Delete endpoints and e2e tests that clean up after themselves
+Labels: `backend`, `testing` · Size: L · Blocked by: E9-S3, E11-S13
+- **Goal:** every e2e scenario creates its own data, tests on it, and deletes it, on both the Angular and React runs, so repeated and overlapping local runs pass and leave nothing behind.
+- **Context:** the e2e hooks can only archive, because the API has no delete. Archived test courses stay visible to their teacher and enrolled students, and lists sort by title, so local runs slowly push seeded courses off page 1 until scenarios time out. CI starts from an empty database and is not affected.
+- **Scope:**
+  - Admin `DELETE` for a course (archived first) and for a practice session, removing every connected row inside the module rules.
+  - One shared, framework-neutral cleanup in `libs/e2e-support`: run ownership, a ledger of created ids, cleanup after every scenario, and recovery of what dead runs left.
+- **Out of scope:** a delete button in either app; deleting users; running Angular and React against one stack at the same time (the Keycloak client allows only port 4310).
+- **Contract:**
+  - `DELETE /api/courses/{id}` (A): `204`; `409 CONFLICT` unless the course is `ARCHIVED`; deletes its topics, enrollments, lessons and versions, index rows and vector chunks, questions, generation jobs, practice sessions with items, attempts and grades, chat conversations with memory, topic mastery of its topics and notifications about its lessons, sessions and jobs. One transaction.
+  - `DELETE /api/practice-sessions/{id}` (A): `204`; deletes the session with its items, attempts, grades and notifications, and recomputes the student's mastery of the affected topics. One transaction.
+  - A repeated delete returns `404`, the same as a missing or hidden id.
+  - Events: `course.api.CourseDeleting`, published inside the delete transaction before the course rows go, with ordered listeners in notify, mastery, practice and cms; `practice.api.SessionDeleted`, published after the session rows go, with listeners in mastery and notify.
+  - e2e: each run records its pid and the ids it creates in a shared temporary folder; an `After` hook deletes the scenario's ids whether it passed or failed; cleanup errors are logged and kept for later, never thrown; `before:run` deletes what dead runs recorded, and `e2e-` courses older than 24 hours that no live run owns; cleanup runs only against a local stack.
+- **Data:** none; seeded demo data is never deleted.
+- **Notes:**
+  - Delete in foreign key order; every foreign key is `NO ACTION` except chat memory. Vector chunks are deleted through `ContentIndexer`, which uses the same database transaction.
+  - A course is deleted by the e2e cleanup only when its title carries the run prefix and a run owns it; a session only when a run owns it.
+- **AC**
+  - [ ] Both endpoints behave as the contract says, and every connected row is gone after a course or session delete
+  - [ ] A failure in any delete step rolls the whole delete back
+  - [ ] Every scenario deletes the data it created, after a pass or a failure, without hiding the scenario's own result
+  - [ ] Two consecutive runs pass with no test data left for Angular then Angular, React then React, Angular then React, and React then Angular
+  - [ ] Two runs at the same time against one stack do not delete each other's data
+  - [ ] Data left by a killed run is removed by the next run; seeded demo data is untouched
+  - [ ] Backend, frontend, coverage and both e2e legs pass
+- **Tests:**
+  - web slice: `AuthorizationMatrix` rows for both endpoints
+  - integration: full delete graph, `409` for an active course, `404` on repeat and across schools, rollback, session delete with mastery recompute
+  - unit (e2e-support): ownership, cleanup outcomes, page walking, guards
+  - e2e: the run-order matrix above, run locally
+- **Demo:** run the e2e suite twice, then count `e2e-` courses: 0.
+- **Refs:** [01-module-design.md](../01-module-design.md), [04-test-strategy.md](../04-test-strategy.md)
+- **Tasks**
+  - [ ] Delete endpoints, events and listeners
+  - [ ] Backend tests
+  - [ ] Shared e2e ownership and cleanup
+  - [ ] Run-order matrix and recovery checks
 
 ### E10 · Modern UI
 
@@ -2225,6 +2264,6 @@ Each epic is a GitHub issue labelled `epic`, with its stories attached as sub-is
 | E6 | #32 | S1 #33, S2 #34, S3 #35, S4 #36 |
 | E7 | #37 | S1 #38, S2 #39, S3 #40, S4 #41 |
 | E8 | #42 | S1 #43, S2 #44, S3 #45 |
-| E9 | #46 | S1 #47, S2 #48, S3 #49, S4 #50, S5 #51 |
+| E9 | #46 | S1 #47, S2 #48, S3 #49, S4 #50, S5 #51, S6 #146 |
 | E10 | #97 | S1 #98, S2 #99, S3 #100, S4 #101, S5 #102, S6 #103, S7 #104, S8 #105 |
 | E11 | #115 | S1 #116, S2 #117, S3 #118, S4 #119, S5 #120, S6 #121, S7 #122, S8 #123, S9 #124, S10 #125, S11 #126, S12 #127, S13 #128, S14 #129 |

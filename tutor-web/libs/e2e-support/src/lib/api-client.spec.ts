@@ -30,6 +30,26 @@ describe('API client', () => {
     });
   });
 
+  it('records a course or session the API created for cleanup', () => {
+    cypress.request.mockReturnValueOnce(
+      chainable({ status: 201, body: { id: 'c1' } }),
+    );
+
+    apiRequest({ method: 'POST', path: '/api/courses', token: 'abc' });
+    apiRequest({
+      method: 'POST',
+      path: '/api/courses/c1/topics',
+      token: 'abc',
+    });
+
+    expect(cypress.task).toHaveBeenCalledTimes(1);
+    expect(cypress.task).toHaveBeenCalledWith(
+      'testData:own',
+      [{ kind: 'course', id: 'c1' }],
+      { log: false },
+    );
+  });
+
   it('sends no Authorization header without a token', () => {
     apiRequest({ method: 'GET', path: '/actuator/health' });
 

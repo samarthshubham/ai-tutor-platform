@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createRunPrefix, runPrefix, withRunPrefix } from './run-prefix';
+import {
+  createRunPrefix,
+  runPrefix,
+  runPrefixTime,
+  withRunPrefix,
+} from './run-prefix';
 
 describe('run prefix', () => {
   it('combines the time and a random suffix', () => {
@@ -23,5 +28,13 @@ describe('run prefix', () => {
     expect(withRunPrefix('Grade 8 Science')).toBe(
       `${runPrefix} Grade 8 Science`,
     );
+  });
+
+  it('reads the creation time back from a prefixed title', () => {
+    const now = Date.UTC(2026, 11, 26);
+
+    expect(runPrefixTime(`${createRunPrefix(now)} Science`)).toBe(now);
+    expect(runPrefixTime('Grade 8 Science')).toBeUndefined();
+    expect(runPrefixTime(createRunPrefix(now))).toBeUndefined();
   });
 });

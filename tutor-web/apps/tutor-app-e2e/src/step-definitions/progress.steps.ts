@@ -1,4 +1,4 @@
-import { After, Then, When } from '@badeball/cypress-cucumber-preprocessor';
+import { Then, When } from '@badeball/cypress-cucumber-preprocessor';
 import { apiRequestAs, createRunPrefix } from '@tutor-web/e2e-support';
 import { chooseFrom, fieldLabelled } from './fields';
 
@@ -75,21 +75,6 @@ function prepareAdaptiveCourse(title: string) {
   }).should('be.visible');
   cy.loginAs('student1');
 }
-
-After({ tags: '@adaptive-progress' }, () => {
-  if (adaptiveLessonId) {
-    apiRequestAs('teacher1', {
-      method: 'POST',
-      path: `/api/lessons/${adaptiveLessonId}/archive`,
-    });
-  }
-  if (adaptiveCourseId) {
-    apiRequestAs('teacher1', {
-      method: 'POST',
-      path: `/api/courses/${adaptiveCourseId}/archive`,
-    });
-  }
-});
 
 const studentCard = '[data-testid="student-card"]';
 const masteryBars = 'ul[aria-label="Mastery by topic"]';

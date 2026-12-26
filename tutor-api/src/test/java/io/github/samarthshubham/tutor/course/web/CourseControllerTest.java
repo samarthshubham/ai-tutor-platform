@@ -14,6 +14,7 @@ import io.github.samarthshubham.tutor.common.api.NotFoundException;
 import io.github.samarthshubham.tutor.common.api.PageResponse;
 import io.github.samarthshubham.tutor.common.api.ValidationException;
 import io.github.samarthshubham.tutor.course.api.CourseStatus;
+import io.github.samarthshubham.tutor.course.service.CourseDeletion;
 import io.github.samarthshubham.tutor.course.service.CourseResponse;
 import io.github.samarthshubham.tutor.course.service.CourseService;
 import io.github.samarthshubham.tutor.course.service.TopicResponse;
@@ -44,6 +45,7 @@ class CourseControllerTest {
   @Autowired CurrentUserProvider currentUserProvider;
 
   @MockitoBean CourseService courses;
+  @MockitoBean CourseDeletion deletion;
 
   private final CurrentUser teacher =
       new CurrentUser(UUID.randomUUID(), "kc", Role.TEACHER, SCHOOL);
