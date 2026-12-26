@@ -150,6 +150,83 @@ describe('ChatPage', () => {
     expect(historyReads).toBe(1);
   });
 
+  it("shows this visit's exchange after coming back to the conversation", async () => {
+    const saved: ChatMessage[] = [];
+    serve({
+      conversations: [
+        conversation,
+        { ...conversation, id: 'ch-3', title: 'Roots' },
+      ],
+    });
+    server.use(
+      http.get('*/api/chat/conversations/:id/messages', ({ params }) =>
+        HttpResponse.json(params['id'] === 'ch-1' ? saved : []),
+      ),
+      http.post('*/api/chat/conversations/:id/messages', () => {
+        saved.push(
+          { role: 'USER', text: 'Why?', createdAt: '2026-12-20T10:00:00Z' },
+          {
+            role: 'ASSISTANT',
+            text: 'Because of chlorophyll.',
+            createdAt: '2026-12-20T10:00:01Z',
+          },
+        );
+        return sse(token('Because of chlorophyll.'), done);
+      }),
+    );
+    renderChat();
+
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: 'Message' }),
+      'Why?{Enter}',
+    );
+    await screen.findByRole('list', { name: 'Sources' });
+    await userEvent.click(screen.getByRole('link', { name: /Roots/ }));
+    await screen.findByRole('heading', { name: 'Roots' });
+    await userEvent.click(
+      screen.getByRole('link', { name: /Why are leaves green\?/ }),
+    );
+
+    expect(
+      await screen.findByText('Because of chlorophyll.'),
+    ).toBeInTheDocument();
+  });
+
+  it('lets the user delete a conversation after leaving it mid-reply', async () => {
+    serve({
+      conversations: [
+        conversation,
+        { ...conversation, id: 'ch-3', title: 'Roots' },
+      ],
+      reply: () =>
+        new HttpResponse(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(token('Partial')));
+            },
+          }),
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        ),
+    });
+    renderChat();
+
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: 'Message' }),
+      'Explain{Enter}',
+    );
+    expect(await screen.findByText('Partial')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: /Roots/ }));
+    await userEvent.click(
+      screen.getByRole('link', { name: /Why are leaves green\?/ }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Delete Why are leaves green?' }),
+      ).toBeEnabled(),
+    );
+  });
+
   it('shows history and keeps Shift+Enter as a new line', async () => {
     const api = serve({
       history: [

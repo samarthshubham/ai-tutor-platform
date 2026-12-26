@@ -2,9 +2,10 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import TextField from '@mui/material/TextField';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -39,6 +40,7 @@ export function ChatThread({
   onStreamingChange,
   onActivity,
 }: ChatThreadProps) {
+  const queryClient = useQueryClient();
   const history = useQuery({
     queryKey: queryKeys.conversationHistory(conversationId),
     queryFn: () => chatApi.history(conversationId),
@@ -54,7 +56,20 @@ export function ChatThread({
   const transcript = useRef<HTMLDivElement>(null);
   const action = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => () => request.current?.abort(), []);
+  const leave = useEffectEvent(() => {
+    if (request.current) {
+      request.current.abort();
+      onStreamingChange(false);
+    }
+    if (nextTurnId.current > 0) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.conversationHistory(conversationId),
+        refetchType: 'none',
+      });
+    }
+  });
+
+  useEffect(() => () => leave(), []);
 
   useLayoutEffect(() => {
     const viewport = transcript.current;
