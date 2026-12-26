@@ -205,6 +205,11 @@ public class LessonService implements LessonQuery, TopicUsage {
     return versions.publishedSources(courseId);
   }
 
+  @Override
+  public List<UUID> lessonIdsOf(UUID courseId) {
+    return lessons.idsByCourse(courseId);
+  }
+
   LessonRef managedRef(CurrentUser user, UUID id) {
     return ref(requireManaged(user, id));
   }

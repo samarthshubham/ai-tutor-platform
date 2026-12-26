@@ -5,6 +5,7 @@ import io.github.samarthshubham.tutor.identity.api.CurrentUser;
 import io.github.samarthshubham.tutor.practice.domain.PracticeMode;
 import io.github.samarthshubham.tutor.practice.domain.SessionStatus;
 import io.github.samarthshubham.tutor.practice.service.AdaptiveSessionService;
+import io.github.samarthshubham.tutor.practice.service.PracticeDeletion;
 import io.github.samarthshubham.tutor.practice.service.SessionEventPublisher;
 import io.github.samarthshubham.tutor.practice.service.SessionService;
 import io.github.samarthshubham.tutor.practice.service.SessionView;
@@ -18,6 +19,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,11 +49,15 @@ public class PracticeSessionController {
 
   private final SessionEventPublisher events;
 
+  private final PracticeDeletion deletion;
+
   public PracticeSessionController(
       SessionService service,
       AdaptiveSessionService adaptive,
       SubmitService submissions,
-      SessionEventPublisher events) {
+      SessionEventPublisher events,
+      PracticeDeletion deletion) {
+    this.deletion = deletion;
     this.adaptive = adaptive;
     this.events = events;
     this.submissions = submissions;
@@ -99,5 +105,13 @@ public class PracticeSessionController {
   @Operation(summary = "Read a practice session with its items and attempts")
   public SessionView get(CurrentUser user, @PathVariable UUID id) {
     return service.get(user, id);
+  }
+
+  @DeleteMapping("/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(summary = "Delete a practice session with its attempts and grades")
+  public void delete(CurrentUser user, @PathVariable UUID id) {
+    deletion.deleteSession(user, id);
   }
 }

@@ -3,12 +3,14 @@ package io.github.samarthshubham.tutor.course.web;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import io.github.samarthshubham.tutor.common.api.PageResponse;
 import io.github.samarthshubham.tutor.course.api.CourseStatus;
+import io.github.samarthshubham.tutor.course.service.CourseDeletion;
 import io.github.samarthshubham.tutor.course.service.CourseResponse;
 import io.github.samarthshubham.tutor.course.service.CourseService;
 import io.github.samarthshubham.tutor.identity.api.CurrentUser;
@@ -37,6 +39,7 @@ class CourseControllerAuthorizationTest {
   @Autowired CurrentUserProvider currentUserProvider;
 
   @MockitoBean CourseService courses;
+  @MockitoBean CourseDeletion deletion;
 
   @BeforeEach
   void stub() {
@@ -90,6 +93,14 @@ class CourseControllerAuthorizationTest {
     new AuthorizationMatrix(mvc, () -> post("/api/courses/" + ID + "/archive"))
         .expect(200, Role.ADMIN, Role.TEACHER)
         .expect(403, Role.TUTOR, Role.STUDENT, Role.PARENT)
+        .verify(401);
+  }
+
+  @Test
+  void deleteCourse() {
+    new AuthorizationMatrix(mvc, () -> delete("/api/courses/" + ID))
+        .expect(204, Role.ADMIN)
+        .expect(403, Role.TEACHER, Role.TUTOR, Role.STUDENT, Role.PARENT)
         .verify(401);
   }
 }

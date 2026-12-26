@@ -5,8 +5,10 @@ import io.github.samarthshubham.tutor.mastery.domain.TopicMasteryId;
 import io.github.samarthshubham.tutor.mastery.domain.TopicMasteryRepository;
 import io.github.samarthshubham.tutor.practice.api.AttemptGraded;
 import io.github.samarthshubham.tutor.practice.api.PracticeQuery;
+import io.github.samarthshubham.tutor.practice.api.SessionDeleted;
 import io.github.samarthshubham.tutor.practice.api.TopicGrade;
 import java.util.Comparator;
+import java.util.UUID;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,10 +27,22 @@ public class MasteryListener {
   @Transactional
   public void graded(AttemptGraded event) {
     mastery.lockStudent(event.studentId());
-    var grades = practice.effectiveTopicGrades(event.studentId(), event.topicId());
-    if (grades.isEmpty()) return;
+    recalculate(event.studentId(), event.topicId());
+  }
 
-    var id = new TopicMasteryId(event.studentId(), event.topicId());
+  @EventListener
+  public void sessionDeleted(SessionDeleted event) {
+    mastery.lockStudent(event.studentId());
+    event.topicIds().forEach(topicId -> recalculate(event.studentId(), topicId));
+  }
+
+  private void recalculate(UUID studentId, UUID topicId) {
+    var grades = practice.effectiveTopicGrades(studentId, topicId);
+    var id = new TopicMasteryId(studentId, topicId);
+    if (grades.isEmpty()) {
+      mastery.findById(id).ifPresent(mastery::delete);
+      return;
+    }
     var row =
         mastery
             .findById(id)
