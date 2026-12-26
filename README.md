@@ -80,5 +80,6 @@ Stop the stack before restarting with another profile. Use `AI_PROFILE=fake-ai .
 - [Database schema](docs/05-database.md)
 - [Sequence diagrams](docs/07-key-flows.md)
 - [Frontend design and routes](docs/08-design-system.md)
+- [React frontend](docs/09-react-frontend.md) and its [study guide](docs/study/react/README.md)
 - [Roadmap and demo data](docs/roadmap/ai-tutor.md)
 - [Interview study guide](docs/study/00-overview.md)

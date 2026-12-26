@@ -6,7 +6,7 @@ AI Tutor Platform is a practice platform for schools and tutors. Teachers publis
 
 ![System context for the local tutor stack](diagrams/system-context.png)
 
-Docker Compose exposes Keycloak 26, PostgreSQL 16 with pgvector, Mailpit, Prometheus and Grafana on loopback. The web app and API run as host processes. The API uses port 9190, the Angular app uses 4310, and the model provider is selected by profile. The same PostgreSQL server hosts separate `tutor` and `keycloak` databases.
+Docker Compose exposes Keycloak 26, PostgreSQL 16 with pgvector, Mailpit, Prometheus and Grafana on loopback. The web app and API run as host processes. The API uses port 9190, and the model provider is selected by profile. The web app is either the Angular app (`tutor-web/`) or the React app (`tutor-react/`). Both serve on 4310, one at a time, so they share the Keycloak client, the `/api` proxy and the Cypress suite ([09-react-frontend.md](09-react-frontend.md)). The same PostgreSQL server hosts separate `tutor` and `keycloak` databases.
 
 ## Local configuration
 
@@ -67,4 +67,5 @@ A user has exactly one role.
 | [07-key-flows.md](07-key-flows.md) | Sequence diagrams for indexing, generation, grading and chat |
 | [openapi.yaml](openapi.yaml) | Springdoc export of the running API |
 | [08-design-system.md](08-design-system.md) | Routes, screens and shared UI rules |
+| [09-react-frontend.md](09-react-frontend.md) | React app: architecture, rules, decisions and the Angular to React map |
 | [roadmap/ai-tutor.md](roadmap/ai-tutor.md) | Goal, NFRs, demo data and the backlog |

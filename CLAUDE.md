@@ -24,6 +24,7 @@ A practice platform for schools and tutors: teachers publish lessons, a language
 | Sequence diagrams for indexing, generation, grading and chat | `docs/07-key-flows.md` |
 | Live-exported REST and SSE schema | `docs/openapi.yaml` |
 | Routes, screens, frontend rules | `docs/08-design-system.md` |
+| React app: architecture, rules, decisions | `docs/09-react-frontend.md` |
 
 The design docs are binding. If the code must differ, change the doc in the same pull request and write "Contract change" in the PR description.
 
@@ -82,6 +83,7 @@ docs/          reference docs, diagrams, OpenAPI, ADRs, roadmap and evaluation r
 - Markdown and model output are rendered only through the sanitising pipeline.
 - Clean up streams and timers on destroy.
 - Every new or changed page, dialog or menu follows the visual design in `docs/08-design-system.md` §6: theme tokens only, `tp-page-header` layout, shared chips, states and dialogs from `libs/ui`, a nav icon for new pages, works at 390 px. A screen with no design board gets one before it is built.
+- In `tutor-react/` the same rules apply in React form (see `docs/09-react-frontend.md` §Rules): HTTP only through `src/api`, server state in TanStack Query, states from `src/ui`, Markdown only through `Markdown`, and labels, roles and test ids that match Angular so the shared Cypress suite passes.
 
 **Everywhere**
 - Reuse before writing: search for an existing class, component or helper first.
