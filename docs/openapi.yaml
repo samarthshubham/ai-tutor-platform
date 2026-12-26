@@ -217,6 +217,21 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/CourseResponse'
+    delete:
+      tags:
+      - course-controller
+      summary: Delete an archived course and everything in it
+      operationId: delete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
   /api/attempts/{id}/draft:
     put:
       tags:
@@ -1375,6 +1390,21 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/SessionView'
+    delete:
+      tags:
+      - practice-session-controller
+      summary: Delete a practice session with its attempts and grades
+      operationId: delete_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
   /api/practice-sessions/{id}/events:
     get:
       tags:
@@ -1791,7 +1821,7 @@ paths:
       tags:
       - tutor-assignment-controller
       summary: Remove a tutor assignment
-      operationId: delete_1
+      operationId: delete_3
       parameters:
       - name: id
         in: path
@@ -1807,7 +1837,7 @@ paths:
       tags:
       - guardian-link-controller
       summary: Remove a guardian link
-      operationId: delete_2
+      operationId: delete_4
       parameters:
       - name: id
         in: path
@@ -1844,7 +1874,7 @@ paths:
     delete:
       tags:
       - chat-controller
-      operationId: delete_3
+      operationId: delete_5
       parameters:
       - name: id
         in: path
