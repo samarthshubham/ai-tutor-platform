@@ -69,6 +69,7 @@ Linking a user with the wrong role (for example a teacher as `parentId`) is `400
 | GET | `/courses/{id}` | all, own | E2-S1 | Course with its topics |
 | PUT | `/courses/{id}` | A, T own | E2-S1 | Update |
 | POST | `/courses/{id}/archive` | A, T own | E2-S1 | Archive |
+| DELETE | `/courses/{id}` | A | E9-S6 | Delete an archived course and everything in it; `204` |
 | POST | `/courses/{courseId}/topics` | A, T own | E2-S1 | Add a topic |
 | PUT | `/topics/{id}` | A, T own | E2-S1 | Rename or reorder |
 | DELETE | `/topics/{id}` | A, T own | E2-S1 | Delete; `409` when lessons or questions use it |
@@ -93,6 +94,8 @@ Linking a user with the wrong role (for example a teacher as `parentId`) is `400
 `position` is optional when adding a topic (the topic goes last). Enrolling a user who is not a student in the school, or creating a course for a `teacherId` who is not a teacher, is `400` naming the field. Course writes, topic writes and enrollment changes on an archived course are `409`.
 
 The enrollment search requires a nonblank query of at most 100 characters and returns the same student summary shape as the enrolled list. It requires an active course.
+
+Deleting a course requires it to be `ARCHIVED`; an active course is `409`. The delete removes, in one transaction, the course's topics and enrollments, its lessons with their versions, index status and search chunks, its questions and generation jobs, its practice sessions with their items, attempts and grades, its chat conversations with their history, the topic mastery of its topics, and the notifications about its lessons, sessions and generation jobs. While background work on the course is still running (a lesson `INDEXING`, a generation job `PENDING` or `RUNNING`, an attempt `GRADING`) the delete is `409`; try again when it ends. A repeated delete of the same id is `404`, the same as an id that never existed or that the caller cannot see. AI call log rows keep their ids and are not deleted.
 
 Course visibility: admin sees all in the school; teacher sees courses they teach; student sees enrolled courses; tutor and parent see courses their students are enrolled in.
 
@@ -209,6 +212,7 @@ Students never call `/questions`. They get questions through practice sessions i
 | GET | `/attempts/{id}` | S own, U own, T own, P own, A | E5-S2 | Attempt with grades |
 | POST | `/attempts/{id}/grade-override` | U own, T own | E5-S3 | Add a human grade |
 | POST | `/attempts/{id}/regrade` | U own, T own, A | E5-S3 | Retry after `GRADING_FAILED`; `202` |
+| DELETE | `/practice-sessions/{id}` | A | E9-S6 | Delete a session with its attempts and grades; `204` |
 
 ```json
 // POST /practice-sessions -> 201 Session
@@ -247,6 +251,7 @@ Rules:
 - `GET /attempts/{id}`: `grade` is the effective grade (the newest `HUMAN` grade, otherwise the `AI` or `AUTO` grade). Staff also get `grades`, the full history.
 - Staff views of a session include `referenceAnswer` and `rubric` in each question. Student and parent views never do, and they show `correctOption` only after the attempt is graded.
 - A session becomes `SUBMITTED` when every attempt is submitted and `GRADED` when every attempt is `GRADED`.
+- Deleting a session removes its items, attempts, grades and notifications in one transaction, then recalculates the student's mastery of the session's topics from the grades that remain; a topic with no grades left loses its mastery row. It is `409` while an attempt is `GRADING`. A repeated delete is `404`.
 
 **SSE `/practice-sessions/{id}/events`** (`text/event-stream`):
 
