@@ -41,7 +41,7 @@ describe('ConfirmProvider', () => {
     renderDialog();
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete topic' }));
-    const dialog = screen.getByRole('dialog', { name: 'Delete topic?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Delete topic?' });
     expect(dialog).toHaveAccessibleDescription('Questions in this topic stay.');
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
@@ -52,7 +52,9 @@ describe('ConfirmProvider', () => {
     renderDialog();
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete topic' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Cancel' }),
+    );
 
     expect(await screen.findByText('false')).toBeInTheDocument();
   });
@@ -62,6 +64,7 @@ describe('ConfirmProvider', () => {
     const trigger = screen.getByRole('button', { name: 'Delete topic' });
 
     await userEvent.click(trigger);
+    await screen.findByRole('dialog');
     await userEvent.keyboard('{Escape}');
 
     expect(await screen.findByText('false')).toBeInTheDocument();
@@ -75,6 +78,7 @@ describe('ConfirmProvider', () => {
     renderDialog();
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete topic' }));
+    await screen.findByRole('dialog');
     const buttons = screen
       .getAllByRole('button')
       .filter((b) => b.closest('[role="dialog"]'));
