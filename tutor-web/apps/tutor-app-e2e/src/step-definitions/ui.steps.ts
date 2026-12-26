@@ -133,32 +133,32 @@ Then('the users table does not list {string}', (name: string) => {
 
 When('I open the links of {string}', (name: string) => {
   cy.get(`button[aria-label="Manage links of ${name}"]`).click();
-  cy.get('mat-dialog-container').should('be.visible');
+  cy.get('[role="dialog"]').should('be.visible');
 });
 
 When('I add {string} under {string}', (name: string, section: string) => {
-  cy.get(`mat-dialog-container section[aria-label="${section}"]`).within(() => {
-    cy.get('mat-select').click();
+  cy.get(`[role="dialog"] section[aria-label="${section}"]`).within(() => {
+    cy.get('[role="combobox"]').click();
   });
-  cy.contains('mat-option', name).click();
-  cy.get(
-    `mat-dialog-container section[aria-label="${section}"] .add-row button`,
-  ).click();
+  cy.contains('[role="option"]', name).click();
+  cy.get(`[role="dialog"] section[aria-label="${section}"]`)
+    .contains('button', /^\s*Add\s*$/)
+    .click();
 });
 
 Then('{string} lists {string}', (section: string, name: string) => {
-  cy.get(`mat-dialog-container section[aria-label="${section}"] li`).should(
+  cy.get(`[role="dialog"] section[aria-label="${section}"] li`).should(
     'contain.text',
     name,
   );
 });
 
 When('I remove {string} from the links', (name: string) => {
-  cy.get(`mat-dialog-container button[aria-label="Remove ${name}"]`).click();
+  cy.get(`[role="dialog"] button[aria-label="Remove ${name}"]`).click();
 });
 
 Then('{string} lists nobody', (section: string) => {
-  cy.get(`mat-dialog-container section[aria-label="${section}"] li`).should(
+  cy.get(`[role="dialog"] section[aria-label="${section}"] li`).should(
     'not.exist',
   );
 });

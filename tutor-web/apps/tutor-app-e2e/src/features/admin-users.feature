@@ -1,4 +1,4 @@
-@ui @area-users
+@ui @area-users @react
 Feature: Administering users and their links
   An admin lists users, links a parent to a student and removes the link again.
 
