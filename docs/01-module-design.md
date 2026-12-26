@@ -84,7 +84,7 @@ Modules tell each other that something happened with Spring application events. 
 | `practice.api.AttemptGraded` | `practice` when a grade is stored | `attemptId, sessionId, studentId, topicId, score, source` | `mastery`, `notify`, `practice` SSE publisher |
 | `practice.api.SessionGraded` | `practice` when a session becomes `GRADED` | `sessionId, studentId, courseId, averageScore` | `notify` |
 | `course.api.CourseDeleting` | `course` inside the course delete transaction, before its own rows go | `courseId` | in this order: `notify`, `mastery`, `practice`, `cms`; each deletes its rows of the course in the same transaction |
-| `practice.api.SessionDeleted` | `practice` inside the session delete transaction, after its rows go | `sessionId, studentId, topicIds` | `mastery` (recalculates the topics), `notify` |
+| `practice.api.SessionDeleted` | `practice` inside the session delete transaction, after its rows go | `sessionId, studentId, attemptIds, topicIds` | `mastery` (recalculates the topics), `notify` |
 
 ## Cross-cutting rules
 
