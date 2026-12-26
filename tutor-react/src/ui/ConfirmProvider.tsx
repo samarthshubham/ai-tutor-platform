@@ -1,9 +1,36 @@
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ConfirmContext, type ConfirmOptions } from './confirm-context';
 
 const ConfirmDialog = lazy(() =>
   import('./ConfirmDialog').then((m) => ({ default: m.ConfirmDialog })),
 );
+
+class DialogLoadBoundary extends Component<{
+  children: ReactNode;
+  onError: () => void;
+}> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override componentDidCatch(error: Error) {
+    console.error(error);
+    this.props.onError();
+  }
+
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 interface PendingConfirm extends ConfirmOptions {
   resolve: (confirmed: boolean) => void;
@@ -33,14 +60,21 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     <ConfirmContext value={confirm}>
       {children}
       {pending && (
-        <Suspense fallback={null}>
-          <ConfirmDialog
-            open={open}
-            options={pending}
-            onClose={close}
-            onExited={() => setPending(null)}
-          />
-        </Suspense>
+        <DialogLoadBoundary
+          onError={() => {
+            close(false);
+            setPending(null);
+          }}
+        >
+          <Suspense fallback={null}>
+            <ConfirmDialog
+              open={open}
+              options={pending}
+              onClose={close}
+              onExited={() => setPending(null)}
+            />
+          </Suspense>
+        </DialogLoadBoundary>
       )}
     </ConfirmContext>
   );
