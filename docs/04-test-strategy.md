@@ -27,7 +27,16 @@ Integration tests share one container through a base class `IntegrationTest` in 
 | `@smoke` | Main-path checks for the stack and app |
 | `@area-*` | Selects browser scenarios for a feature area |
 
-The CI workflow verifies that demo data can be seeded twice with no writes on the second pass. The cross-role journeys create their own courses with a unique prefix, and the cleanup helper archives the courses and lessons. **Changed during build.** Pull requests that change only recognized feature folders select smoke checks and the affected browser scenarios. Shared stack or test code changes and pushes to `main` run the full suite, including both journeys. Docs-only changes skip the browser stack.
+The CI workflow verifies that demo data can be seeded twice with no writes on the second pass. Scenarios create their own courses, titled with a run prefix (`e2e-<time>-<random>`), and delete what they created when they end (E9-S6). **Changed during build.** Pull requests that change only recognized feature folders select smoke checks and the affected browser scenarios. Shared stack or test code changes and pushes to `main` run the full suite, including both journeys. Docs-only changes skip the browser stack.
+
+**Test data lifecycle (E9-S6).** The same cleanup serves the Angular and React runs, because both use the one Cypress suite in `tutor-web/apps/tutor-app-e2e`:
+
+- **Record.** `trackTestData` in `libs/e2e-support` records every course and practice session a scenario creates, from the app's own requests and from API calls in steps. Each Cypress run keeps them in a ledger file named after its process id, in `<os temp>/tutor-e2e-runs/`, written after every step.
+- **Delete.** After every scenario, passed or failed, a Node task deletes the run's resources as `admin1`: sessions first, then courses, which are archived before `DELETE /api/courses/{id}`. A `404` counts as already deleted. Work still running (`409`) is retried. Anything that keeps failing stays in the ledger. The task never fails the scenario, so a cleanup problem cannot hide the scenario's own result.
+- **Recover.** When a run starts, it deletes what dead runs recorded: a ledger whose process is gone, after a crash or Ctrl+C. It also deletes prefixed courses more than 24 hours old that no live run owns, which covers ledgers that were lost. Resources owned by a live run are never touched, so two runs can share one stack.
+- **Safety.** Cleanup refuses any stack that is not `localhost`. It deletes a course only when its title carries the run prefix, and a session only when a run recorded it, so seeded demo data is never deleted.
+
+Angular and React cannot run against one stack at the same time, because the Keycloak client allows only port 4310.
 
 The same features run against the Angular app and the React app (`FRONTEND=react ./dev.sh`), so step definitions select by role, accessible name or `data-testid`, never by a framework's tag or class names. In CI the e2e job runs the selected scenarios against `tutor-app`, then the same selection against a production build of `tutor-react` served on the same port. Changes in a `tutor-react/src/features/` folder select the same areas as the matching Angular folder.
 
