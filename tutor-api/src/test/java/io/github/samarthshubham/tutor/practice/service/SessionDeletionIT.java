@@ -7,23 +7,30 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.samarthshubham.tutor.practice.api.SessionDeleted;
 import io.github.samarthshubham.tutor.support.IntegrationTest;
 import io.github.samarthshubham.tutor.support.TestJwt;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class SessionDeletionIT extends IntegrationTest {
 
   @Autowired MockMvc mvc;
   @Autowired JdbcTemplate jdbc;
+  @Autowired ApplicationEventPublisher events;
+  @Autowired TransactionTemplate transactions;
 
   private String admin;
   private UUID teacherId;
@@ -101,6 +108,49 @@ class SessionDeletionIT extends IntegrationTest {
 
     perform(admin, delete("/api/practice-sessions/" + session.id)).andExpect(status().isConflict());
 
+    assertThat(rowsOf(session)).isEqualTo(5);
+  }
+
+  @Test
+  void removesNotificationsForMoreSubjectsThanOneStatementCanBind() {
+    Session session = session(70);
+    List<UUID> attemptIds =
+        Stream.concat(Stream.of(session.attempt), Stream.generate(UUID::randomUUID).limit(70_000))
+            .toList();
+
+    transactions.executeWithoutResult(status ->
+        events.publishEvent(new SessionDeleted(session.id, studentId, attemptIds, List.of())));
+
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from notification where dedupe_key = ?",
+                Integer.class,
+                "SESSION_GRADED:" + session.id))
+        .isZero();
+  }
+
+  @Test
+  void hidesSessionsOfAnotherSchoolFromItsAdmin() throws Exception {
+    Session session = session(70);
+    String foreignAdmin = TestJwt.bearer("foreign-admin-" + UUID.randomUUID(), "ADMIN");
+    UUID foreignAdminId = signIn(foreignAdmin);
+    UUID foreignSchool = UUID.randomUUID();
+    jdbc.update(
+        "insert into school (id, name, created_at) values (?, ?, now())",
+        foreignSchool,
+        "Other school");
+    try {
+      jdbc.update("update app_user set school_id = ? where id = ?", foreignSchool, foreignAdminId);
+      perform(foreignAdmin, delete("/api/practice-sessions/" + session.id))
+          .andExpect(status().isNotFound());
+    } finally {
+      jdbc.update(
+          "update app_user set school_id = (select school_id from app_user where id = ?)"
+              + " where id = ?",
+          studentId,
+          foreignAdminId);
+      jdbc.update("delete from school where id = ?", foreignSchool);
+    }
     assertThat(rowsOf(session)).isEqualTo(5);
   }
 

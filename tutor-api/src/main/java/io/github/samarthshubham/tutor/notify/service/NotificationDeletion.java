@@ -6,12 +6,10 @@ import io.github.samarthshubham.tutor.practice.api.PracticeRecordQuery;
 import io.github.samarthshubham.tutor.practice.api.SessionDeleted;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,10 +17,9 @@ class NotificationDeletion {
 
   private final LessonQuery lessons;
   private final PracticeRecordQuery practice;
-  private final NamedParameterJdbcTemplate jdbc;
+  private final JdbcTemplate jdbc;
 
-  NotificationDeletion(
-      LessonQuery lessons, PracticeRecordQuery practice, NamedParameterJdbcTemplate jdbc) {
+  NotificationDeletion(LessonQuery lessons, PracticeRecordQuery practice, JdbcTemplate jdbc) {
     this.lessons = lessons;
     this.practice = practice;
     this.jdbc = jdbc;
@@ -45,9 +42,9 @@ class NotificationDeletion {
 
   private void deleteAbout(Collection<UUID> subjectIds) {
     if (subjectIds.isEmpty()) return;
-    List<String> ids = subjectIds.stream().map(UUID::toString).toList();
+    String[] ids = subjectIds.stream().map(UUID::toString).toArray(String[]::new);
     jdbc.update(
-        "delete from notification where split_part(dedupe_key, ':', 2) in (:ids)",
-        Map.of("ids", ids));
+        "delete from notification where split_part(dedupe_key, ':', 2) = any(?)",
+        statement -> statement.setArray(1, statement.getConnection().createArrayOf("text", ids)));
   }
 }
