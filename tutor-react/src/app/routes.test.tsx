@@ -28,12 +28,12 @@ describe('routes', () => {
 
   it('shows a placeholder for a page that is not built yet', async () => {
     renderRoutes(routes, {
-      user: demoUser('STUDENT'),
-      initialEntries: ['/chat/k1'],
+      user: demoUser('ADMIN'),
+      initialEntries: ['/admin/users'],
     });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Tutor chat' }),
+      await screen.findByRole('heading', { level: 1, name: 'Users' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('region', { name: 'Coming soon' }),

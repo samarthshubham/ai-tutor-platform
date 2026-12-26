@@ -1,4 +1,4 @@
-@ui @smoke @area-chat
+@ui @smoke @area-chat @react
 Feature: Tutor chat
 
   Scenario: A student gets a sourced reply and can reload their conversation

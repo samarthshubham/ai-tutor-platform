@@ -158,7 +158,15 @@ const pages: PageRoute[] = [
     title: 'Class progress',
     roles: ['TEACHER', 'ADMIN'],
   },
-  { path: 'chat/:conversationId?', title: 'Tutor chat', roles: ['STUDENT'] },
+  {
+    path: 'chat/:conversationId?',
+    title: 'Tutor chat',
+    roles: ['STUDENT'],
+    lazy: () =>
+      import('../features/chat/ChatPage').then((m) => ({
+        Component: m.ChatPage,
+      })),
+  },
   { path: 'notifications', title: 'Notifications', roles: ROLES },
 ];
 
