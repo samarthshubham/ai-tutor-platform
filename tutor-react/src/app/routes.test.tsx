@@ -28,20 +28,6 @@ describe('routes', () => {
     expect(router.state.location.pathname).toBe('/forbidden');
   });
 
-  it('shows a placeholder for a page that is not built yet', async () => {
-    renderRoutes(routes, {
-      user: demoUser('ADMIN'),
-      initialEntries: ['/admin/users'],
-    });
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Users' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('region', { name: 'Coming soon' }),
-    ).toBeInTheDocument();
-  });
-
   it('sends unknown paths to the home redirect', async () => {
     server.use(http.get('*/api/me/students', () => HttpResponse.json([])));
     const { router } = renderRoutes(routes, {

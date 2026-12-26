@@ -3,14 +3,13 @@ import { ROLES, type Role } from '../api/models';
 import { HomeRedirect } from '../auth/HomeRedirect';
 import { RequireRole } from '../auth/RequireRole';
 import { AppShell } from './AppShell';
-import { PlannedPage } from './PlannedPage';
 import { RouteError } from './RouteError';
 
 interface PageRoute {
   path: string;
   title: string;
   roles: readonly Role[];
-  lazy?: RouteObject['lazy'];
+  lazy: NonNullable<RouteObject['lazy']>;
 }
 
 const pages: PageRoute[] = [
@@ -32,8 +31,24 @@ const pages: PageRoute[] = [
         Component: m.ForbiddenPage,
       })),
   },
-  { path: 'admin/ai-usage', title: 'AI usage', roles: ['ADMIN'] },
-  { path: 'admin/users', title: 'Users', roles: ['ADMIN'] },
+  {
+    path: 'admin/ai-usage',
+    title: 'AI usage',
+    roles: ['ADMIN'],
+    lazy: () =>
+      import('../features/admin-ai-usage/AdminAiUsagePage').then((m) => ({
+        Component: m.AdminAiUsagePage,
+      })),
+  },
+  {
+    path: 'admin/users',
+    title: 'Users',
+    roles: ['ADMIN'],
+    lazy: () =>
+      import('../features/admin-users/AdminUsersPage').then((m) => ({
+        Component: m.AdminUsersPage,
+      })),
+  },
   {
     path: 'admin/review',
     title: 'Lesson review',
@@ -199,14 +214,11 @@ const pages: PageRoute[] = [
 ];
 
 function toRoute({ path, title, roles, lazy }: PageRoute): RouteObject {
-  const page: RouteObject = lazy
-    ? { index: true, lazy }
-    : { index: true, element: <PlannedPage /> };
   return {
     path,
     handle: { title },
     element: <RequireRole roles={roles} />,
-    children: [page],
+    children: [{ index: true, lazy }],
   };
 }
 
