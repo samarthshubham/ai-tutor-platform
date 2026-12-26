@@ -1,4 +1,4 @@
-@ui @smoke @area-notifications
+@ui @smoke @area-notifications @react
 Feature: Notifications
 
   Scenario: A student opens a new assignment from the notification menu
