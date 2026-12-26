@@ -2076,7 +2076,7 @@ Labels: `react` · Size: L · Blocked by: E11-S8
 - **Goal:** students, teachers, tutors and parents see progress in the React app, and tutors assign practice.
 - **Context:** features `progress` and `students` in `tutor-app` (`score-trend.ts`, `mastery-bars.ts`, `class-tables`, `student-card`, `assign-practice-dialog`); reference screens on this issue.
 - **Scope:** `/class-progress` and `/courses/:courseId/progress` (summary tiles, topic table, needs attention), `/students` (cards for tutors and parents), `/students/:studentId` (course tabs, mastery, sessions), the assign-practice dialog, reusing the progress parts built for `/progress` in E11-S8.
-- **Out of scope:** API changes; a chart library (the trend stays hand-drawn SVG).
+- **Out of scope:** API changes; a chart library (the trend stays hand-drawn SVG); running `journey-support.feature` on React, which also needs chat, notifications and AI usage (E11-S13).
 - **Contract:** same routes, roles, labels and bands as Angular; "Needs help" chip below Developing.
 - **Data:** n/a
 - **Learn:** SVG in JSX, what the React Compiler memoizes in list items, derived state vs duplicated state.
@@ -2084,8 +2084,8 @@ Labels: `react` · Size: L · Blocked by: E11-S8
   - [ ] Each page and the dialog match their reference screens with the demo data
   - [ ] `tutor1` assigns practice and the student sees it
   - [ ] Parents see only their children; loading, empty and error states exist on every page
-  - [ ] `progress.feature` and `journey-support.feature` pass against the React app
-- **Tests:** frontend unit: progress page, score trend, class progress, student list, student page and assign dialog tests; e2e: `progress.feature`, `journey-support.feature` with `FRONTEND=react`
+  - [ ] `progress.feature` passes against the React app; `journey-support.feature` steps use selectors that work on both apps
+- **Tests:** frontend unit: progress page, score trend, class progress, student list, student page and assign dialog tests; e2e: `progress.feature` with `FRONTEND=react`
 - **Demo:** `./dev.sh seed`; sign in as `student1`, `teacher1`, `tutor1`, then `parent1`.
 - **Refs:** NFR-SEC-2, NFR-A11Y-1
 - **Tasks**
