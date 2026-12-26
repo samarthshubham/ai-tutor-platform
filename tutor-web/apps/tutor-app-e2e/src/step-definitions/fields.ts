@@ -29,3 +29,15 @@ export function chooseFrom(name: string, value: string): void {
     .click();
   cy.contains('[role="option"]', value).click();
 }
+
+export function checkboxLabelled(
+  name: string,
+): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.contains('label', name).then(($label) => {
+    const id = $label.attr('for');
+    const input: JQuery<HTMLElement> = id
+      ? Cypress.$(`[id="${id}"]`)
+      : $label.find('input[type="checkbox"]');
+    return cy.wrap(input);
+  });
+}

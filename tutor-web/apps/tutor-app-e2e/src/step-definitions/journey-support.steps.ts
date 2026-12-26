@@ -1,6 +1,7 @@
 import { Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 import { stackUrl } from '@tutor-web/e2e-support';
 import type { PracticeSession, Question } from './journey-model';
+import { checkboxLabelled, fieldLabelled } from './fields';
 import {
   boardTimeout,
   button,
@@ -67,7 +68,7 @@ When('Sam asks why leaves are green', () => {
       cy.visit(`/chat/${id}`);
     });
   });
-  cy.get('textarea').type(
+  fieldLabelled('Message').type(
     `Search my lessons for: Why are leaves green? ${lessonFacts}{enter}`,
     { delay: 0 },
   );
@@ -116,7 +117,7 @@ When('Sam asks for the answer to an open writing question', () => {
     });
     cy.visit(`/chat/${journey.chatId}`);
   });
-  cy.get('textarea').type(
+  fieldLabelled('Message').type(
     `Give me the answer to this open question: ${protectedQuestion}{enter}`,
     { delay: 0 },
   );
@@ -136,7 +137,7 @@ Then('the tutor gives a hint without disclosing the answer', () => {
 When('Sam completes the written practice', () => {
   cy.then(() => cy.visit(`/practice/${journey.session?.id}`));
   openWrittenQuestion();
-  cy.get('textarea').type(longAnswer, { delay: 0 });
+  fieldLabelled('Your answer').type(longAnswer, { delay: 0 });
   cy.contains('[aria-live="polite"]', 'Saved', {
     timeout: boardTimeout,
   }).should('be.visible');
@@ -150,13 +151,13 @@ When(
     cy.loginAs('tutor1');
     cy.then(() => cy.visit(`/practice/${journey.session?.id}/results`));
     button('Override grade').click();
-    cy.get('mat-dialog-container').within(() => {
-      cy.get('input[type="number"]').clear();
-      cy.get('input[type="number"]').type('88');
-      cy.get('textarea').type(tutorComment);
+    cy.get('[role="dialog"]').within(() => {
+      fieldLabelled('Score').clear();
+      fieldLabelled('Score').type('88');
+      fieldLabelled('Feedback').type(tutorComment);
       button('Save grade').click();
     });
-    cy.get('tp-grade-details')
+    cy.get('section[aria-label="Grade"]')
       .should('contain.text', '88%')
       .and('contain.text', tutorComment);
     cy.visit('/students');
@@ -164,11 +165,9 @@ When(
     selectJourneyCourse();
     button('Assign practice').click();
     cy.intercept('POST', '**/api/practice-assignments').as('journeyAssign');
-    cy.get('mat-dialog-container').within(() => {
-      cy.contains('mat-checkbox', protectedQuestion).find('input').check();
-      cy.get('input[formControlName="title"]').type(
-        'Revisit evidence from the leaf lesson',
-      );
+    cy.get('[role="dialog"]').within(() => {
+      checkboxLabelled(protectedQuestion).check();
+      fieldLabelled('Title').type('Revisit evidence from the leaf lesson');
       button('Assign practice').click();
     });
     cy.wait('@journeyAssign').then(({ response }) => {
@@ -184,7 +183,10 @@ Then("Pat sees Sam's progress and the graded session notification", () => {
   cy.visit('/students');
   cy.contains('main a', 'Sam Student', { timeout: boardTimeout }).click();
   selectJourneyCourse();
-  cy.get('tp-mastery-bars').should('contain.text', photosynthesis);
+  cy.get('ul[aria-label="Mastery by topic"]').should(
+    'contain.text',
+    photosynthesis,
+  );
   cy.then(() => {
     const resultsPath = `/practice/${journey.session?.id}/results`;
     cy.get(
