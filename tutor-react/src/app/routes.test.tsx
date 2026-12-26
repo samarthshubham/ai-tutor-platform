@@ -31,11 +31,14 @@ describe('routes', () => {
   it('shows a placeholder for a page that is not built yet', async () => {
     renderRoutes(routes, {
       user: demoUser('ADMIN'),
-      initialEntries: ['/admin/users'],
+      initialEntries: ['/notifications'],
     });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Users' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Notifications',
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('region', { name: 'Coming soon' }),

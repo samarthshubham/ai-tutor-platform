@@ -32,8 +32,24 @@ const pages: PageRoute[] = [
         Component: m.ForbiddenPage,
       })),
   },
-  { path: 'admin/ai-usage', title: 'AI usage', roles: ['ADMIN'] },
-  { path: 'admin/users', title: 'Users', roles: ['ADMIN'] },
+  {
+    path: 'admin/ai-usage',
+    title: 'AI usage',
+    roles: ['ADMIN'],
+    lazy: () =>
+      import('../features/admin-ai-usage/AdminAiUsagePage').then((m) => ({
+        Component: m.AdminAiUsagePage,
+      })),
+  },
+  {
+    path: 'admin/users',
+    title: 'Users',
+    roles: ['ADMIN'],
+    lazy: () =>
+      import('../features/admin-users/AdminUsersPage').then((m) => ({
+        Component: m.AdminUsersPage,
+      })),
+  },
   {
     path: 'admin/review',
     title: 'Lesson review',
