@@ -1,4 +1,6 @@
 import { stackUrl } from './stack-url';
+import { ownTestData } from './test-data';
+import { createdResource } from './test-resources';
 import { tokenFor } from './token';
 
 export interface ApiRequest {
@@ -14,13 +16,25 @@ export function apiRequest<T = unknown>({
   body,
   token,
 }: ApiRequest): Cypress.Chainable<Cypress.Response<T>> {
-  return cy.request<T>({
-    method,
-    url: `${stackUrl('apiUrl')}${path}`,
-    body,
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    failOnStatusCode: false,
-  });
+  return cy
+    .request<T>({
+      method,
+      url: `${stackUrl('apiUrl')}${path}`,
+      body,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      failOnStatusCode: false,
+    })
+    .then((response) => {
+      const resource = createdResource(
+        method,
+        path,
+        response.status,
+        response.body,
+      );
+      return resource
+        ? ownTestData([resource]).then(() => response)
+        : cy.wrap(response, { log: false });
+    });
 }
 
 export function apiRequestAs<T = unknown>(

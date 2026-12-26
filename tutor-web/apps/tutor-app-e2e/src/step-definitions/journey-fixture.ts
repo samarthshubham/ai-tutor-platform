@@ -1,9 +1,5 @@
 import { Before } from '@badeball/cypress-cucumber-preprocessor';
-import {
-  apiRequestAs,
-  createRunPrefix,
-  purgeJourneyCourse,
-} from '@tutor-web/e2e-support';
+import { apiRequestAs, createRunPrefix } from '@tutor-web/e2e-support';
 import { chooseFrom, fieldLabelled } from './fields';
 import type { PracticeSession } from './journey-model';
 
@@ -56,17 +52,6 @@ Before({ tags: '@journey' }, () => {
 
 afterEach(() => {
   if (!journey.title) return;
-  if (journey.chatId) {
-    request(
-      'student1',
-      'DELETE',
-      `/api/chat/conversations/${journey.chatId}`,
-      204,
-    );
-  }
-  if (journey.courseId) {
-    purgeJourneyCourse(journey.courseId, journey.title);
-  }
   for (const path of linkCleanup) {
     request('admin1', 'DELETE', path, 204);
   }

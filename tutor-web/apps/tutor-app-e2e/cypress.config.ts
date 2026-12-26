@@ -2,6 +2,7 @@ import { addCucumberPreprocessorPlugin } from '@badeball/cypress-cucumber-prepro
 import { createEsbuildPlugin } from '@badeball/cypress-cucumber-preprocessor/esbuild';
 import createBundler from '@bahmutov/cypress-esbuild-preprocessor';
 import { nxE2EPreset } from '@nx/cypress/plugins/cypress-preset';
+import { registerTestDataCleanup } from '@tutor-web/e2e-support/node';
 import { defineConfig } from 'cypress';
 
 export default defineConfig({
@@ -22,6 +23,7 @@ export default defineConfig({
         'file:preprocessor',
         createBundler({ plugins: [createEsbuildPlugin(config)] }),
       );
+      await registerTestDataCleanup(on, config);
       return config;
     },
   },
