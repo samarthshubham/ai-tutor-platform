@@ -17,7 +17,7 @@ jobs:
       frontend: ${{ steps.areas.outputs.frontend }}
       react: ${{ steps.areas.outputs.react }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -30,7 +30,7 @@ jobs:
   scripts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Test the workflow scripts
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
@@ -46,7 +46,7 @@ jobs:
       run:
         working-directory: tutor-api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-java@v4
         with:
@@ -85,7 +85,7 @@ jobs:
       run:
         working-directory: tutor-web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -134,7 +134,7 @@ jobs:
       run:
         working-directory: tutor-react
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -181,7 +181,7 @@ jobs:
           echo "::error::changes=${{ needs.changes.result }} scripts=${{ needs.scripts.result }} backend=${{ needs.backend.result }} frontend=${{ needs.frontend.result }} react=${{ needs.react.result }}"
           exit 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
