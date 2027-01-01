@@ -146,7 +146,7 @@ jobs:
         if: failure()
         run: docker compose -f infra/docker-compose.yml logs --no-color >"$LOGS/compose.log" 2>&1
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: e2e-logs-and-screenshots

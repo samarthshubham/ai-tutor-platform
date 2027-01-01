@@ -71,7 +71,7 @@ jobs:
           print(f"### Backend line coverage: {covered / (missed + covered):.1%} ({covered}/{missed + covered})")
           EOF
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-coverage
@@ -119,7 +119,7 @@ jobs:
             sed "s|^SF:|SF:tutor-web/$root/|; s|^SF:tutor-web/$root/$root/|SF:tutor-web/$root/|" "$report" >> coverage-merged/lcov.info
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: frontend-coverage
@@ -163,7 +163,7 @@ jobs:
             sed -i 's|^SF:|SF:tutor-react/|' coverage/lcov.info
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: react-coverage
