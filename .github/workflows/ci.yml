@@ -187,7 +187,7 @@ jobs:
 
       - run: pip install diff-cover
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.backend.result == 'success'
         with:
           name: backend-coverage
@@ -203,7 +203,7 @@ jobs:
           { echo "## Backend changed-line coverage"; cat backend.md; } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.frontend.result == 'success'
         with:
           name: frontend-coverage
@@ -219,7 +219,7 @@ jobs:
           { echo "## Frontend changed-line coverage"; cat frontend.md; } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.react.result == 'success'
         with:
           name: react-coverage
