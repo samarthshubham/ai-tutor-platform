@@ -1,10 +1,6 @@
 export type LessonStatus = 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'ARCHIVED';
 export type LessonAction =
-  | 'submit'
-  | 'publish'
-  | 'request-changes'
-  | 'revise'
-  | 'archive';
+  'submit' | 'publish' | 'request-changes' | 'revise' | 'archive';
 
 export interface LessonFields {
   title: string;

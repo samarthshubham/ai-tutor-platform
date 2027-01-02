@@ -11,10 +11,7 @@ import { percent } from './mastery-bands';
 import { avatar, panel, tile, tiles } from './progress-styles';
 
 type SortKey =
-  | 'displayName'
-  | 'averageMastery'
-  | 'attemptsGraded'
-  | 'lastActiveAt';
+  'displayName' | 'averageMastery' | 'attemptsGraded' | 'lastActiveAt';
 
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'displayName', label: 'Student' },
