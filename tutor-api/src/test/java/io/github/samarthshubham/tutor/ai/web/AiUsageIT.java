@@ -28,6 +28,10 @@ class AiUsageIT extends IntegrationTest {
 
   @Test
   void summarizesSqlPercentilesAndFiltersThePagedLog() throws Exception {
+    int otherGradingTimeouts =
+        jdbc.queryForObject(
+            "select count(*) from ai_call_log where feature = 'GRADING' and outcome = 'TIMEOUT'",
+            Integer.class);
     var time = Instant.parse("2030-09-25T04:12:00Z");
     insert(time, "CHAT_GUARD", "OK", 170, null, null);
     insert(time.plusSeconds(1), "GRADING", "OK", 100, 31, 13);
@@ -68,7 +72,7 @@ class AiUsageIT extends IntegrationTest {
         .andExpect(jsonPath("$.content[0].error").value("java.net.SocketTimeoutException"))
         .andExpect(jsonPath("$.content[0].promptTokens").isEmpty())
         .andExpect(jsonPath("$.page").value(1))
-        .andExpect(jsonPath("$.totalElements").value(2));
+        .andExpect(jsonPath("$.totalElements").value(otherGradingTimeouts + 2));
   }
 
   private void insert(
