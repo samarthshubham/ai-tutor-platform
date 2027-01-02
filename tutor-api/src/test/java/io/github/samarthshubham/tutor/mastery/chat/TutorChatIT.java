@@ -73,8 +73,8 @@ class TutorChatIT extends IntegrationTest {
     reply(student, id, FIRST)
         .andExpect(status().isOk())
         .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM))
-        .andExpect(content().string(containsString("event:token\ndata:{\"text\":\"Look at \"}")))
-        .andExpect(content().string(containsString("event:done\ndata:{\"sources\":[]}")));
+        .andExpect(content().string(containsString("event:token\ndata: {\"text\":\"Look at \"}")))
+        .andExpect(content().string(containsString("event:done\ndata: {\"sources\":[]}")));
     reply(student, id, "What should I look for?").andExpect(status().isOk());
     assertThat(
             model.lastStreamMessages().stream()
@@ -173,7 +173,7 @@ class TutorChatIT extends IntegrationTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("event:token")))
         .andExpect(
-            content().string(containsString("event:error\ndata:{\"code\":\"AI_UNAVAILABLE\"")))
+            content().string(containsString("event:error\ndata: {\"code\":\"AI_UNAVAILABLE\"")))
         .andExpect(content().string(not(containsString("event:done"))));
     call(student, get(messages(id))).andExpect(jsonPath("$.length()").value(0));
     model.enqueueStream(Flux.just("Look at the diagram."));
